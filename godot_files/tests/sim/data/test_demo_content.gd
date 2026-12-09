@@ -1,0 +1,49 @@
+extends GutTest
+## The shipped demo data loads and behaves as docs/design/combat-map.md §14 describes.
+## Regenerate with tools/generate_demo_content.gd if this fails after a data change.
+
+const SCENARIO_PATH := "res://data/scenarios/demo_sandbox.tres"
+
+var services := BattleServices.create_default()
+var state: BattleState
+
+
+func before_each() -> void:
+	var scenario: BattleScenarioDef = load(SCENARIO_PATH)
+	var r := BattleFactory.from_scenario(scenario)
+	assert_true(r.is_ok(), str(r.errors))
+	state = r.value
+
+
+func _unit_of_type(id: StringName) -> BattleUnit:
+	for u in state.sorted_units():
+		if u.def.id == id:
+			return u
+	return null
+
+
+func test_map_is_16_by_12() -> void:
+	assert_eq(state.grid.width, 16)
+	assert_eq(state.grid.height, 12)
+
+
+func test_three_sides_with_1_and_2_allied() -> void:
+	assert_eq(state.relations.side_ids(), PackedInt32Array([1, 2, 3]))
+	assert_true(state.relations.is_friendly(1, 2))
+	assert_true(state.relations.is_hostile(1, 3))
+	assert_true(state.relations.is_hostile(2, 3))
+
+
+func test_wall_gaps_are_at_x3_and_x9() -> void:
+	assert_true(state.grid.is_passable(Vector2i(3, 5)))
+	assert_true(state.grid.is_passable(Vector2i(9, 5)))
+	assert_false(state.grid.is_passable(Vector2i(4, 5)))
+	assert_eq(state.grid.obstacle_height_at(Vector2i(4, 5)), 2)
+
+
+func test_titan_has_ignores_zoc_tag() -> void:
+	assert_true(_unit_of_type(&"titan").has_tag(&"ignores_zoc"))
+
+
+func test_gunship_flies() -> void:
+	assert_eq(_unit_of_type(&"gunship").def.movement_mode, UnitDef.MODE_FLYING)

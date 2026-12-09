@@ -1,0 +1,30 @@
+class_name BoardCoords
+extends RefCounted
+## The single mapping between grid cells and 3D world space for the battle board.
+## Grid x -> world +X, grid y -> world +Z. Units always stand at ground level (y = 0).
+
+const CELL_SIZE := 1.0
+## World height of one obstacle height level (TerrainDef.height).
+const HEIGHT_STEP := 0.6
+const TILE_THICKNESS := 0.1
+
+
+static func cell_center(cell: Vector2i) -> Vector3:
+	return Vector3((cell.x + 0.5) * CELL_SIZE, 0.0, (cell.y + 0.5) * CELL_SIZE)
+
+
+## Ground-level centre of a size x size footprint anchored at `anchor`.
+static func footprint_center(anchor: Vector2i, size: int) -> Vector3:
+	return Vector3((anchor.x + size * 0.5) * CELL_SIZE, 0.0, (anchor.y + size * 0.5) * CELL_SIZE)
+
+
+static func world_to_cell(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / CELL_SIZE), floori(point.z / CELL_SIZE))
+
+
+static func board_center(grid: BattleGrid) -> Vector3:
+	return Vector3(grid.width * CELL_SIZE * 0.5, 0.0, grid.height * CELL_SIZE * 0.5)
+
+
+static func obstacle_world_height(levels: int) -> float:
+	return levels * HEIGHT_STEP

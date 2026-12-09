@@ -1,0 +1,18 @@
+class_name BattleScenarioDef
+extends Resource
+## A map plus starting units and alliances (docs/design/combat-map.md §5, §13).
+## Turned into a live BattleState by BattleFactory.
+
+@export var map: BattleMapDef
+@export var placements: Array[UnitPlacement] = []
+## Each entry is a group of allied side ids. Sides not listed are allied with nobody.
+@export var alliances: Array[PackedInt32Array] = []
+
+
+static func create(p_map: BattleMapDef, p_placements: Array[UnitPlacement],
+		p_alliances: Array[PackedInt32Array] = []) -> BattleScenarioDef:
+	var s := BattleScenarioDef.new()
+	s.map = p_map
+	s.placements = p_placements.duplicate()
+	s.alliances = p_alliances.duplicate()
+	return s

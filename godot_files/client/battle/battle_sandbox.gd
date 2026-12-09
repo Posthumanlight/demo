@@ -1,0 +1,50 @@
+class_name BattleSandbox
+extends Node3D
+## Composition root of the battle sandbox: loads the scenario, builds the sim and
+## the views, and wires them together. No game logic lives here.
+
+const CAMERA_PITCH_DEGREES := 55.0
+const CAMERA_MARGIN := 1.15
+
+@export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
+@export var terrain_palette: TerrainPalette
+@export var side_palette: SidePalette
+
+## The live battle (read-only for anything outside the sim; exposed for tests and debugging).
+var state: BattleState
+
+@onready var _camera: Camera3D = $Camera3D
+@onready var _board: BoardView = $BoardView
+@onready var _highlights: HighlightView = $HighlightView
+@onready var _units: UnitsView = $UnitsView
+@onready var _controller: SandboxController = $SandboxController
+@onready var _hud: SandboxHud = $SandboxHud
+
+
+func _ready() -> void:
+	var result := BattleFactory.from_scenario(scenario)
+	if not result.is_ok():
+		push_error("Battle sandbox: invalid scenario: %s" % [result.errors])
+		return
+	state = result.value
+	var services := BattleServices.create_default()
+
+	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
+	_units.build(state, side_palette if side_palette else SidePalette.new())
+	_frame_camera(state.grid)
+
+	_controller.setup(state, services, _units, _highlights, _camera)
+	_controller.selection_changed.connect(_hud.show_unit)
+	_controller.order_rejected.connect(_hud.show_message)
+	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
+	_hud.deselect_pressed.connect(_controller.deselect)
+
+
+## Fixed angled camera that fits the whole board (a touch camera rig comes later).
+func _frame_camera(grid: BattleGrid) -> void:
+	var center := BoardCoords.board_center(grid)
+	var extent := maxf(grid.width, grid.height * 1.4) * BoardCoords.CELL_SIZE * 0.5
+	var distance := extent / tan(deg_to_rad(_camera.fov * 0.5)) * CAMERA_MARGIN
+	var pitch := deg_to_rad(CAMERA_PITCH_DEGREES)
+	_camera.position = center + Vector3(0.0, sin(pitch), cos(pitch)) * distance
+	_camera.look_at(center)

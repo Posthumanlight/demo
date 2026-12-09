@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/unit_def.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"walker"
+display_name = "Walker"
+footprint_size = 2
+move = 4
+movement_mode = &"ground"
+tags = Array[StringName]([])

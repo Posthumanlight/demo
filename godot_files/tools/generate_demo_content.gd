@@ -1,0 +1,86 @@
+extends SceneTree
+## Generates the sandbox demo map and scenario (docs/design/combat-map.md §14).
+## Run from the repo root:
+##   godot --headless --path godot_files -s res://tools/generate_demo_content.gd
+## Terrain and unit definitions (data/terrain, data/units) are hand-tuned and only referenced.
+## Re-running overwrites the map and scenario with the same content.
+
+const MAP_PATH := "res://data/maps/demo_battle_map.tres"
+const SCENARIO_PATH := "res://data/scenarios/demo_sandbox.tres"
+
+## Keep in sync with the diagram in docs/design/combat-map.md §14.
+const DEMO_MAP: Array[String] = [
+	"................",
+	"..,,,...........",
+	"..,,,.....~~....",
+	"..........~~..w.",
+	".....w....~~..w.",
+	"WWW.WWWWW.~~..w.",
+	"..........~~....",
+	"..,,......~~,,..",
+	"..,,......~~,,..",
+	"..........~~....",
+	"................",
+	"................",
+]
+
+const TERRAIN_BY_CHAR := {
+	".": "res://data/terrain/open.tres",
+	",": "res://data/terrain/rough.tres",
+	"~": "res://data/terrain/water.tres",
+	"w": "res://data/terrain/low_wall.tres",
+	"W": "res://data/terrain/high_wall.tres",
+}
+
+## [unit id, side, anchor]. Sides 1 and 2 are allied; side 3 is hostile to both.
+const PLACEMENTS := [
+	[&"trooper", 1, Vector2i(1, 8)],
+	[&"walker", 1, Vector2i(5, 7)],
+	[&"trooper", 2, Vector2i(4, 9)],
+	[&"gunship", 2, Vector2i(1, 10)],
+	[&"trooper", 3, Vector2i(6, 1)],
+	[&"trooper", 3, Vector2i(8, 2)],
+	[&"titan", 3, Vector2i(12, 6)],
+]
+
+
+func _init() -> void:
+	var errors := _generate()
+	if not errors.is_empty():
+		for e in errors:
+			printerr("generate_demo_content: ", e)
+		quit(1)
+		return
+	print("generate_demo_content: wrote %s and %s" % [MAP_PATH, SCENARIO_PATH])
+	quit(0)
+
+
+func _generate() -> PackedStringArray:
+	var legend: Dictionary[String, TerrainDef] = {}
+	for ch: String in TERRAIN_BY_CHAR:
+		legend[ch] = load(TERRAIN_BY_CHAR[ch])
+	var parsed := AsciiMapParser.parse(PackedStringArray(DEMO_MAP), legend)
+	if not parsed.is_ok():
+		return parsed.errors
+	var map: BattleMapDef = parsed.value
+	var err := _save(map, MAP_PATH)
+	if err != OK:
+		return PackedStringArray(["saving map failed: %s" % error_string(err)])
+	map.take_over_path(MAP_PATH)  # so the scenario references the map file instead of embedding a copy
+
+	var placements: Array[UnitPlacement] = []
+	for p: Array in PLACEMENTS:
+		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2]))
+	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])])
+	var check := BattleFactory.from_scenario(scenario)
+	if not check.is_ok():
+		return check.errors
+	err = _save(scenario, SCENARIO_PATH)
+	if err != OK:
+		return PackedStringArray(["saving scenario failed: %s" % error_string(err)])
+	return PackedStringArray()
+
+
+func _save(resource: Resource, path: String) -> Error:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	return ResourceSaver.save(resource, path)

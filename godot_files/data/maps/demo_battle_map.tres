@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BattleMapDef" format=4]
+
+[ext_resource type="Script" path="res://sim/data/battle_map_def.gd" id="1_krf06"]
+[ext_resource type="Script" path="res://sim/data/terrain_def.gd" id="2_lx125"]
+[ext_resource type="Resource" path="res://data/terrain/open.tres" id="3_w651l"]
+[ext_resource type="Resource" path="res://data/terrain/rough.tres" id="4_1d1yb"]
+[ext_resource type="Resource" path="res://data/terrain/water.tres" id="5_1xk2x"]
+[ext_resource type="Resource" path="res://data/terrain/low_wall.tres" id="6_n25s3"]
+[ext_resource type="Resource" path="res://data/terrain/high_wall.tres" id="7_m38d7"]
+
+[resource]
+script = ExtResource("1_krf06")
+width = 16
+height = 12
+terrain_types = Array[ExtResource("2_lx125")]([ExtResource("3_w651l"), ExtResource("4_1d1yb"), ExtResource("5_1xk2x"), ExtResource("6_n25s3"), ExtResource("7_m38d7")])
+terrain = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAAAAQEBAAAAAAAAAAAAAAAAAAEBAQAAAAAAAgIAAAAAAAAAAAAAAAAAAAICAAADAAAAAAAAAwAAAAACAgAAAwAEBAQABAQEBAQAAgIAAAMAAAAAAAAAAAAAAAICAAAAAAAAAQEAAAAAAAACAgEBAAAAAAEBAAAAAAAAAgIBAQAAAAAAAAAAAAAAAAICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")

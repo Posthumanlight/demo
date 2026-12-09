@@ -1,0 +1,168 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Metawars: a turn-based strategy game mixing a HOMM3-style adventure map with WH40k-style tactical battles.
+Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from day one**, with cross-platform
+**asynchronous multiplayer** through an authoritative server.
+
+Status: early stage. Built so far: the battle grid, terrain, multi-tile units and movement, plus a playable
+sandbox (`client/battle/battle_sandbox.tscn`, the main scene's first stop). Everything else below is the
+**target design**; create missing directories following it. No export presets yet.
+
+**Game rules and specs live in `docs/design/`** (one doc per feature; start with its README). Read the
+relevant doc before changing rules, and update it in the same change as the code and tests.
+
+## Game structure
+
+Two layers, as in HOMM3:
+
+- **Adventure map**: heroes/armies, towns, resources, exploration. Turns are **simultaneous** (WEGO): every
+  player submits orders for the turn, then the server resolves all of them at once. Resolution must be
+  deterministic and order-independent with respect to *who submitted first*: process in fixed phases
+  and break ties by stable IDs. Collisions and contested moves produce battles.
+- **Tactical battle**: a separate battle screen on a **square grid**. Battles can have **N sides** (free-for-all
+  or alliances), so never assume two sides: model sides as a collection and relations between them explicitly.
+  Units act in **initiative order across all sides** (HOMM3-style). Each activation is submitted asynchronously,
+  and the server then notifies the owner of the next unit.
+- **The map turn waits for battles**: the next map turn is not resolved until every battle spawned by the
+  current turn has finished.
+
+## Architecture
+
+The core rule: **game rules live in a deterministic simulation that knows nothing about Nodes, scenes, rendering,
+input, or networking.** The same simulation code runs in the client (prediction and UI previews), on the headless
+server (the authority), in AI players, and in replays.
+
+Target layout under `godot_files/`:
+
+- `sim/`: pure rules. Game state, the map and battle models, order validation and resolution. Classes extend
+  `RefCounted`/`Resource`, never `Node`. The main entry points have the shape
+  `validate(state, player, order)` and `resolve(state, orders) -> events`.
+- `shared/`: things both client and server need: the order/event serialization and protocol message definitions.
+- `client/`: presentation. Scenes, 3D views, camera, UI, input. It reads sim state, plays back the events it
+  receives as animations, and turns player input into orders. It never changes game state directly.
+- `server/`: the headless Godot entry point. HTTP/WebSocket API, accounts and game lobbies, turn deadlines,
+  notifications, and database persistence. It runs sim resolution and is the only authority.
+- `ai/`: AI players. They read sim state and emit the **same order objects** a human would submit. AI runs on
+  the server and takes its activations or map orders as soon as it is its turn.
+- `assets/`: models (`.glb`), textures, audio.
+- `data/`: rules data as `.tres` Resources (terrain types, unit types, maps, scenarios). The definition classes
+  live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
+- `tools/`: headless authoring scripts (`extends SceneTree`), e.g. `generate_demo_content.gd`, which
+  regenerates the demo map and scenario from ASCII.
+- `tests/`: GUT tests mirroring `sim/` and `client/` paths. `tests/helpers/battle_builder.gd` (`BattleBuilder`)
+  builds battle states from ASCII maps; use it instead of hand-assembling states. Exclude `tests/` and `tools/`
+  from exports.
+
+### Battle sim: how it fits together
+
+- `BattleScenarioDef` (data) → `BattleFactory.from_scenario()` → `BattleState`: grid, units, occupancy, side relations.
+- `BattleServices.create_default()` wires the stateless services: `MovementRulesFactory`, `Pathfinder`,
+  `BattleOrderProcessor`. Composition roots (scenes, tests, later the server) use it.
+- **Movement legality is defined once.** It's a `MovementRuleSet` made of small `MovementRule` classes
+  (`sim/movement/rules/`), chosen per unit by `MovementRulesFactory` from its `movement_mode` and tags.
+  `Pathfinder` (which proposes paths) and `MoveOrderHandler` (which validates them authoritatively) both use it.
+  Add rules or modes with `register_rule` / `register_mode`; don't add special cases to existing rules.
+  The future zone-of-control rule hooks into `MovementRule.ends_movement`.
+- Orders carry the **full path**. The server validates it step by step rather than re-running pathfinding.
+  New order types get a `BattleOrderHandler` registered on the processor.
+- Applying an order returns `BattleEvent`s, and the client animates only from those. Orders and events
+  serialize with `to_dict()`/`from_dict()` (versioned, JSON-safe, via `SimCodec`).
+- Grid conventions: cells are `Vector2i` with origin top-left and y down. A unit's position is its **anchor**
+  (top-left of its square NxN footprint). Steps cost **2 orthogonal / 3 diagonal**. Unit `move` is in tiles,
+  and the budget is `move × 2`. These constants live only in `GridMath`.
+- Expected failures are returned as values (`SimResult`, `OrderResult` codes), never `push_error`: GUT fails a
+  test on any unexpected `push_error`. Keep `push_error` for programming errors (e.g. an abstract method
+  that wasn't overridden).
+
+### Determinism rules (needed for server authority and replays)
+
+- All randomness goes through one seeded `RandomNumberGenerator` that belongs to the game/battle state, with
+  its seed and state saved with it. Never use global `randi()`/`randf()`/`randomize()` in `sim/` or `ai/`.
+- No `Time`, `OS`, frame delta, or engine physics in sim logic. Gameplay values are integers.
+  Floats are for presentation only.
+- **Jolt physics is for visuals only.** Line of sight, cover, reach, and pathfinding are computed on the grid
+  inside `sim/`, never with physics raycasts or collision shapes.
+- Iterate collections in a defined order (sorted IDs). Don't depend on insertion order or on which order
+  orders arrived in.
+- A match is fully reproducible from: initial state + seed + the ordered log of accepted orders.
+  **Replays** are built on exactly that, so keep the order log complete and versioned.
+
+### Multiplayer model
+
+- Clients send **orders**. The server validates them against authoritative state, stores them, resolves
+  the turn or activation when it's complete, persists the new state and events, and notifies players.
+- Players must not see other players' pending simultaneous orders before resolution. Never send them to clients.
+- Players close the app between turns (mobile), so all game state lives on the server. A client must be able to
+  rebuild its whole view from a server snapshot plus events.
+- Version the protocol and saved state, because Android and Windows clients may run different builds.
+- Database: not chosen yet. Godot has no built-in Postgres client, so pick a GDExtension or addon, or a thin
+  sidecar service, when the server is built.
+
+## Platforms
+
+- Windows and Android are first-class. Every feature must work with **touch**: no interactions that only work
+  with hover or right-click, generous tap targets, and gestures for camera pan, zoom and rotate.
+- Mobile renderer (`renderer/rendering_method="mobile"`, D3D12 on Windows). Avoid Forward+-only features
+  (SDFGI, volumetric fog, etc.).
+- Window stretch is `canvas_items`/`expand`. Anchor UI for phone and desktop aspect ratios.
+- Mind Android performance budgets: draw calls, poly counts, texture sizes.
+
+## Assets
+
+- 3D models are `.glb` generated with **Meshy.ai**. AI-generated meshes are often dense and messy, so reduce
+  them to a low-poly budget (decimate or remesh) and check their scale, orientation and pivot before committing.
+- Keep visual-only data (models, materials, animations) separate from sim data. Unit stats and rules data must
+  not live inside scenes or `.glb` imports.
+
+## Commands
+
+Godot executable (4.7.2, console build, not on PATH):
+`D:\army\core\Godot_v4.7.2-stable_win64_console.exe`. Below, `godot` stands for that path. In PowerShell:
+`$g = "D:\army\core\Godot_v4.7.2-stable_win64_console.exe"; & $g ...`. Run from the repo root.
+
+- Open editor: `godot --path godot_files -e`
+- Run the client: `godot --path godot_files` (opens the battle sandbox)
+- Headless boot check: `godot --headless --path godot_files --quit-after 120`
+- Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
+- Run a scene/server headless: `godot --headless --path godot_files res://path/to/scene.tscn`
+- Re-import assets / rebuild `.godot` cache headlessly: `godot --headless --path godot_files --import`.
+  Run this after adding scripts with a new `class_name` or new assets, before running headless tests.
+- Syntax-check a script: `godot --headless --path godot_files --check-only --script res://path/to/script.gd`
+
+### Tests (GUT 9.7.1, in `godot_files/addons/gut/`)
+
+Tests live in `godot_files/tests/`. Files are named `test_*.gd`, extend `GutTest`, and test functions are named
+`test_*`. Settings come from `godot_files/.gutconfig.json` (dirs, subdirs, exit).
+
+- All tests: `godot --headless --path godot_files -s res://addons/gut/gut_cmdln.gd -gdisable_colors`
+- One file: add `-gselect=test_pathfinder.gd`
+- One test: add `-gunit_test_name=test_design_doc_worked_example`
+- Run `--import` first after adding or renaming any `class_name` script. Otherwise tests fail with
+  "Cannot infer the type" parse errors.
+
+GUT exits 0 even when nothing ran. Check the summary for the count of tests that ran, not just the exit code.
+Determinism tests should replay an order log twice from the same seed and compare the resulting state.
+Don't name test helpers `_process`, `_ready` and the like: GutTest is a Node.
+
+The Godot editor auto-reloads externally changed scripts. Scenes (`.tscn`) open in the editor are not merged:
+avoid editing a scene file the user may have unsaved changes in. GDScript diagnostics come from the
+godot-tools VS Code extension, which needs the Godot editor running (its language server is on port 6005).
+Those diagnostics use the editor's class cache, so they report "Could not find type X" for newly added
+`class_name` scripts until the editor rescans. The headless test run is the source of truth.
+
+Android export needs export presets and the Android SDK/JDK configured in editor settings (not set up yet).
+
+## Repository and editing notes
+
+- The Godot project root is `godot_files/`, not the repo root. `res://` paths resolve relative to it.
+- `godot_files/.godot/` (import/shader cache) and `/android/` are generated and git-ignored. Never edit or commit them.
+- `.gitattributes` forces LF line endings.
+- `project.godot` is best changed through the editor. If editing it by hand, keep the INI-like format and
+  `config_version=5`.
+- `.tscn`/`.tres` files reference resources by `uid://` and `res://` paths. When moving or renaming files outside
+  the editor, update those references and the `.import`/`.uid` sidecar files.
+- Use static typing in GDScript (typed variables, parameters, returns, and typed arrays), especially in `sim/`.
