@@ -22,8 +22,9 @@ const MODE_FLYING := &"flying"
 @export var movement_mode: StringName = &""
 
 
+## `p_mode` empty = inherit from the parent (a root without a mode compiles as ground).
 static func create(p_id: StringName, p_stats: Dictionary = {}, p_tags: Array[StringName] = [],
-		p_mode: StringName = MODE_GROUND, p_parent: UnitDef = null) -> UnitDef:
+		p_mode: StringName = &"", p_parent: UnitDef = null) -> UnitDef:
 	var d := UnitDef.new()
 	d.id = p_id
 	d.display_name = String(p_id).capitalize()

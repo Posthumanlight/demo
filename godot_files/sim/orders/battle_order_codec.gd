@@ -1,0 +1,9 @@
+class_name BattleOrderCodec
+extends RefCounted
+## The decoder table for every BattleOrder type. Register each new order here
+## (test_codecs.gd fails if a BattleOrder subclass is missing).
+
+
+static func create_default() -> SimTypeCodec:
+	return SimTypeCodec.new(BattleOrder.VERSION) \
+		.register(MoveOrder.TYPE, func(d: Dictionary) -> BattleOrder: return MoveOrder.from_dict(d))

@@ -1,37 +1,33 @@
 class_name StatChangeService
 extends RefCounted
 ## The single way game code changes a unit's stats (docs/design/units-and-stats.md §3).
-## Applies the change, runs the consequences registered per stat (max HP -> health shift,
-## pool max -> pool clamp, ...) and reports what changed as events. New dependent behaviour is
-## added with register_handler, never by special-casing here.
+## Applies the change, runs the consequences of each changed stat and reports what changed as
+## events. Consequences:
+##   - a pool whose max_stat changed is clamped (generic, from the unit's own pools);
+##   - handlers registered per stat id (max HP -> health shift is built in).
+## The service holds no stat registry: stat indices are always resolved through the unit's own
+## StatBlock registry (and the battle's rules), so it works with any catalog.
 ##
 ## Handlers: Callable(unit: BattleUnit, old_value: int, new_value: int) -> void
 
-var _registry: StatRegistry
-var _handlers: Dictionary[int, Array] = {}
+var _handlers: Dictionary[StringName, Array] = {}
 
 
-func _init(registry: StatRegistry) -> void:
-	_registry = registry
+func _init() -> void:
 	register_handler(StatIds.HP, func(unit: BattleUnit, old_value: int, new_value: int) -> void:
 		unit.health.on_max_hp_changed(old_value, new_value))
-	for pool_def in registry.pools():
-		var pool_id := pool_def.id
-		register_handler(pool_def.max_stat, func(unit: BattleUnit, old_value: int, new_value: int) -> void:
-			unit.pools.pool(pool_id).on_max_changed(old_value, new_value))
 
 
 func register_handler(stat_id: StringName, handler: Callable) -> void:
-	var index := _registry.index_of(stat_id)
-	if not _handlers.has(index):
-		_handlers[index] = []
-	_handlers[index].append(handler)
+	if not _handlers.has(stat_id):
+		_handlers[stat_id] = []
+	_handlers[stat_id].append(handler)
 
 
-## Turns modifier data into a runtime modifier with the battle's next application order.
+## Turns modifier data into a runtime modifier for this battle (its rules, its next application order).
 func new_modifier(state: BattleState, def: StatModifierDef, source: StringName,
 		condition: StatCondition = null) -> StatModifier:
-	return def.to_runtime(_registry, source, state.next_modifier_order(), condition)
+	return def.to_runtime(state.rules.stats, source, state.next_modifier_order(), condition)
 
 
 func add_modifier(unit: BattleUnit, mod: StatModifier) -> Array[BattleEvent]:
@@ -53,6 +49,7 @@ func remove_by_source(unit: BattleUnit, source: StringName) -> Array[BattleEvent
 
 
 func _change(unit: BattleUnit, mutate: Callable) -> Array[BattleEvent]:
+	var registry := unit.stats.registry()
 	var before := _snapshot(unit.stats)
 	var health_before := Vector2i(unit.health.count, unit.health.top_hp)
 	mutate.call()
@@ -64,11 +61,11 @@ func _change(unit: BattleUnit, mutate: Callable) -> Array[BattleEvent]:
 		var after := unit.stats.value_at(i)
 		if after == before[i]:
 			continue
-		ids.append(_registry.def_at(i).id)
+		var stat_id := registry.def_at(i).id
+		ids.append(stat_id)
 		old_values.append(before[i])
 		new_values.append(after)
-		for handler: Callable in _handlers.get(i, []):
-			handler.call(unit, before[i], after)
+		_apply_consequences(unit, stat_id, before[i], after)
 
 	var events: Array[BattleEvent] = []
 	if not ids.is_empty():
@@ -78,9 +75,17 @@ func _change(unit: BattleUnit, mutate: Callable) -> Array[BattleEvent]:
 	return events
 
 
+func _apply_consequences(unit: BattleUnit, stat_id: StringName, old_value: int, new_value: int) -> void:
+	for pool in unit.pools.capped_by(stat_id):
+		pool.on_max_changed(old_value, new_value)
+	for handler: Callable in _handlers.get(stat_id, []):
+		handler.call(unit, old_value, new_value)
+
+
 func _snapshot(stats: StatBlock) -> PackedInt32Array:
+	var count := stats.registry().size()
 	var values := PackedInt32Array()
-	values.resize(_registry.size())
-	for i in _registry.size():
+	values.resize(count)
+	for i in count:
 		values[i] = stats.value_at(i)
 	return values

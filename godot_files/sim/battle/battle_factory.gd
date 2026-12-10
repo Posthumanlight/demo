@@ -15,7 +15,7 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData) -> SimR
 		return SimResult.fail(errors)
 
 	var grid := BattleGrid.new(scenario.map)
-	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances))
+	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances), rules)
 	for i in scenario.placements.size():
 		var placement := scenario.placements[i]
 		var type_result := _unit_type(rules, placement, i)

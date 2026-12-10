@@ -5,14 +5,18 @@ extends RefCounted
 
 var grid: BattleGrid
 var relations: SideRelations
+## The rules this battle was built with. Every unit's stat block uses rules.stats, so anything that
+## resolves stat ids for this battle must use it too (never a separately loaded registry).
+var rules: RulesData
 var occupancy := OccupancyMap.new()
 var _units: Dictionary[int, BattleUnit] = {}
 var _modifier_order := 0
 
 
-func _init(p_grid: BattleGrid, p_relations: SideRelations) -> void:
+func _init(p_grid: BattleGrid, p_relations: SideRelations, p_rules: RulesData) -> void:
 	grid = p_grid
 	relations = p_relations
+	rules = p_rules
 
 
 func add_unit(unit: BattleUnit) -> void:

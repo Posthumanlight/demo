@@ -18,5 +18,5 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 	s.pathfinder = Pathfinder.new(s.rules_factory)
 	s.processor = BattleOrderProcessor.new() \
 		.register(MoveOrder.TYPE, MoveOrderHandler.new(s.rules_factory))
-	s.stat_changes = StatChangeService.new(s.rules.stats)
+	s.stat_changes = StatChangeService.new()
 	return s

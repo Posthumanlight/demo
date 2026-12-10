@@ -70,7 +70,10 @@ Target layout under `godot_files/`:
 - Orders carry the **full path**. The server validates it step by step rather than re-running pathfinding.
   New order types get a `BattleOrderHandler` registered on the processor.
 - Applying an order returns `BattleEvent`s, and the client animates only from those. Orders and events
-  serialize with `to_dict()`/`from_dict()` (versioned, JSON-safe, via `SimCodec`).
+  serialize with `to_dict()`/`from_dict()` (versioned, JSON-safe, via `SimCodec`). Decode them generically
+  with `BattleEventCodec.create_default()` / `BattleOrderCodec.create_default()` (`SimTypeCodec`).
+  **Every new event or order type must be registered there**; `test_codecs.gd` finds every
+  `BattleEvent` / `BattleOrder` subclass and fails if one is missing.
 - **Stats** (`sim/stats/`, spec in `docs/design/units-and-stats.md`):
   - `StatCatalog` (`data/stats/stat_catalog.tres`) defines every stat and pool. `RulesData` wraps the
     `StatRegistry` and compiled unit types. Create it once in a composition root (`RulesData.load_default()`)
@@ -83,7 +86,10 @@ Target layout under `godot_files/`:
     modifiers with their own `source`.
   - `StatCalculator` is the only implementation of the modifier formula, including the stack-scaled
     damage variant.
-  - New consequences of a stat change: `StatChangeService.register_handler`.
+  - New consequences of a stat change: `StatChangeService.register_handler` (keyed by stat id).
+  - A battle carries its rules (`BattleState.rules`). Resolve stat ids for a battle through
+    `state.rules.stats` or `unit.stats.registry()`, never through a separately loaded registry: stat indices
+    differ between catalogs.
 - **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`). `stats` lists only non-default values;
   variants set `parent` and list only differences (`tags` adds, `tags_removed` removes). `UnitTypeCompiler`
   resolves and validates them into a shared `UnitType`; a `BattleUnit` holds `type`, `stats` (`StatBlock`),

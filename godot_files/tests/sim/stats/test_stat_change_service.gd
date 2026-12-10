@@ -112,6 +112,27 @@ func test_stats_event_round_trips_through_json() -> void:
 	assert_eq(back.new_values, PackedInt32Array([7]))
 
 
+func test_works_with_a_battle_using_a_different_catalog_order() -> void:
+	# A catalog in reverse order: every stat index differs from the shipped catalog's.
+	var catalog := StatFixtures.catalog()
+	catalog.stats.reverse()
+	var rules: RulesData = RulesData.from_catalog(catalog).value
+	var custom := BattleBuilder.new().with_rules(rules).map(["..."]).unit(1, Vector2i(0, 0)) \
+		.with_stats({StatIds.HP: 12, StatIds.MAX_ENERGY: 20}).count(3).build()
+	var u := custom.unit(1)
+	var shipped_service := BattleServices.create_default().stat_changes  # built with the shipped rules
+
+	var events := shipped_service.add_modifier(u,
+		shipped_service.new_modifier(custom, _def(StatIds.MOVEMENT, K.ADD, 2), &"haste"))
+	assert_eq(u.stats.value(StatIds.MOVEMENT), 7)
+	assert_eq(_stats_event(events).stats, [StatIds.MOVEMENT])
+	assert_null(_health_event(events), "a movement change must not run the HP handler")
+	assert_eq(u.health.top_hp, 12)
+
+	shipped_service.add_modifier(u, shipped_service.new_modifier(custom, _def(StatIds.MAX_ENERGY, K.ADD, -15), &"drain"))
+	assert_eq(u.pools.pool(&"energy").current, 5, "pool clamp follows the unit's own catalog")
+
+
 func test_modifier_def_validation() -> void:
 	var reg := unit.stats.registry()
 	assert_eq(_def(StatIds.ATTACK, K.ADD, 1).validate(reg).size(), 0)

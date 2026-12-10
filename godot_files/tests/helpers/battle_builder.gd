@@ -29,6 +29,12 @@ func rules() -> RulesData:
 	return _rules
 
 
+## Builds against these rules instead of the shipped ones.
+func with_rules(p_rules: RulesData) -> BattleBuilder:
+	_rules = p_rules
+	return self
+
+
 func map(rows: Array) -> BattleBuilder:
 	_rows = PackedStringArray()
 	for row: String in rows:

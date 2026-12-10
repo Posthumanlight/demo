@@ -61,6 +61,17 @@ func test_empty_display_name_is_inherited() -> void:
 	assert_eq((_compile(child).value as UnitType).display_name, "Parent Name")
 
 
+func test_child_created_without_mode_inherits_flying() -> void:
+	var parent := UnitDef.create(&"p", {}, [], UnitDef.MODE_FLYING)
+	var child := UnitDef.create(&"c")  # create()'s default mode must mean "inherit"
+	child.parent = parent
+	assert_eq((_compile(child).value as UnitType).movement_mode, UnitDef.MODE_FLYING)
+
+
+func test_root_created_without_mode_is_ground() -> void:
+	assert_eq((_compile(UnitDef.create(&"r")).value as UnitType).movement_mode, UnitDef.MODE_GROUND)
+
+
 func test_child_can_change_movement_mode() -> void:
 	var parent := UnitDef.create(&"p")
 	var child := UnitDef.create(&"c", {}, [], UnitDef.MODE_FLYING, parent)
