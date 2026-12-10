@@ -9,6 +9,8 @@ const CAMERA_MARGIN := 1.15
 @export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
 @export var terrain_palette: TerrainPalette
 @export var side_palette: SidePalette
+## Seed of the battle's random generator (crits). Fixed, so a sandbox session is reproducible.
+@export var random_seed := 1
 
 ## The live battle (read-only for anything outside the sim; exposed for tests and debugging).
 var state: BattleState
@@ -23,7 +25,7 @@ var state: BattleState
 
 func _ready() -> void:
 	var rules := RulesData.load_default()
-	var result := BattleFactory.from_scenario(scenario, rules)
+	var result := BattleFactory.from_scenario(scenario, rules, random_seed)
 	if not result.is_ok():
 		push_error("Battle sandbox: invalid scenario: %s" % [result.errors])
 		return
@@ -34,9 +36,13 @@ func _ready() -> void:
 	_units.build(state, side_palette if side_palette else SidePalette.new())
 	_frame_camera(state.grid)
 
-	_controller.setup(state, services, _units, _highlights, _camera)
+	var events := BattleEventPlayer.new()
+	_units.register_animations(events)
+	_controller.setup(state, services, events, _highlights, _camera)
 	_controller.selection_changed.connect(_hud.show_unit)
 	_controller.order_rejected.connect(_hud.show_message)
+	_controller.attack_previewed.connect(_hud.show_attack_preview)
+	_hud.show_seed(random_seed)
 	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
 	_hud.deselect_pressed.connect(_controller.deselect)
 

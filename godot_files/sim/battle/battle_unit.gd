@@ -31,6 +31,10 @@ static func create(p_id: int, p_type: UnitType, p_side: int, p_anchor: Vector2i,
 		StackHealth.new(count, block.value(StatIds.HP)), UnitPools.new(registry, block))
 
 
+func is_dead() -> bool:
+	return health.is_dead()
+
+
 ## Footprint size (not modifiable, so taken from the compiled type: no stat lookup on hot paths).
 func size() -> int:
 	return type.size

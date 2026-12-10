@@ -4,7 +4,8 @@ extends RefCounted
 
 
 ## Returns SimResult with a BattleState value. Unit ids are 1, 2, 3... in placement order.
-static func from_scenario(scenario: BattleScenarioDef, rules: RulesData) -> SimResult:
+## `random_seed` seeds the battle's random generator (chosen by the server; fixed in tests).
+static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_seed: int) -> SimResult:
 	if scenario == null or scenario.map == null:
 		return SimResult.fail(PackedStringArray(["scenario has no map"]))
 	if rules == null:
@@ -15,7 +16,8 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData) -> SimR
 		return SimResult.fail(errors)
 
 	var grid := BattleGrid.new(scenario.map)
-	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances), rules)
+	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances), rules,
+		BattleRandom.new(random_seed))
 	for i in scenario.placements.size():
 		var placement := scenario.placements[i]
 		var type_result := _unit_type(rules, placement, i)

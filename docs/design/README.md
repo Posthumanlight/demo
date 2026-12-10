@@ -8,11 +8,11 @@ Game-design specifications for Metawars, one file per feature.
 |-----|---------|--------|
 | [combat-overview.md](combat-overview.md) | Battle flow, glossary, map of the combat docs | Agreed |
 | [combat-map.md](combat-map.md) | Tactical battle grid, terrain, units on the grid, movement | Implemented (ZoC rule: Future) |
-| [units-and-stats.md](units-and-stats.md) | Stacks, open stat system, stat modifiers | Agreed |
+| [units-and-stats.md](units-and-stats.md) | Stacks, open stat system, stat modifiers | Implemented (conditions: Future) |
 | [tags.md](tags.md) | Tags, tags granting tags, tag queries | Agreed |
 | [conditions-and-events.md](conditions-and-events.md) | Conditions, battle events, trigger resolution order | Agreed |
 | [turn-order-and-actions.md](turn-order-and-actions.md) | Rounds, speed order, move + one action | Agreed |
-| [attacks-and-damage.md](attacks-and-damage.md) | Range, line of sight, damage formula, crits, death | Agreed |
+| [attacks-and-damage.md](attacks-and-damage.md) | Range, line of sight, damage formula, crits, death | Implemented (area damage, attack flags: Future) |
 | [effects.md](effects.md) | Buffs and debuffs: duration, stacking, restrictions, dispels | Agreed |
 | [abilities.md](abilities.md) | Active, passive, trigger, aura and reaction abilities; costs; operations | Agreed |
 | [heroes-in-battle.md](heroes-in-battle.md) | Off-grid hero in the turn order, skills, army bonuses | Agreed |

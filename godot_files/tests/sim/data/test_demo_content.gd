@@ -10,7 +10,7 @@ var state: BattleState
 
 func before_each() -> void:
 	var scenario: BattleScenarioDef = load(SCENARIO_PATH)
-	var r := BattleFactory.from_scenario(scenario, RulesData.load_default())
+	var r := BattleFactory.from_scenario(scenario, RulesData.load_default(), 1)
 	assert_true(r.is_ok(), str(r.errors))
 	state = r.value
 

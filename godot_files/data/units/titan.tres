@@ -10,6 +10,7 @@ stats = Dictionary[StringName, int]({
 &"armor_penetration": 10,
 &"attack": 30,
 &"attack_range": 3,
+&"crit_chance": 10,
 &"defense": 15,
 &"hp": 200,
 &"movement": 3,

@@ -17,6 +17,7 @@ var _rows := PackedStringArray()
 var _placements: Array[UnitPlacement] = []
 var _alliances: Array[PackedInt32Array] = []
 var _rules: RulesData
+var _seed := 1
 
 
 func legend() -> Dictionary[String, TerrainDef]:
@@ -27,6 +28,12 @@ func rules() -> RulesData:
 	if _rules == null:
 		_rules = RulesData.load_default()
 	return _rules
+
+
+## Seeds the battle's random generator (default 1).
+func with_seed(p_seed: int) -> BattleBuilder:
+	_seed = p_seed
+	return self
 
 
 ## Builds against these rules instead of the shipped ones.
@@ -81,7 +88,7 @@ func scenario() -> BattleScenarioDef:
 
 ## Builds the state; returns null (and the calling test should fail) if the setup is invalid.
 func build() -> BattleState:
-	var result := BattleFactory.from_scenario(scenario(), rules())
+	var result := BattleFactory.from_scenario(scenario(), rules(), _seed)
 	if not result.is_ok():
 		printerr("BattleBuilder: invalid scenario: %s" % [result.errors])
 		return null

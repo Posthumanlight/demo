@@ -35,7 +35,21 @@ static func ring(anchor: Vector2i, size: int) -> Array[Vector2i]:
 	return out
 
 
+## Distance in tiles between two footprints: the smallest GridMath.distance over all cell pairs
+## (attacks-and-damage.md §2). 0 if they overlap, 1 if adjacent (diagonals included).
+static func distance(a_anchor: Vector2i, a_size: int, b_anchor: Vector2i, b_size: int) -> int:
+	var gap := Vector2i(
+		_axis_gap(a_anchor.x, a_size, b_anchor.x, b_size),
+		_axis_gap(a_anchor.y, a_size, b_anchor.y, b_size))
+	return GridMath.distance(gap)
+
+
 ## For a diagonal step from `from` in `dir`, the two orthogonal "corner" anchors
 ## the footprint would brush past: [from + (dx, 0), from + (0, dy)].
 static func corner_anchors(from: Vector2i, dir: Vector2i) -> Array[Vector2i]:
 	return [from + Vector2i(dir.x, 0), from + Vector2i(0, dir.y)]
+
+
+## Offset between two [start, start + size) intervals along one axis (0 if they overlap).
+static func _axis_gap(a: int, a_size: int, b: int, b_size: int) -> int:
+	return maxi(0, maxi(b - (a + a_size - 1), a - (b + b_size - 1)))

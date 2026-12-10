@@ -19,5 +19,5 @@ func test_every_unit_definition_compiles() -> void:
 
 
 func test_demo_scenario_builds() -> void:
-	var r := BattleFactory.from_scenario(load("res://data/scenarios/demo_sandbox.tres"), RulesData.load_default())
+	var r := BattleFactory.from_scenario(load("res://data/scenarios/demo_sandbox.tres"), RulesData.load_default(), 1)
 	assert_true(r.is_ok(), str(r.errors))

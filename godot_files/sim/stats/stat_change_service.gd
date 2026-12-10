@@ -71,7 +71,7 @@ func _change(unit: BattleUnit, mutate: Callable) -> Array[BattleEvent]:
 	if not ids.is_empty():
 		events.append(UnitStatsChangedEvent.new(unit.id, ids, old_values, new_values))
 	if Vector2i(unit.health.count, unit.health.top_hp) != health_before:
-		events.append(UnitHealthChangedEvent.new(unit.id, unit.health.count, unit.health.top_hp))
+		events.append(UnitHealthChangedEvent.of(unit))
 	return events
 
 

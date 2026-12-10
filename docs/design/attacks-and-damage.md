@@ -1,6 +1,10 @@
 # Attacks and damage
 
-**Status:** Agreed, not implemented.
+**Status:** Implemented: the basic attack (§1), distance (§2), line of sight (§3), the damage pipeline
+(§4) and death with corpse records (§6). *Future*: area damage (§5), enforcing the attack's
+`consumes_action` / `ends_turn` flags (needs turn rules, [turn-order-and-actions.md](turn-order-and-actions.md)),
+resurrecting corpses (needs abilities), and conditional bonuses such as "+25 % vs [Infantry]" (needs concrete
+conditions, [conditions-and-events.md](conditions-and-events.md)).
 
 ---
 
@@ -12,7 +16,7 @@ Every unit has a built-in **Attack** ability ([abilities.md](abilities.md)):
 |----------|-------|
 | Tags | [Attack] plus [Melee] if `attack_range` is 1, otherwise [Ranged] |
 | Target | One hostile unit within `attack_range` (§2); ranged attacks also need line of sight (§3) |
-| Flags | `consumes_action`, `ends_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1) |
+| Flags | `consumes_action`, `ends_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1). *Future*: not enforced until turn rules exist; until then a unit may move and attack any number of times. |
 | Operation | `deal_damage` with `attack × count` as the base amount (§4) |
 
 - **Melee** = the target's footprint is adjacent to the attacker's footprint (including diagonally). A melee
@@ -58,8 +62,8 @@ Melee attacks never do.
 
 ### 3.1 What blocks
 
-- **Obstacle terrain and units block LOS.** Every unit, friendly or hostile, blocks; only the shooter and the
-  target themselves never do.
+- **Obstacle terrain and units block LOS.** Every unit, friendly or hostile, ground or **flying**, blocks; only
+  the shooter and the target themselves never do.
 - Each cell has a **blocking height**: the larger of
   - the `height` of its terrain ([combat-map.md](combat-map.md) §3; 0 for open ground, water etc.), and
   - the `height` of the unit standing on it, if any. Each unit has a profile **`height`** stat (default = its
@@ -67,6 +71,8 @@ Melee attacks never do.
 - A cell blocks a line if its `blocking height ≥ max(shooter height, target height)`. Obstacles and units use the
   same test. A taller shooter can fire over lower walls and smaller units, and a taller target can be seen
   over them. **Proposed.**
+- A cell with blocking height **0** (open ground with no unit, or a unit of height 0) never blocks, even when
+  the shooter and the target both have height 0.
 
 | Blocker in the line | 1x1 vs 1x1 (heights 1, 1) | 2x2 shooter (height 2) vs 1x1 | 3x3 titan (height 3) vs anything |
 |---------------------|:---:|:---:|:---:|
@@ -135,8 +141,10 @@ lost to rounding (3 × 125 % would round back to 3 per creature). This is how pe
 ```
 
 - **Critical hits**: **one roll per attack** for the whole stack, using the battle's random generator. In
-  an area attack, each target hit gets its own roll. `crit_chance` 0 means no roll (the generator isn't used).
-- **Defense** gives percentage reduction with diminishing returns and never reaches 100 %:
+  an area attack, each target hit gets its own roll. The generator is used only when `0 < crit_chance < 100`:
+  `crit_chance` 0 never crits and 100 (or more) always crits, both without a roll.
+- **Defense** gives percentage reduction with diminishing returns and never reaches 100 %. `K` is a single
+  constant in the sim (`DamageCalculator.DEFENSE_K`); it moves to rules data when balancing starts.
 
   | Effective defense D | 0 | 10 | 25 | 50 | 100 | 200 | 300 |
   |---|---|---|---|---|---|---|---|
@@ -182,16 +190,15 @@ as resolution (no duplicated formula in the client).
   immediately (its cells are free for movement this same turn).
 - Its effects are removed; auras it emitted end; triggers listening to its own death (`unit_died` with
   `self` as the unit) still fire once.
-- **Proposed:** the dead stack leaves a non-blocking **corpse** record (unit type, side, `starting_count`, last
-  anchor). Resurrect operations may target a corpse and bring the stack back on its place if footprint is free or in nearby free footprint.
-  ([abilities.md](abilities.md) §6).
+- The dead stack leaves a non-blocking **corpse** record (unit type, side, `starting_count`, last anchor).
+  *Future*: resurrect operations may target a corpse and bring the stack back on its place if the footprint is
+  free, or in a nearby free footprint ([abilities.md](abilities.md) §6).
 
 ---
 
 ## 7. Open questions
 
 - LOS height rule (`blocking height ≥ max(shooter, target)`): confirm it, now that it also applies to units.
-- Do flying units block LOS like ground units, or do they fly above the line (and see over blockers)?
 - Should an ability or tag (e.g. [Indirect_Fire] for artillery) be able to ignore unit or obstacle blocking?
 - Should ranged attacks against adjacent targets have any drawback (currently none)?
 - Can a corpse be resurrected after the battle (adventure map) or only during it?

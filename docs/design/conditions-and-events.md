@@ -86,6 +86,10 @@ and all have an **after** phase (it happened: triggers react).
 | `side_retreated` | after | side |
 | `battle_ended` | after | outcome |
 
+Implemented as `BattleEvent` types so far (after phase only, no listeners yet): `unit_moved`, `attack`,
+`damage_dealt`, `unit_died`, plus two state-sync events the client uses: `unit_stats_changed` and
+`unit_health_changed`.
+
 A rule listens to an event type, optionally a phase, and a condition, with the event's data available as
 roles (e.g. on `damage_dealt`, `source` = the damager, `target` = the damaged unit).
 

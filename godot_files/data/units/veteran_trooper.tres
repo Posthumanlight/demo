@@ -10,6 +10,7 @@ display_name = "Veteran Trooper"
 parent = ExtResource("2_parent")
 stats = Dictionary[StringName, int]({
 &"attack": 4,
+&"crit_chance": 20,
 &"hp": 14,
 &"speed": 7
 })

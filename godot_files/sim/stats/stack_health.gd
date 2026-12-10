@@ -15,6 +15,16 @@ func _init(p_count: int, hp: int) -> void:
 	top_hp = hp if count > 0 else 0
 
 
+## An independent copy (for previews: apply damage to the copy, never to the live stack).
+## Static on purpose: naming the script's own class_name inside an instance method creates a script
+## self-reference that Godot reports as leaked at exit.
+static func copy_of(source: StackHealth) -> StackHealth:
+	var c := StackHealth.new(source.starting_count, 1)
+	c.count = source.count
+	c.top_hp = source.top_hp
+	return c
+
+
 func is_dead() -> bool:
 	return count == 0
 

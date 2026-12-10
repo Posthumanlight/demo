@@ -15,6 +15,11 @@ func _init(p_unit_id: int, p_count: int, p_top_hp: int) -> void:
 	top_hp = p_top_hp
 
 
+## The unit's current health as an event (every code path that changes health reports it this way).
+static func of(unit: BattleUnit) -> UnitHealthChangedEvent:
+	return UnitHealthChangedEvent.new(unit.id, unit.health.count, unit.health.top_hp)
+
+
 static func from_dict(d: Dictionary) -> UnitHealthChangedEvent:
 	return UnitHealthChangedEvent.new(int(d["unit"]), int(d["count"]), int(d["top_hp"]))
 

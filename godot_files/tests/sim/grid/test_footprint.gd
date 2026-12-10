@@ -53,3 +53,33 @@ func test_ring_of_3x3_has_16_cells() -> void:
 func test_corner_anchors_of_a_diagonal_step() -> void:
 	assert_eq(Footprint.corner_anchors(Vector2i(2, 2), Vector2i(1, -1)),
 		[Vector2i(3, 2), Vector2i(2, 1)])
+
+
+func test_distance_between_1x1_neighbours_is_1() -> void:
+	assert_eq(Footprint.distance(Vector2i(2, 2), 1, Vector2i(3, 2), 1), 1)
+	assert_eq(Footprint.distance(Vector2i(2, 2), 1, Vector2i(3, 3), 1), 1)
+	assert_eq(Footprint.distance(Vector2i(2, 2), 1, Vector2i(1, 1), 1), 1)
+
+
+func test_distance_between_1x1_cells_uses_cell_distance() -> void:
+	assert_eq(Footprint.distance(Vector2i(0, 0), 1, Vector2i(4, 3), 1), 5)
+
+
+func test_distance_from_2x2_measures_from_the_nearest_cell() -> void:
+	# 2x2 at (0,0) covers x 0..1; a 1x1 at (3,1) is 2 columns from x=1.
+	assert_eq(Footprint.distance(Vector2i(0, 0), 2, Vector2i(3, 1), 1), 2)
+	assert_eq(Footprint.distance(Vector2i(0, 0), 2, Vector2i(2, 2), 1), 1)
+
+
+func test_distance_between_3x3_footprints() -> void:
+	# Gap of (2, 2) between the nearest corners: 2 + 1.
+	assert_eq(Footprint.distance(Vector2i(0, 0), 3, Vector2i(4, 4), 3), 3)
+
+
+func test_overlapping_footprints_have_distance_0() -> void:
+	assert_eq(Footprint.distance(Vector2i(0, 0), 2, Vector2i(1, 1), 1), 0)
+
+
+func test_distance_is_symmetric() -> void:
+	assert_eq(Footprint.distance(Vector2i(0, 0), 2, Vector2i(5, 3), 3),
+		Footprint.distance(Vector2i(5, 3), 3, Vector2i(0, 0), 2))

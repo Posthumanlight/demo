@@ -35,6 +35,9 @@ func test_decodes_a_mixed_event_list() -> void:
 		UnitMovedEvent.new(1, Vector2i(0, 0), [Vector2i(1, 0)]),
 		UnitStatsChangedEvent.new(2, [StatIds.ATTACK], PackedInt32Array([6]), PackedInt32Array([9])),
 		UnitHealthChangedEvent.new(3, 4, 7),
+		AttackEvent.new(1, 3, true),
+		DamageDealtEvent.new(1, 3, 65, true, 5, [CombatTags.ATTACK, CombatTags.MELEE]),
+		UnitDiedEvent.new(3, 1),
 	]
 	var encoded := []
 	for e in originals:
@@ -42,10 +45,16 @@ func test_decodes_a_mixed_event_list() -> void:
 	var r := events.decode_all(encoded)
 	assert_true(r.is_ok(), str(r.errors))
 	var decoded: Array = r.value
-	assert_eq(decoded.size(), 3)
+	assert_eq(decoded.size(), originals.size())
 	assert_true(decoded[0] is UnitMovedEvent)
 	assert_eq((decoded[1] as UnitStatsChangedEvent).new_values, PackedInt32Array([9]))
 	assert_eq((decoded[2] as UnitHealthChangedEvent).top_hp, 7)
+	assert_true((decoded[3] as AttackEvent).is_melee)
+	var dealt := decoded[4] as DamageDealtEvent
+	assert_eq(dealt.amount, 65)
+	assert_true(dealt.critical)
+	assert_eq(dealt.tags, [CombatTags.ATTACK, CombatTags.MELEE])
+	assert_eq((decoded[5] as UnitDiedEvent).killer_id, 1)
 	for i in originals.size():
 		assert_eq(decoded[i].to_dict(), originals[i].to_dict(), "round trip of %s" % originals[i].event_type())
 
@@ -54,6 +63,14 @@ func test_decodes_an_order() -> void:
 	var r := orders.decode(_json(MoveOrder.new(5, [Vector2i(2, 3)]).to_dict()))
 	assert_true(r.is_ok(), str(r.errors))
 	assert_eq((r.value as MoveOrder).unit_id, 5)
+
+
+func test_decodes_an_attack_order() -> void:
+	var r := orders.decode(_json(AttackOrder.new(2, 7).to_dict()))
+	assert_true(r.is_ok(), str(r.errors))
+	var attack := r.value as AttackOrder
+	assert_eq(attack.unit_id, 2)
+	assert_eq(attack.target_id, 7)
 
 
 func test_unknown_type_is_an_error() -> void:

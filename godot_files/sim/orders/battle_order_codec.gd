@@ -6,4 +6,5 @@ extends RefCounted
 
 static func create_default() -> SimTypeCodec:
 	return SimTypeCodec.new(BattleOrder.VERSION) \
-		.register(MoveOrder.TYPE, func(d: Dictionary) -> BattleOrder: return MoveOrder.from_dict(d))
+		.register(MoveOrder.TYPE, func(d: Dictionary) -> BattleOrder: return MoveOrder.from_dict(d)) \
+		.register(AttackOrder.TYPE, func(d: Dictionary) -> BattleOrder: return AttackOrder.from_dict(d))

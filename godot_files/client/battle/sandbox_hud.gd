@@ -1,6 +1,7 @@
 class_name SandboxHud
 extends CanvasLayer
-## Sandbox overlay: selected-unit info, ZoC toggle, deselect button, hint line.
+## Sandbox overlay: selected-unit info, ZoC toggle, deselect button, status line (hints, attack preview,
+## rejections) and the battle seed.
 ## Built in code; anchored to the top-left so it works on phone and desktop aspect ratios.
 
 signal zoc_toggled(enabled: bool)
@@ -9,10 +10,12 @@ signal deselect_pressed
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENSE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
 ]
-const HINT :="Tap a unit to select it. Tap a green cell to preview the path, tap it again to move."
+const HINT := "Tap a unit to select it. Tap a green cell to preview the path, tap it again to move. " \
+	+ "Tap an enemy to preview an attack, tap it again to attack."
 
 var _info: Label
 var _status: Label
+var _seed: Label
 
 
 func _ready() -> void:
@@ -42,6 +45,10 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(260, 0)
 	box.add_child(_status)
+
+	_seed = Label.new()
+	_seed.modulate = Color(1, 1, 1, 0.6)
+	box.add_child(_seed)
 
 	show_unit(null)
 
@@ -73,3 +80,23 @@ func _stat_line(unit: BattleUnit, id: StringName) -> String:
 
 func show_message(text: String) -> void:
 	_status.text = text
+
+
+## Damage preview for a pending attack (attacks-and-damage.md §4.4).
+func show_attack_preview(preview: DamagePreview) -> void:
+	_status.text = describe_preview(preview) + "\nTap the enemy again to attack."
+
+
+func show_seed(random_seed: int) -> void:
+	_seed.text = "Seed: %d" % random_seed
+
+
+## E.g. "65 dmg, kills 5 of 8 | crit 20 %: 97 dmg, kills 8". Static so tests can check the wording.
+static func describe_preview(p: DamagePreview) -> String:
+	var normal := "%d dmg, kills %d of %d" % [p.normal.amount, p.kills_normal, p.target_count]
+	var crit := "crit %d %%: %d dmg, kills %d" % [p.crit_chance, p.critical.amount, p.kills_critical]
+	if p.crit_chance <= 0:
+		return normal
+	if p.crit_chance >= 100:
+		return crit
+	return "%s | %s" % [normal, crit]

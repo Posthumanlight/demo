@@ -29,42 +29,42 @@ func test_relations_include_all_sides_and_alliances() -> void:
 func test_overlapping_placements_are_rejected() -> void:
 	var scenario := BattleBuilder.new().map(["...", "..."]) \
 		.unit(1, Vector2i(0, 0), 2).unit(2, Vector2i(1, 1)).scenario()
-	var r := BattleFactory.from_scenario(scenario, RulesData.load_default())
+	var r := BattleFactory.from_scenario(scenario, RulesData.load_default(), 1)
 	assert_false(r.is_ok())
 	assert_string_contains(r.errors[0], "overlaps")
 
 
 func test_out_of_bounds_placement_is_rejected() -> void:
 	var scenario := BattleBuilder.new().map(["..", ".."]).unit(1, Vector2i(1, 1), 2).scenario()
-	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default()).is_ok())
+	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default(), 1).is_ok())
 
 
 func test_placement_on_impassable_terrain_is_rejected() -> void:
 	var scenario := BattleBuilder.new().map([".W"]).unit(1, Vector2i(1, 0)).scenario()
-	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default()).is_ok())
+	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default(), 1).is_ok())
 
 
 func test_invalid_map_is_rejected() -> void:
 	var scenario := BattleBuilder.new().map(["..."]).scenario()
 	scenario.map.terrain = PackedByteArray([0])
-	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default()).is_ok())
+	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default(), 1).is_ok())
 
 
 func test_missing_map_is_rejected() -> void:
 	var scenario := BattleScenarioDef.new()
-	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default()).is_ok())
+	assert_false(BattleFactory.from_scenario(scenario, RulesData.load_default(), 1).is_ok())
 
 
 func test_invalid_unit_definition_is_rejected() -> void:
 	var b := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).with_stats({&"atack": 3})
-	var r := BattleFactory.from_scenario(b.scenario(), b.rules())
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
 	assert_false(r.is_ok())
 	assert_string_contains(r.errors[0], "atack")
 
 
 func test_zero_count_is_rejected() -> void:
 	var b := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).count(0)
-	assert_false(BattleFactory.from_scenario(b.scenario(), b.rules()).is_ok())
+	assert_false(BattleFactory.from_scenario(b.scenario(), b.rules(), 1).is_ok())
 
 
 func test_units_get_stats_health_and_pools() -> void:
@@ -83,6 +83,6 @@ func test_same_definition_shares_one_compiled_type() -> void:
 	var b := BattleBuilder.new().map(["..."])
 	var scenario := BattleScenarioDef.create(b.scenario().map,
 		[UnitPlacement.create(def, 1, Vector2i(0, 0)), UnitPlacement.create(def, 2, Vector2i(2, 0))])
-	var state: BattleState = BattleFactory.from_scenario(scenario, b.rules()).value
+	var state: BattleState = BattleFactory.from_scenario(scenario, b.rules(), 1).value
 	assert_same(state.unit(1).type, state.unit(2).type)
 	assert_ne(state.unit(1).stats, state.unit(2).stats, "but each unit has its own stat block")

@@ -59,9 +59,13 @@ Target layout under `godot_files/`:
 
 ### Battle sim: how it fits together
 
-- `BattleScenarioDef` (data) → `BattleFactory.from_scenario()` → `BattleState`: grid, units, occupancy, side relations.
+- `BattleScenarioDef` (data) → `BattleFactory.from_scenario(scenario, rules, seed)` → `BattleState`: grid,
+  units, occupancy, side relations, rules and the battle's `BattleRandom`.
 - `BattleServices.create_default()` wires the stateless services: `MovementRulesFactory`, `Pathfinder`,
-  `BattleOrderProcessor`. Composition roots (scenes, tests, later the server) use it.
+  `BattleOrderProcessor`, `StatChangeService`, `DamageService`. Composition roots (scenes, tests, later the
+  server) use it.
+- **Dead stacks are corpses.** `DamageService` moves a wiped-out unit to `state.corpse(id)` and off the
+  occupancy map; `state.unit()`, `sorted_units()` and occupancy see living units only, so readers never filter.
 - **Movement legality is defined once.** It's a `MovementRuleSet` made of small `MovementRule` classes
   (`sim/movement/rules/`), chosen per unit by `MovementRulesFactory` from its `movement_mode` and tags.
   `Pathfinder` (which proposes paths) and `MoveOrderHandler` (which validates them authoritatively) both use it.
@@ -90,6 +94,17 @@ Target layout under `godot_files/`:
   - A battle carries its rules (`BattleState.rules`). Resolve stat ids for a battle through
     `state.rules.stats` or `unit.stats.registry()`, never through a separately loaded registry: stat indices
     differ between catalogs.
+- **Combat** (`sim/combat/`, spec in `docs/design/attacks-and-damage.md`):
+  - **Remove HP only through `DamageService.deal`** (`BattleServices.damage`). It rolls the crit, applies
+    the result, handles death and returns `damage_dealt` / `unit_health_changed` / `unit_died` events.
+    Future abilities, triggers and area damage build a `DamageRequest` and call it.
+  - `DamageCalculator` is the pure pipeline (no RNG, no mutation): resolution, the client preview
+    (`DamageCalculator.preview`) and AI all use it. `DEFENSE_K` lives there.
+  - **Attack legality is defined once**, in `AttackTargeting.check` (hostile, range, line of sight; it can also
+    check from a hypothetical anchor). The order handler, client highlights, `AttackPlanner` (move-then-attack)
+    and AI use it. The basic attack's definition is `BasicAttack.profile_for` → `AttackProfile`.
+  - Distance between units: `Footprint.distance` (built on `GridMath.distance`). Line of sight: `LineOfSight`
+    (grid math only, never physics).
 - **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`). `stats` lists only non-default values;
   variants set `parent` and list only differences (`tags` adds, `tags_removed` removes). `UnitTypeCompiler`
   resolves and validates them into a shared `UnitType`; a `BattleUnit` holds `type`, `stats` (`StatBlock`),
@@ -103,11 +118,20 @@ Target layout under `godot_files/`:
 - Expected failures are returned as values (`SimResult`, `OrderResult` codes), never `push_error`: GUT fails a
   test on any unexpected `push_error`. Keep `push_error` for programming errors (e.g. an abstract method
   that wasn't overridden).
+- Client playback: views register an animation per event type on a `BattleEventPlayer`
+  (`UnitsView.register_animations`); controllers `await player.play(result.events)`.
+- **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
+  leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
+  unqualified, or keep self-constructors like `X.new()` in static functions), and don't build typed arrays of
+  sim classes in Node scripts (`var orders: Array[BattleOrder] = []` + `append`); use an untyped `Array` there.
+  After a change, check the full GUT run and `--verbose --quit-after` boot for leak warnings.
 
 ### Determinism rules (needed for server authority and replays)
 
 - All randomness goes through one seeded `RandomNumberGenerator` that belongs to the game/battle state, with
   its seed and state saved with it. Never use global `randi()`/`randf()`/`randomize()` in `sim/` or `ai/`.
+  In battles this is `state.random` (`BattleRandom`; `to_dict`/`from_dict` keep the 64-bit state exact).
+  `test_battle_random.gd` pins golden values, so an engine RNG change shows up as a test failure.
 - No `Time`, `OS`, frame delta, or engine physics in sim logic. Gameplay values are integers.
   Floats are for presentation only.
 - **Jolt physics is for visuals only.** Line of sight, cover, reach, and pathfinding are computed on the grid

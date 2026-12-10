@@ -72,7 +72,7 @@ func _generate() -> PackedStringArray:
 	for p: Array in PLACEMENTS:
 		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2], p[3]))
 	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])])
-	var check := BattleFactory.from_scenario(scenario, RulesData.load_default())
+	var check := BattleFactory.from_scenario(scenario, RulesData.load_default(), 1)
 	if not check.is_ok():
 		return check.errors
 	err = _save(scenario, SCENARIO_PATH)
