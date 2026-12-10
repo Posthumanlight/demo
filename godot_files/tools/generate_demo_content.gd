@@ -32,15 +32,15 @@ const TERRAIN_BY_CHAR := {
 	"W": "res://data/terrain/high_wall.tres",
 }
 
-## [unit id, side, anchor]. Sides 1 and 2 are allied; side 3 is hostile to both.
+## [unit id, side, anchor, count]. Sides 1 and 2 are allied; side 3 is hostile to both.
 const PLACEMENTS := [
-	[&"trooper", 1, Vector2i(1, 8)],
-	[&"walker", 1, Vector2i(5, 7)],
-	[&"trooper", 2, Vector2i(4, 9)],
-	[&"gunship", 2, Vector2i(1, 10)],
-	[&"trooper", 3, Vector2i(6, 1)],
-	[&"trooper", 3, Vector2i(8, 2)],
-	[&"titan", 3, Vector2i(12, 6)],
+	[&"trooper", 1, Vector2i(1, 8), 10],
+	[&"walker", 1, Vector2i(5, 7), 2],
+	[&"veteran_trooper", 2, Vector2i(4, 9), 6],
+	[&"gunship", 2, Vector2i(1, 10), 1],
+	[&"trooper", 3, Vector2i(6, 1), 12],
+	[&"trooper", 3, Vector2i(8, 2), 8],
+	[&"titan", 3, Vector2i(12, 6), 1],
 ]
 
 
@@ -70,9 +70,9 @@ func _generate() -> PackedStringArray:
 
 	var placements: Array[UnitPlacement] = []
 	for p: Array in PLACEMENTS:
-		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2]))
+		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2], p[3]))
 	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])])
-	var check := BattleFactory.from_scenario(scenario)
+	var check := BattleFactory.from_scenario(scenario, RulesData.load_default())
 	if not check.is_ok():
 		return check.errors
 	err = _save(scenario, SCENARIO_PATH)

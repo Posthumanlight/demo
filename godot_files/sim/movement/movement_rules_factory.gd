@@ -52,10 +52,10 @@ func supports(mode: StringName) -> bool:
 
 ## The rule set for this unit, or null if its movement mode is not registered.
 func for_unit(unit: BattleUnit) -> MovementRuleSet:
-	if not supports(unit.def.movement_mode):
+	if not supports(unit.movement_mode()):
 		return null
 	var rules: Array[MovementRule] = []
-	rules.assign(_modes[unit.def.movement_mode].call(unit))
+	rules.assign(_modes[unit.movement_mode()].call(unit))
 	for builder in _global_rules:
 		var rule: MovementRule = builder.call(unit)
 		if rule != null:

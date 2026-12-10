@@ -6,7 +6,16 @@
 script = ExtResource("1_unit")
 id = &"gunship"
 display_name = "Gunship"
-footprint_size = 2
-move = 6
+stats = Dictionary[StringName, int]({
+&"attack": 9,
+&"attack_range": 5,
+&"defense": 4,
+&"energy_regen": 5,
+&"hp": 45,
+&"max_energy": 20,
+&"movement": 6,
+&"size": 2,
+&"speed": 9
+})
+tags = Array[StringName]([&"vehicle", &"aircraft"])
 movement_mode = &"flying"
-tags = Array[StringName]([])

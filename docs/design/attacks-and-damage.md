@@ -1,0 +1,197 @@
+# Attacks and damage
+
+**Status:** Agreed, not implemented.
+
+---
+
+## 1. The basic attack
+
+Every unit has a built-in **Attack** ability ([abilities.md](abilities.md)):
+
+| Property | Value |
+|----------|-------|
+| Tags | [Attack] plus [Melee] if `attack_range` is 1, otherwise [Ranged] |
+| Target | One hostile unit within `attack_range` (§2); ranged attacks also need line of sight (§3) |
+| Flags | `consumes_action`, `ends_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1) |
+| Operation | `deal_damage` with `attack × count` as the base amount (§4) |
+
+- **Melee** = the target's footprint is adjacent to the attacker's footprint (including diagonally). A melee
+  unit typically moves next to its target and attacks in the same turn.
+- **Ranged** attacks work at any distance up to `attack_range`, **including adjacent targets**. There is no
+  minimum range and no penalty for being engaged.
+- **No retaliation by default.** A defender only strikes back if it has a reaction ability that says so
+  (e.g. [Counterattack]: "once per round, after being attacked in melee, attack the attacker";
+  [abilities.md](abilities.md) §8).
+- Unit types may replace the basic attack (different tags, flags or extra operations); other abilities can
+  deal damage through the same `deal_damage` operation.
+
+---
+
+## 2. Distance and range
+
+Distance between two units is measured between their **footprints**, in tiles, consistent with movement
+costs (a diagonal counts as 1.5):
+
+```
+for a pair of cells:  d = max(|dx|, |dy|) + floor(min(|dx|, |dy|) / 2)
+between footprints:   the smallest d over all pairs of cells (one from each footprint)
+```
+
+| Offset (dx, dy) | Distance |
+|-----------------|----------|
+| (1, 0), (1, 1) | 1 (adjacent) |
+| (2, 0), (2, 1) | 2 |
+| (2, 2) | 3 |
+| (4, 3) | 5 |
+
+- **Range is a hard limit**: a target is in range if its distance ≤ the ability's range (`attack_range` for
+  the basic attack). Nothing beyond it can be targeted, and there is no penalty within it.
+- The same distance is used by abilities, auras and the `distance` condition
+  ([conditions-and-events.md](conditions-and-events.md) §2).
+
+---
+
+## 3. Line of sight
+
+Ranged attacks and abilities marked `requires_line_of_sight` need line of sight (LOS) to the target.
+Melee attacks never do.
+
+### 3.1 What blocks
+
+- **Obstacle terrain and units block LOS.** Every unit, friendly or hostile, blocks; only the shooter and the
+  target themselves never do.
+- Each cell has a **blocking height**: the larger of
+  - the `height` of its terrain ([combat-map.md](combat-map.md) §3; 0 for open ground, water etc.), and
+  - the `height` of the unit standing on it, if any. Each unit has a profile **`height`** stat (default = its
+    `size`; [units-and-stats.md](units-and-stats.md) §2.3).
+- A cell blocks a line if its `blocking height ≥ max(shooter height, target height)`. Obstacles and units use the
+  same test. A taller shooter can fire over lower walls and smaller units, and a taller target can be seen
+  over them. **Proposed.**
+
+| Blocker in the line | 1x1 vs 1x1 (heights 1, 1) | 2x2 shooter (height 2) vs 1x1 | 3x3 titan (height 3) vs anything |
+|---------------------|:---:|:---:|:---:|
+| Low wall (height 1) | blocked | clear | clear |
+| High wall (height 2) | blocked | blocked | clear |
+| 1x1 unit (height 1) | blocked | clear | clear |
+| 2x2 unit (height 2) | blocked | blocked | clear |
+| 3x3 unit (height 3) | blocked | blocked | blocked |
+
+### 3.2 Tracing a line
+
+- A line goes from the **centre of a shooter cell** to the **centre of a target cell** and passes through
+  every cell it crosses (a "supercover" line; computed with integer math).
+- If the line passes **exactly through a corner** between cells, it is blocked there only if **both** cells
+  diagonal to that corner block. **Proposed.**
+- The shooter's and the target's own footprint cells never block.
+- **Multi-tile units:** LOS exists if **any** shooter cell has a clear line to **any** target cell.
+
+```
+S shooter, T target, W high wall (height 2), w low wall (height 1), U any 1x1 unit (height 1, friend or foe).
+S and T are 1x1 (height 1).
+
+  S . . . T     clear
+  S . w . T     blocked: low wall height 1 ≥ max(1, 1)
+  S . W . T     blocked
+  S . U . T     blocked: the unit's height 1 ≥ max(1, 1)
+  . w . . .
+  S . . . T     clear: the line stays in row 5 and never crosses the w in row 4
+```
+
+Because units block, a ranged unit behind its own front line can't shoot through it at same-height enemies.
+It has to find a gap, move, or be taller than the units in between.
+
+---
+
+## 4. Damage
+
+All damage, from attacks or abilities, goes through one **damage pipeline**. Values are integers; each
+step rounds down.
+
+### 4.1 Base amount
+
+The `deal_damage` operation defines its base per creature and how it scales:
+
+- Basic attack: `attack × count`.
+- Abilities: e.g. `stat(source, attack) × count × 50 %` (a weaker area attack), a flat amount (a mine
+  dealing 40), or `stat(source, X) × count` for a custom stat.
+
+**Stack scaling comes before percentages**: the per-creature value (base stat + flat modifiers) is multiplied
+by `count` first, and percentage modifiers then apply to the total. This way a +25 % bonus on attack 3 isn't
+lost to rounding (3 × 125 % would round back to 3 per creature). This is how per-creature stats
+(`per_creature = true`) feed into damage ([units-and-stats.md](units-and-stats.md) §3).
+
+### 4.2 Pipeline
+
+```
+1. base     = (per-creature value + flat mods) × count       (§4.1)
+2. bonuses  = floor(base × (100 + Σ percent mods) / 100), then multiply mods
+              (conditional mods on the attacker, e.g. +25 % vs [Cavalry], are active here)
+3. critical = if roll(1..100) ≤ crit_chance:  floor(dmg × crit_multiplier / 100)
+4. defense  = D = max(0, target.defense − source.armor_penetration)
+              dmg = floor(dmg × K / (K + D))                  K = 100 (global, tunable)
+5. taken    = floor(dmg × target.damage_taken / 100)
+6. minimum  = if base > 0 and dmg < 1 and damage_taken > 0:  dmg = 1
+7. apply    = remove dmg HP from the target stack (units-and-stats.md §1)
+```
+
+- **Critical hits**: **one roll per attack** for the whole stack, using the battle's random generator. In
+  an area attack, each target hit gets its own roll. `crit_chance` 0 means no roll (the generator isn't used).
+- **Defense** gives percentage reduction with diminishing returns and never reaches 100 %:
+
+  | Effective defense D | 0 | 10 | 25 | 50 | 100 | 200 | 300 |
+  |---|---|---|---|---|---|---|---|
+  | Damage taken (K = 100) | 100 % | 91 % | 80 % | 67 % | 50 % | 33 % | 25 % |
+
+- **Armor penetration** lowers the target's defense for this hit only, never below 0.
+- Abilities may set `ignores_defense` (skip step 4) for "true damage". **Immunity** is
+  `damage_taken = 0` (for example from an effect active only against [Fire] abilities).
+
+### 4.3 Worked example
+
+10 Troopers (`attack 6`, `armor_penetration 5`, passive "+25 % attack vs [Infantry]") attack 8 Guards
+(`hp 12`, `defense 20`, [Infantry]).
+
+```
+base     = 6 × 10                    = 60
+bonuses  = floor(60 × 125 / 100)     = 75
+critical = no crit                   = 75          (on a crit: floor(75 × 150 / 100) = 112)
+defense  = D = 20 − 5 = 15;  floor(75 × 100 / 115) = 65   (crit: floor(112 × 100 / 115) = 97)
+apply    = Guards 96 HP → 31 HP: 3 Guards left (top_hp 7), 5 killed   (crit: 97 ≥ 96 → all 8 killed)
+```
+
+### 4.4 Preview
+
+Because only critical hits are random, the client shows an exact preview before the player commits:
+**damage and kills without a crit, and with a crit**, plus the crit chance. Preview uses the same sim code
+as resolution (no duplicated formula in the client).
+
+---
+
+## 5. Area damage
+
+- Abilities with an area hit every unit matching their target filter in the area
+  ([abilities.md](abilities.md) §5). Friendly fire happens only if the filter includes friendly units.
+- Each affected unit is resolved separately, through the full pipeline, in a fixed order: distance from the
+  area's origin, then unit id.
+
+---
+
+## 6. Death
+
+- A stack whose `count` reaches 0 **dies**: a `unit_died` event fires and the unit leaves the grid
+  immediately (its cells are free for movement this same turn).
+- Its effects are removed; auras it emitted end; triggers listening to its own death (`unit_died` with
+  `self` as the unit) still fire once.
+- **Proposed:** the dead stack leaves a non-blocking **corpse** record (unit type, side, `starting_count`, last
+  anchor). Resurrect operations may target a corpse and bring the stack back on its place if footprint is free or in nearby free footprint.
+  ([abilities.md](abilities.md) §6).
+
+---
+
+## 7. Open questions
+
+- LOS height rule (`blocking height ≥ max(shooter, target)`): confirm it, now that it also applies to units.
+- Do flying units block LOS like ground units, or do they fly above the line (and see over blockers)?
+- Should an ability or tag (e.g. [Indirect_Fire] for artillery) be able to ignore unit or obstacle blocking?
+- Should ranged attacks against adjacent targets have any drawback (currently none)?
+- Can a corpse be resurrected after the battle (adventure map) or only during it?

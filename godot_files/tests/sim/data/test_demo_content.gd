@@ -10,14 +10,14 @@ var state: BattleState
 
 func before_each() -> void:
 	var scenario: BattleScenarioDef = load(SCENARIO_PATH)
-	var r := BattleFactory.from_scenario(scenario)
+	var r := BattleFactory.from_scenario(scenario, RulesData.load_default())
 	assert_true(r.is_ok(), str(r.errors))
 	state = r.value
 
 
 func _unit_of_type(id: StringName) -> BattleUnit:
 	for u in state.sorted_units():
-		if u.def.id == id:
+		if u.type.id == id:
 			return u
 	return null
 
@@ -46,4 +46,19 @@ func test_titan_has_ignores_zoc_tag() -> void:
 
 
 func test_gunship_flies() -> void:
-	assert_eq(_unit_of_type(&"gunship").def.movement_mode, UnitDef.MODE_FLYING)
+	assert_eq(_unit_of_type(&"gunship").movement_mode(), UnitDef.MODE_FLYING)
+
+
+func test_stacks_have_counts() -> void:
+	assert_eq(_unit_of_type(&"trooper").health.count, 10)
+	assert_eq(_unit_of_type(&"titan").health.count, 1)
+
+
+func test_veteran_inherits_from_trooper() -> void:
+	var veteran := _unit_of_type(&"veteran_trooper")
+	var trooper := _unit_of_type(&"trooper")
+	assert_not_null(veteran)
+	assert_gt(veteran.stats.value(StatIds.ATTACK), trooper.stats.value(StatIds.ATTACK), "overridden")
+	assert_eq(veteran.stats.value(StatIds.DEFENSE), trooper.stats.value(StatIds.DEFENSE), "inherited")
+	assert_true(veteran.has_tag(&"infantry"), "inherited tag")
+	assert_true(veteran.has_tag(&"veteran"), "added tag")

@@ -21,7 +21,7 @@ func validate(state: BattleState, order: BattleOrder) -> OrderResult:
 		return OrderResult.fail(Code.EMPTY_PATH, "path has no steps")
 	var rules := _rules_factory.for_unit(unit)
 	if rules == null:
-		return OrderResult.fail(Code.UNKNOWN_MOVEMENT_MODE, "unit %d has unknown movement mode '%s'" % [unit.id, unit.def.movement_mode])
+		return OrderResult.fail(Code.UNKNOWN_MOVEMENT_MODE, "unit %d has unknown movement mode '%s'" % [unit.id, unit.movement_mode()])
 
 	var ctx := MoveContext.new(state, unit)
 	var budget := unit.move_budget()

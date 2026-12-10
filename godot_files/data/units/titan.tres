@@ -6,7 +6,15 @@
 script = ExtResource("1_unit")
 id = &"titan"
 display_name = "Titan"
-footprint_size = 3
-move = 3
+stats = Dictionary[StringName, int]({
+&"armor_penetration": 10,
+&"attack": 30,
+&"attack_range": 3,
+&"defense": 15,
+&"hp": 200,
+&"movement": 3,
+&"size": 3,
+&"speed": 2
+})
+tags = Array[StringName]([&"vehicle", &"titan", &"ignores_zoc"])
 movement_mode = &"ground"
-tags = Array[StringName]([&"ignores_zoc"])

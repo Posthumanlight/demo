@@ -1,7 +1,6 @@
 class_name MoveContext
 extends RefCounted
 ## What movement rules need to know about one move: the battle and the mover.
-## Shared queries live here so individual rules stay one-liners (DRY).
 
 var state: BattleState
 var unit: BattleUnit

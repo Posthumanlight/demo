@@ -1,0 +1,147 @@
+[gd_resource type="Resource" script_class="StatCatalog" format=3]
+
+[ext_resource type="Script" path="res://sim/data/stat_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://sim/data/stat_def.gd" id="2_stat"]
+[ext_resource type="Script" path="res://sim/data/pool_def.gd" id="3_pool"]
+
+[sub_resource type="Resource" id="stat_hp"]
+script = ExtResource("2_stat")
+id = &"hp"
+display_name = "HP"
+description = "Hit points of one creature in the stack."
+default_value = 1
+min_value = 1
+max_value = 1000000
+per_creature = true
+
+[sub_resource type="Resource" id="stat_attack"]
+script = ExtResource("2_stat")
+id = &"attack"
+display_name = "Attack"
+description = "Damage dealt by one creature with the basic attack."
+default_value = 0
+min_value = 0
+max_value = 1000000
+per_creature = true
+
+[sub_resource type="Resource" id="stat_defense"]
+script = ExtResource("2_stat")
+id = &"defense"
+display_name = "Defense"
+description = "Reduces incoming damage by a percentage with diminishing returns."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_attack_range"]
+script = ExtResource("2_stat")
+id = &"attack_range"
+display_name = "Range"
+description = "Range of the basic attack in tiles. 1 = melee."
+default_value = 1
+min_value = 1
+max_value = 50
+
+[sub_resource type="Resource" id="stat_speed"]
+script = ExtResource("2_stat")
+id = &"speed"
+display_name = "Speed"
+description = "Turn order: higher acts earlier in each round."
+default_value = 0
+min_value = 0
+max_value = 100
+
+[sub_resource type="Resource" id="stat_movement"]
+script = ExtResource("2_stat")
+id = &"movement"
+display_name = "Movement"
+description = "Movement allowance in tiles per turn."
+default_value = 0
+min_value = 0
+max_value = 50
+
+[sub_resource type="Resource" id="stat_size"]
+script = ExtResource("2_stat")
+id = &"size"
+display_name = "Size"
+description = "The unit occupies size x size cells."
+default_value = 1
+min_value = 1
+max_value = 3
+modifiable = false
+
+[sub_resource type="Resource" id="stat_height"]
+script = ExtResource("2_stat")
+id = &"height"
+display_name = "Height"
+description = "Profile height for line of sight."
+default_value = 1
+default_from = &"size"
+min_value = 0
+max_value = 10
+
+[sub_resource type="Resource" id="stat_armor_penetration"]
+script = ExtResource("2_stat")
+id = &"armor_penetration"
+display_name = "Armor penetration"
+description = "Ignores this much of the target's defense."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_crit_chance"]
+script = ExtResource("2_stat")
+id = &"crit_chance"
+display_name = "Critical chance"
+description = "Percent chance that an attack is a critical hit."
+default_value = 0
+min_value = 0
+max_value = 100
+
+[sub_resource type="Resource" id="stat_crit_multiplier"]
+script = ExtResource("2_stat")
+id = &"crit_multiplier"
+display_name = "Critical damage"
+description = "Damage percent on a critical hit."
+default_value = 150
+min_value = 100
+max_value = 1000
+
+[sub_resource type="Resource" id="stat_max_energy"]
+script = ExtResource("2_stat")
+id = &"max_energy"
+display_name = "Max energy"
+description = "Caps the energy pool."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_energy_regen"]
+script = ExtResource("2_stat")
+id = &"energy_regen"
+display_name = "Energy regeneration"
+description = "Energy gained at the start of the unit's turn."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_damage_taken"]
+script = ExtResource("2_stat")
+id = &"damage_taken"
+display_name = "Damage taken"
+description = "Percent of incoming damage actually taken."
+default_value = 100
+min_value = 0
+max_value = 1000
+
+[sub_resource type="Resource" id="pool_energy"]
+script = ExtResource("3_pool")
+id = &"energy"
+max_stat = &"max_energy"
+regen_stat = &"energy_regen"
+start_full = true
+
+[resource]
+script = ExtResource("1_catalog")
+stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defense"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken")])
+pools = Array[ExtResource("3_pool")]([SubResource("pool_energy")])

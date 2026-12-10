@@ -6,7 +6,10 @@ extends CanvasLayer
 signal zoc_toggled(enabled: bool)
 signal deselect_pressed
 
-const HINT := "Tap a unit to select it. Tap a green cell to preview the path, tap it again to move."
+const SHOWN_STATS: Array[StringName] = [
+	StatIds.HP, StatIds.ATTACK, StatIds.DEFENSE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
+]
+const HINT :="Tap a unit to select it. Tap a green cell to preview the path, tap it again to move."
 
 var _info: Label
 var _status: Label
@@ -48,11 +51,24 @@ func show_unit(unit: BattleUnit) -> void:
 	if unit == null:
 		_info.text = "No unit selected"
 		return
-	var d := unit.def
-	var tags := ", ".join(PackedStringArray(d.tags)) if not d.tags.is_empty() else "-"
-	_info.text = "%s  #%d\nSide %d\nSize %dx%d\nMove %d tiles (budget %d)\nMode: %s\nTags: %s" % [
-		d.display_name, unit.id, unit.side, d.footprint_size, d.footprint_size,
-		d.move, unit.move_budget(), d.movement_mode, tags]
+	var tags := ", ".join(PackedStringArray(unit.type.tags)) if not unit.type.tags.is_empty() else "-"
+	var lines := PackedStringArray([
+		"%s  #%d  (side %d)" % [unit.display_name(), unit.id, unit.side],
+		"Creatures: %d   top HP: %d" % [unit.health.count, unit.health.top_hp],
+	])
+	for id in SHOWN_STATS:
+		lines.append(_stat_line(unit, id))
+	lines.append("Mode: %s" % unit.movement_mode())
+	lines.append("Tags: %s" % tags)
+	_info.text = "\n".join(lines)
+
+
+## "Attack: 6" or, when modified, "Attack: 9 (base 6)". Names come from the stat catalog.
+func _stat_line(unit: BattleUnit, id: StringName) -> String:
+	var name := unit.stats.registry().def_of(id).display_name
+	var value := unit.stats.value(id)
+	var base := unit.stats.base(id)
+	return "%s: %d" % [name, value] if value == base else "%s: %d (base %d)" % [name, value, base]
 
 
 func show_message(text: String) -> void:

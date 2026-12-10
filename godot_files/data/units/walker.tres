@@ -6,7 +6,13 @@
 script = ExtResource("1_unit")
 id = &"walker"
 display_name = "Walker"
-footprint_size = 2
-move = 4
+stats = Dictionary[StringName, int]({
+&"attack": 12,
+&"defense": 8,
+&"hp": 60,
+&"movement": 4,
+&"size": 2,
+&"speed": 4
+})
+tags = Array[StringName]([&"vehicle", &"walker"])
 movement_mode = &"ground"
-tags = Array[StringName]([])

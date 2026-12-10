@@ -2,7 +2,8 @@ class_name BattleBuilder
 extends RefCounted
 ## Fluent builder for battle states in tests (test-only; exclude tests/ from exports). Usage:
 ##   var state := BattleBuilder.new().map(["A..", ".W."]).unit(1, Vector2i(0, 0)).build()
-## Units get ids 1, 2, 3... in the order they are added.
+##   ...unit(2, Vector2i(2, 0)).with_stats({StatIds.ATTACK: 6}).count(10)...
+## Units get ids 1, 2, 3... in the order they are added. Uses the shipped stat catalog.
 ## Map legend (same as docs/design): . open, , rough (x2), ~ water, w low wall, W high wall.
 ## Any other character in map rows is treated as open ground (handy for marking units in diagrams).
 
@@ -15,10 +16,17 @@ var high_wall := TerrainDef.create(&"high_wall", false, 1, 2)
 var _rows := PackedStringArray()
 var _placements: Array[UnitPlacement] = []
 var _alliances: Array[PackedInt32Array] = []
+var _rules: RulesData
 
 
 func legend() -> Dictionary[String, TerrainDef]:
 	return {".": open, ",": rough, "~": water, "w": low_wall, "W": high_wall}
+
+
+func rules() -> RulesData:
+	if _rules == null:
+		_rules = RulesData.load_default()
+	return _rules
 
 
 func map(rows: Array) -> BattleBuilder:
@@ -30,13 +38,28 @@ func map(rows: Array) -> BattleBuilder:
 
 func unit(side: int, anchor: Vector2i, size: int = 1, move: int = 5,
 		mode: StringName = UnitDef.MODE_GROUND, tags: Array[StringName] = []) -> BattleBuilder:
-	var def := UnitDef.create(StringName("u%d" % (_placements.size() + 1)), size, move, mode, tags)
+	var stats := {StatIds.SIZE: size, StatIds.MOVEMENT: move}
+	var def := UnitDef.create(StringName("u%d" % (_placements.size() + 1)), stats, tags, mode)
 	_placements.append(UnitPlacement.create(def, side, anchor))
 	return self
 
 
 func flyer(side: int, anchor: Vector2i, size: int = 1, move: int = 5) -> BattleBuilder:
 	return unit(side, anchor, size, move, UnitDef.MODE_FLYING)
+
+
+## Sets base stats (stat id -> value) of the most recently added unit.
+func with_stats(values: Dictionary) -> BattleBuilder:
+	var def := _placements.back().unit as UnitDef
+	for id: StringName in values:
+		def.stats[id] = values[id]
+	return self
+
+
+## Sets the creature count of the most recently added unit.
+func count(n: int) -> BattleBuilder:
+	_placements.back().count = n
+	return self
 
 
 func alliance(sides: Array) -> BattleBuilder:
@@ -52,7 +75,7 @@ func scenario() -> BattleScenarioDef:
 
 ## Builds the state; returns null (and the calling test should fail) if the setup is invalid.
 func build() -> BattleState:
-	var result := BattleFactory.from_scenario(scenario())
+	var result := BattleFactory.from_scenario(scenario(), rules())
 	if not result.is_ok():
 		printerr("BattleBuilder: invalid scenario: %s" % [result.errors])
 		return null

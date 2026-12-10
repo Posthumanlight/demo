@@ -45,7 +45,7 @@ func _position_for(unit_id: int, anchor: Vector2i) -> Vector3:
 func _make_unit(unit: BattleUnit, color: Color) -> Node3D:
 	var size := unit.size()
 	var body_height := 0.45 + 0.25 * size
-	var lift := FLYING_LIFT if unit.def.movement_mode == UnitDef.MODE_FLYING else 0.0
+	var lift := FLYING_LIFT if unit.movement_mode() == UnitDef.MODE_FLYING else 0.0
 	_offsets[unit.id] = Vector3(0.0, body_height * 0.5 + lift, 0.0)
 
 	var root := Node3D.new()
@@ -61,7 +61,7 @@ func _make_unit(unit: BattleUnit, color: Color) -> Node3D:
 	root.add_child(body)
 
 	var label := Label3D.new()
-	label.text = "%s\n#%d" % [unit.def.display_name, unit.id]
+	label.text = "%s x%d\n#%d" % [unit.display_name(), unit.health.count, unit.id]
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.font_size = 40

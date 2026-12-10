@@ -22,12 +22,13 @@ var state: BattleState
 
 
 func _ready() -> void:
-	var result := BattleFactory.from_scenario(scenario)
+	var rules := RulesData.load_default()
+	var result := BattleFactory.from_scenario(scenario, rules)
 	if not result.is_ok():
 		push_error("Battle sandbox: invalid scenario: %s" % [result.errors])
 		return
 	state = result.value
-	var services := BattleServices.create_default()
+	var services := BattleServices.create_default(rules)
 
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
 	_units.build(state, side_palette if side_palette else SidePalette.new())

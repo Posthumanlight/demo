@@ -264,8 +264,9 @@ ZoC (z) of a 2x2 enemy E:
 
 ## 9. Unit tags
 
-- Tags are free-form labels on a unit type (`snake_case`, e.g. `ignores_zoc`). Rules check tags to grant
-  exceptions, instead of special-casing unit types.
+- Tags are labels on a unit type (`snake_case`, e.g. `ignores_zoc`). Rules check tags to grant
+  exceptions, instead of special-casing unit types. The full tag system (tags granting tags, tags on
+  abilities, effects and terrain, tag queries) is in [tags.md](tags.md).
 - A tag has no effect until some rule checks it.
 
 | Tag | Effect | Status |
@@ -377,9 +378,12 @@ hostile ZoC of the selected unit's side.
 
 ## 15. Out of scope / future
 
-- **Initiative & turns:** units act in initiative order across all sides; each activation is submitted
-  asynchronously (see CLAUDE.md).
-- **Line of sight & cover:** uses obstacle `height` (§3).
+The rest of the combat system is specified in the other combat docs ([combat-overview.md](combat-overview.md)).
+
+- **Turns:** rounds in speed order, move + one action ([turn-order-and-actions.md](turn-order-and-actions.md)).
+  A unit's movement allowance and footprint size are the `movement` and `size` stats ([units-and-stats.md](units-and-stats.md)).
+- **Line of sight:** obstacles (`height`, §3) and units (profile `height`) both block, compared against the
+  shooter's and target's heights ([attacks-and-damage.md](attacks-and-damage.md) §3). Cover is not part of the design.
 - **ZoC movement rule** (§8) and the `ignores_zoc` tag.
 - **Partial moves** (move, act, continue).
 - **Map editor**; procedural battle maps from adventure-map terrain.

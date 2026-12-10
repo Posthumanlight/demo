@@ -7,6 +7,7 @@ var grid: BattleGrid
 var relations: SideRelations
 var occupancy := OccupancyMap.new()
 var _units: Dictionary[int, BattleUnit] = {}
+var _modifier_order := 0
 
 
 func _init(p_grid: BattleGrid, p_relations: SideRelations) -> void:
@@ -40,3 +41,9 @@ func sorted_units() -> Array[BattleUnit]:
 
 func move_unit(unit: BattleUnit, new_anchor: Vector2i) -> void:
 	occupancy.move(unit, new_anchor)
+
+
+## Battle-wide application counter for stat modifiers (fixes MULTIPLY/SET order deterministically).
+func next_modifier_order() -> int:
+	_modifier_order += 1
+	return _modifier_order

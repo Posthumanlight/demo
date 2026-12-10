@@ -71,6 +71,26 @@ Target layout under `godot_files/`:
   New order types get a `BattleOrderHandler` registered on the processor.
 - Applying an order returns `BattleEvent`s, and the client animates only from those. Orders and events
   serialize with `to_dict()`/`from_dict()` (versioned, JSON-safe, via `SimCodec`).
+- **Stats** (`sim/stats/`, spec in `docs/design/units-and-stats.md`):
+  - `StatCatalog` (`data/stats/stat_catalog.tres`) defines every stat and pool. `RulesData` wraps the
+    `StatRegistry` and compiled unit types. Create it once in a composition root (`RulesData.load_default()`)
+    and pass it in; there are no autoloads.
+  - Refer to stats in code only through `StatIds` constants. Stats that only data refers to need no constant,
+    but every `StatIds.REQUIRED` stat must exist in the catalog.
+  - **Change unit stats only through `StatChangeService`** (`BattleServices.stat_changes`): it applies
+    consequences (max HP → `StackHealth` shift, pool max → clamp) and returns events. Never call
+    `StatBlock.add_modifier` from game code. Base values never change in battle; permanent changes are
+    modifiers with their own `source`.
+  - `StatCalculator` is the only implementation of the modifier formula, including the stack-scaled
+    damage variant.
+  - New consequences of a stat change: `StatChangeService.register_handler`.
+- **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`). `stats` lists only non-default values;
+  variants set `parent` and list only differences (`tags` adds, `tags_removed` removes). `UnitTypeCompiler`
+  resolves and validates them into a shared `UnitType`; a `BattleUnit` holds `type`, `stats` (`StatBlock`),
+  `health` (`StackHealth`) and `pools`. `count` comes from the placement or army, not the unit type.
+  `test_data_integrity.gd` compiles every unit file.
+- `StringName` `<` compares internal pointers, not text, and the order changes between runs. Sort
+  `StringName`s with `sort_custom` on `String(...)` for deterministic order.
 - Grid conventions: cells are `Vector2i` with origin top-left and y down. A unit's position is its **anchor**
   (top-left of its square NxN footprint). Steps cost **2 orthogonal / 3 diagonal**. Unit `move` is in tiles,
   and the budget is `move × 2`. These constants live only in `GridMath`.
