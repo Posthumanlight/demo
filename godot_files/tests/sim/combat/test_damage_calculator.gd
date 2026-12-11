@@ -27,12 +27,40 @@ func _add_mod(state: BattleState, unit_id: int, stat: StringName, kind: StatModi
 	services.stat_changes.add_modifier(state.unit(unit_id), mod)
 
 
-## §4.3: 10 Troopers (attack 6, armor penetration 5, +25 % attack) vs 8 Guards (hp 12, defense 20).
-## Conditions don't exist yet, so the "+25 % vs [Infantry]" bonus is an unconditional modifier here.
-func _worked_example() -> BattleState:
-	var state := _duel({StatIds.ATTACK: 6, StatIds.ARMOR_PENETRATION: 5}, 10, {StatIds.HP: 12, StatIds.DEFENSE: 20}, 8)
-	_add_mod(state, 1, StatIds.ATTACK, K.PERCENT, 25)
-	return state
+## §4.3: 10 Troopers (attack 6, armor penetration 5, passive "+25 % attack vs [Infantry]") vs 8 Guards
+## (hp 12, defense 20, [Infantry]). The bonus is a real conditional passive.
+func _worked_example(guards_are_infantry: bool = true) -> BattleState:
+	var bonus := StatModifierDef.create(StatIds.ATTACK, K.PERCENT, 25,
+		TagCondition.create(ConditionContext.TARGET, TagQuery.create([&"infantry"])))
+	var guard_tags: Array[StringName] = []
+	if guards_are_infantry:
+		guard_tags.append(&"infantry")
+	return BattleBuilder.new().map([".."]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK: 6, StatIds.ARMOR_PENETRATION: 5}).count(10) \
+		.with_ability(AbilityDef.create(&"anti_infantry_drill", [bonus])) \
+		.unit(2, Vector2i(1, 0), 1, 5, UnitDef.MODE_GROUND, guard_tags) \
+		.with_stats({StatIds.HP: 12, StatIds.DEFENSE: 20}).count(8).build()
+
+
+func test_worked_example_bonus_needs_the_infantry_tag() -> void:
+	var b := DamageCalculator.compute(_request(_worked_example(false)), false)
+	assert_eq(b.base, 60, "no [Infantry] on the target: no +25 %")
+	assert_eq(b.trace.from_source(&"ability:anti_infantry_drill").size(), 0)
+
+
+func test_worked_example_trace() -> void:
+	var b := DamageCalculator.compute(_request(_worked_example()), false)
+	var steps: Array[StringName] = []
+	for e in b.trace.entries:
+		steps.append(e.step)
+	var expected: Array[StringName] = [&"base", &"percent", &"defense", &"taken"]
+	assert_eq(steps, expected, "pipeline order")
+	var bonus := b.trace.from_source(&"ability:anti_infantry_drill")
+	assert_eq(bonus.size(), 1)
+	assert_eq([bonus[0].step, bonus[0].stat, bonus[0].value, bonus[0].before, bonus[0].after],
+		[&"percent", StatIds.ATTACK, 25, 60, 75])
+	var defense := b.trace.entries[2]
+	assert_eq([defense.value, defense.before, defense.after], [15, 75, 65])
 
 
 func _amount_against_defense(defense: int) -> int:
@@ -148,3 +176,46 @@ func test_crit_chance_is_clamped() -> void:
 	var state := _duel({StatIds.CRIT_CHANCE: 20}, 1, {}, 1)
 	assert_eq(DamageCalculator.crit_chance(_request(state)), 20)
 	assert_eq(DamageCalculator.preview(_request(state)).crit_chance, 20)
+
+
+# --- Anti-Infantry (abilities.md §7.1, shipped on the gunship) ---
+
+const ANTI_INFANTRY := preload("res://data/abilities/anti_infantry.tres")
+
+
+func _gunship_vs(target_tags: Array, target_defense: int) -> BattleState:
+	var tags: Array[StringName] = []
+	tags.assign(target_tags)
+	return BattleBuilder.new().map([".."]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK: 9}).count(2).with_ability(ANTI_INFANTRY) \
+		.unit(2, Vector2i(1, 0), 1, 5, UnitDef.MODE_GROUND, tags) \
+		.with_stats({StatIds.HP: 10, StatIds.DEFENSE: target_defense}).count(10).build()
+
+
+func test_anti_infantry_doubles_damage_against_infantry() -> void:
+	# 2 gunships x attack 9 = 18, +100 % vs [Infantry] = 36; defense 2: floor(36 * 100 / 102) = 35.
+	var b := DamageCalculator.compute(_request(_gunship_vs([&"infantry", &"human"], 2)), false)
+	assert_eq(b.base, 36)
+	assert_eq(b.amount, 35)
+	var bonus := b.trace.from_source(&"ability:anti_infantry")
+	assert_eq(bonus.size(), 1)
+	assert_eq([bonus[0].step, bonus[0].value, bonus[0].before, bonus[0].after], [&"percent", 100, 18, 36])
+
+
+func test_anti_infantry_does_nothing_against_vehicles() -> void:
+	# 18, defense 8: floor(18 * 100 / 108) = 16.
+	var b := DamageCalculator.compute(_request(_gunship_vs([&"walker"], 8)), false)
+	assert_eq(b.base, 18)
+	assert_eq(b.amount, 16)
+	assert_eq(b.trace.from_source(&"ability:anti_infantry").size(), 0)
+
+
+func test_trace_survives_the_damage_event_round_trip() -> void:
+	var state := _gunship_vs([&"infantry"], 2)
+	var events := services.damage.deal(state, _request(state))
+	var dealt := events[0] as DamageDealtEvent
+	assert_eq(dealt.trace.size(), 4, "base, percent, defense, taken")
+	var decoded: DamageDealtEvent = BattleEventCodec.create_default() \
+		.decode(JSON.parse_string(JSON.stringify(dealt.to_dict()))).value
+	assert_eq(decoded.trace.to_array(), dealt.trace.to_array())
+	assert_eq(decoded.trace.from_source(&"ability:anti_infantry")[0].after, 36)

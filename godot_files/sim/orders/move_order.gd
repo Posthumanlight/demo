@@ -17,6 +17,10 @@ static func from_dict(d: Dictionary) -> MoveOrder:
 	return MoveOrder.new(int(d["unit"]), SimCodec.decode_path(d["path"]))
 
 
+func actor_id() -> int:
+	return unit_id
+
+
 func order_type() -> StringName:
 	return TYPE
 

@@ -19,6 +19,11 @@ enum Code {
 	NOT_HOSTILE = 12,
 	OUT_OF_RANGE = 13,
 	NO_LINE_OF_SIGHT = 14,
+	BATTLE_NOT_STARTED = 15,
+	BATTLE_OVER = 16,
+	NOT_ACTIVE_UNIT = 17,
+	MOVE_USED = 18,
+	ACTION_USED = 19,
 }
 
 var code: Code = Code.OK

@@ -12,6 +12,10 @@ var relations: SideRelations
 var rules: RulesData
 ## The battle's only random generator (saved with the state).
 var random: BattleRandom
+## Rounds, order and the active unit's turn (changed only by TurnSequencer / BattleEngine).
+var turns: TurnState
+## How the battle ended; null while it is running.
+var outcome: BattleOutcome
 var occupancy := OccupancyMap.new()
 var _units: Dictionary[int, BattleUnit] = {}
 var _corpses: Dictionary[int, BattleUnit] = {}
@@ -24,6 +28,11 @@ func _init(p_grid: BattleGrid, p_relations: SideRelations, p_rules: RulesData,
 	relations = p_relations
 	rules = p_rules
 	random = p_random
+	turns = TurnState.new(relations.side_ids())
+
+
+func is_over() -> bool:
+	return outcome != null
 
 
 func add_unit(new_unit: BattleUnit) -> void:

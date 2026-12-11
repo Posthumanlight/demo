@@ -1,8 +1,8 @@
 # Attacks and damage
 
 **Status:** Implemented: the basic attack (§1), distance (§2), line of sight (§3), the damage pipeline
-(§4) and death with corpse records (§6). *Future*: area damage (§5), enforcing the attack's
-`consumes_action` / `ends_turn` flags (needs turn rules, [turn-order-and-actions.md](turn-order-and-actions.md)),
+(§4), death with corpse records (§6) and the attack's `consumes_action` / `ends_turn` flags
+([turn-order-and-actions.md](turn-order-and-actions.md)). *Future*: area damage (§5),
 resurrecting corpses (needs abilities), and conditional bonuses such as "+25 % vs [Infantry]" (needs concrete
 conditions, [conditions-and-events.md](conditions-and-events.md)).
 
@@ -16,7 +16,7 @@ Every unit has a built-in **Attack** ability ([abilities.md](abilities.md)):
 |----------|-------|
 | Tags | [Attack] plus [Melee] if `attack_range` is 1, otherwise [Ranged] |
 | Target | One hostile unit within `attack_range` (§2); ranged attacks also need line of sight (§3) |
-| Flags | `consumes_action`, `ends_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1). *Future*: not enforced until turn rules exist; until then a unit may move and attack any number of times. |
+| Flags | `consumes_action`, `ends_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1) |
 | Operation | `deal_damage` with `attack × count` as the base amount (§4) |
 
 - **Melee** = the target's footprint is adjacent to the attacker's footprint (including diagonally). A melee
@@ -172,6 +172,26 @@ apply    = Guards 96 HP → 31 HP: 3 Guards left (top_hp 7), 5 killed   (crit: 9
 Because only critical hits are random, the client shows an exact preview before the player commits:
 **damage and kills without a crit, and with a crit**, plus the crit chance. Preview uses the same sim code
 as resolution (no duplicated formula in the client).
+
+### 4.5 Hooks and trace
+
+- **Before phase:** after step 5 and before the minimum rule (step 6), every damage application runs the
+  registered **damage hooks** in listener order ([conditions-and-events.md](conditions-and-events.md) §4.2,
+  §4.5). A hook can lower or raise the pending amount (a shield, a reduction) or cancel the damage. Hooks are
+  pure, so the preview includes them.
+- **After phase:** the resulting `damage_dealt` (and `unit_died`) events go through the event queue, where any
+  number of triggers can react: deal damage back, heal, apply an effect…. Damage caused by a trigger runs
+  through this same pipeline, so it is traced and can trigger further rules (up to the chain limit).
+- **Trace:** each application records an ordered **damage trace**, carried by `damage_dealt` and shown in the
+  preview. It lists every step:
+  - the base (stat × count);
+  - each modifier contribution with its source (e.g. `ability:anti_infantry +100 %`);
+  - the ability percent;
+  - crit, defense (with armor penetration) and damage taken (with their modifiers);
+  - each hook's change;
+  - the minimum rule.
+
+  Each entry has the value before and after.
 
 ---
 

@@ -15,15 +15,18 @@ class Plan:
 
 
 ## The cheapest way to attack `target` with the basic attack. Ties between equally cheap stops go to
-## the first anchor in row-major order.
-static func plan(state: BattleState, pathfinder: Pathfinder, attacker: BattleUnit, target: BattleUnit) -> Plan:
+## the first anchor in row-major order. With `may_move` false (the unit already moved this turn), only
+## an attack from where it stands is considered.
+static func plan(state: BattleState, pathfinder: Pathfinder, attacker: BattleUnit, target: BattleUnit,
+		may_move: bool = true) -> Plan:
 	var profile := BasicAttack.profile_for(attacker)
 	var result := Plan.new()
 	var in_place := AttackTargeting.check(state, attacker, target, profile)
 	if in_place.is_ok():
 		result.ok = true
 		return result
-	if in_place.code in [OrderResult.Code.UNKNOWN_TARGET, OrderResult.Code.INVALID_TARGET, OrderResult.Code.NOT_HOSTILE]:
+	if not may_move or in_place.code in [OrderResult.Code.UNKNOWN_TARGET, OrderResult.Code.INVALID_TARGET,
+			OrderResult.Code.NOT_HOSTILE]:
 		return _failed(result, in_place.code, in_place.message)
 
 	var reach := pathfinder.reachable(state, attacker)

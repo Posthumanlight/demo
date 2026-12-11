@@ -32,8 +32,9 @@ func _ready() -> void:
 	state = result.value
 	var services := BattleServices.create_default(rules)
 
+	var palette := side_palette if side_palette else SidePalette.new()
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
-	_units.build(state, side_palette if side_palette else SidePalette.new())
+	_units.build(state, palette)
 	_frame_camera(state.grid)
 
 	var events := BattleEventPlayer.new()
@@ -42,9 +43,14 @@ func _ready() -> void:
 	_controller.selection_changed.connect(_hud.show_unit)
 	_controller.order_rejected.connect(_hud.show_message)
 	_controller.attack_previewed.connect(_hud.show_attack_preview)
+	_controller.turn_changed.connect(_hud.show_turns)
+	_controller.battle_ended.connect(_hud.show_outcome)
+	_hud.set_side_palette(palette)
 	_hud.show_seed(random_seed)
 	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
 	_hud.deselect_pressed.connect(_controller.deselect)
+	_hud.end_turn_pressed.connect(_controller.end_turn)
+	_controller.start_battle()
 
 
 ## Fixed angled camera that fits the whole board (a touch camera rig comes later).

@@ -1,6 +1,8 @@
 # Abilities
 
-**Status:** Agreed, not implemented.
+**Status:** Passive abilities with modifiers (optionally conditional) and granted tags are implemented
+(§7.1). Active, trigger, aura and reaction abilities, costs and operations are *Future* (triggers can already
+be registered in code, [conditions-and-events.md](conditions-and-events.md) §4).
 
 Everything a unit or hero *can do* or *has* beyond raw stats is an **ability**: the basic attack, a grenade,
 a heal, "+25 % attack vs [Cavalry]", a poison-on-hit, a leadership aura, an overwatch shot. All abilities
@@ -165,6 +167,18 @@ All integer math, rounded down at the end.
 A passive has **modifiers**, **granted tags**, **restrictions/immunities**, and optional **requirements**
 (it is active only while they hold, e.g. "+2 defense while in [Ruins]"). Passives are how unit types get
 permanent bonuses without being effects (they can't be dispelled).
+
+**Implemented:**
+- A passive ability is a data file in `data/abilities/` listing modifiers (each with an optional condition) and
+  granted tags. Unit types list their abilities; variants inherit them and can add or remove some.
+- A unit's passives are installed when the unit is created: their modifiers are added with the source
+  `ability:<id>` and their tags are granted.
+- A conditional modifier only counts in interactions where its condition holds.
+- Restrictions, immunities and requirements are *Future*.
+
+Example: **Anti-Infantry** (`data/abilities/anti_infantry.tres`, on the gunship): `+100 %` attack with the
+condition `tags(target, {all: [infantry]})`, so the gunship deals double base damage to [Infantry] stacks.
+The bonus appears in the damage trace as `ability:anti_infantry`.
 
 ### 7.2 Auras
 

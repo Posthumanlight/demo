@@ -2,7 +2,7 @@ class_name AttackOrderHandler
 extends BattleOrderHandler
 ## Authoritative validation and resolution of attack orders (docs/design/attacks-and-damage.md §1).
 ## Legality comes from AttackTargeting, damage from DamageService: this class only wires them.
-## When turn rules arrive, the "action available / turn not ended" check goes in validate().
+## Turn rules (active unit, action available) are checked by BattleEngine from turn_cost().
 
 const Code = OrderResult.Code
 
@@ -19,6 +19,15 @@ func validate(state: BattleState, order: BattleOrder) -> OrderResult:
 	if attacker == null:
 		return OrderResult.fail(Code.UNKNOWN_UNIT, "no unit %d" % attack.unit_id)
 	return AttackTargeting.check(state, attacker, state.unit(attack.target_id), BasicAttack.profile_for(attacker))
+
+
+## The attack's flags (consumes_action, ends_turn) come from its profile, the one place they are defined.
+func turn_cost(state: BattleState, order: BattleOrder) -> TurnCost:
+	var attacker := state.unit((order as AttackOrder).unit_id)
+	if attacker == null:
+		return TurnCost.new()
+	var profile := BasicAttack.profile_for(attacker)
+	return TurnCost.new(false, profile.consumes_action, profile.ends_turn)
 
 
 func apply(state: BattleState, order: BattleOrder) -> OrderResult:

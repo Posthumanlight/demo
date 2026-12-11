@@ -62,8 +62,21 @@ Target layout under `godot_files/`:
 - `BattleScenarioDef` (data) → `BattleFactory.from_scenario(scenario, rules, seed)` → `BattleState`: grid,
   units, occupancy, side relations, rules and the battle's `BattleRandom`.
 - `BattleServices.create_default()` wires the stateless services: `MovementRulesFactory`, `Pathfinder`,
-  `BattleOrderProcessor`, `StatChangeService`, `DamageService`. Composition roots (scenes, tests, later the
-  server) use it.
+  `BattleOrderProcessor`, `StatChangeService`, `DamageService`, `VictoryRules`, `TurnSequencer`, `BattleEngine`.
+  Composition roots (scenes, tests, later the server) use it.
+- **Turns** (`sim/turns/`, spec in `docs/design/turn-order-and-actions.md`):
+  - **Submit orders through `BattleEngine`** (`services.engine.start_battle(state)` once, then
+    `services.engine.submit(state, order)`). It checks that the battle is running and the order's
+    `actor_id()` is the active unit, runs the handler, checks and pays the turn cost, then runs victory checks
+    and the end of turn. `BattleOrderProcessor` is only the dispatcher behind it (handler unit tests use it
+    directly).
+  - Each handler declares what an order uses up with `turn_cost()` (`TurnCost`: move / action / ends turn).
+    The attack's flags come from `AttackProfile` (`BasicAttack`).
+  - `TurnState` (`state.turns`) is the only turn bookkeeping; `TurnSequencer` is the only code that advances
+    rounds and turns. `TurnOrder` sorts `TurnEntry`s (speed, rotated side order, hero first, id).
+  - New start-of-turn behaviour (effect durations, cooldowns, triggers) is a `TurnStartStep` registered on the
+    sequencer; new ways to end a battle are `VictoryCondition`s registered on `VictoryRules`.
+    `state.outcome` is set once the battle is decided.
 - **Dead stacks are corpses.** `DamageService` moves a wiped-out unit to `state.corpse(id)` and off the
   occupancy map; `state.unit()`, `sorted_units()` and occupancy see living units only, so readers never filter.
 - **Movement legality is defined once.** It's a `MovementRuleSet` made of small `MovementRule` classes
@@ -87,7 +100,8 @@ Target layout under `godot_files/`:
   - **Change unit stats only through `StatChangeService`** (`BattleServices.stat_changes`): it applies
     consequences (max HP → `StackHealth` shift, pool max → clamp) and returns events. Never call
     `StatBlock.add_modifier` from game code. Base values never change in battle; permanent changes are
-    modifiers with their own `source`.
+    modifiers with their own `source`. The one exception is unit construction: `BattleUnit.create` installs
+    the type's passive abilities (`PassiveAbilities`, source `ability:<id>`) before HP and pools are built.
   - `StatCalculator` is the only implementation of the modifier formula, including the stack-scaled
     damage variant.
   - New consequences of a stat change: `StatChangeService.register_handler` (keyed by stat id).
@@ -105,6 +119,28 @@ Target layout under `godot_files/`:
     and AI use it. The basic attack's definition is `BasicAttack.profile_for` → `AttackProfile`.
   - Distance between units: `Footprint.distance` (built on `GridMath.distance`). Line of sight: `LineOfSight`
     (grid math only, never physics).
+- **Tags** (`sim/tags/`, spec in `docs/design/tags.md`): every tag is defined in
+  `data/tags/tag_catalog.tres` (`TagDef`, with `grants`). Units, abilities and conditions may only use defined
+  tags (the compiler and `test_data_integrity.gd` check). Rules ask `has_tag()` or a `TagQuery` on any tag
+  carrier (`BattleUnit` answers from its effective set: type tags expanded through `grants` plus runtime
+  grants), never a unit-type id. `RulesData.tags` is the `TagRegistry`.
+- **Conditions** (`sim/conditions/`): `Condition` Resources are data and evaluator at once (stateless, never
+  change state), evaluated against a `ConditionContext` (roles self, source, target, ability, event + state).
+  Stat modifiers (`StatModifierDef.condition`), triggers and damage hooks all use them.
+- **Abilities** (`data/abilities/<id>.tres`, `AbilityDef`): only passives so far (modifiers + granted tags).
+  Unit types list them (`abilities` / `abilities_removed`, inherited like tags).
+- **Triggers and damage hooks** (`sim/triggers/`, conditions-and-events.md §4):
+  - Events from orders and the turn flow go through `TriggerDispatcher` (inside `BattleEngine`): FIFO queue,
+    listeners ordered by owner (acting actor, turn order, global last) then registration, chain limit 8
+    (`trigger_skipped`). Only the dispatcher sets the event envelope `cause` / `depth`.
+  - Before phase: `DamageHook`s run inside the damage pipeline and must be **pure** (edit only the
+    `PendingDamage`), so `DamageService.preview` includes them. Side effects are after-phase
+    `TriggerListener`s whose `TriggerAction` uses `TriggerServices` (e.g. `damage.deal`).
+  - New reactions are new rules on a `TriggerProvider` (`BattleServices.code_triggers` for code; data-driven
+    providers later), never edits to `DamageService`.
+  - Every damage application records a `ValueTrace` (each step and contribution with its source),
+    carried by `damage_dealt`. The stat pipeline fills it (`StatCalculator` takes an optional trace).
+  - Client previews use `services.damage.preview(state, request)`, not `DamageCalculator` directly.
 - **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`). `stats` lists only non-default values;
   variants set `parent` and list only differences (`tags` adds, `tags_removed` removes). `UnitTypeCompiler`
   resolves and validates them into a shared `UnitType`; a `BattleUnit` holds `type`, `stats` (`StatBlock`),
@@ -124,6 +160,9 @@ Target layout under `godot_files/`:
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
   unqualified, or keep self-constructors like `X.new()` in static functions), and don't build typed arrays of
   sim classes in Node scripts (`var orders: Array[BattleOrder] = []` + `append`); use an untyped `Array` there.
+  Also keep script references acyclic where cheap (e.g. `Condition.validate` takes the registries, not
+  `RulesData`; `DamageService` depends on `DamageHookSource`, not the trigger registry; `PassiveAbilities`
+  works on a stat block and tag set, not `BattleUnit`).
   After a change, check the full GUT run and `--verbose --quit-after` boot for leak warnings.
 
 ### Determinism rules (needed for server authority and replays)

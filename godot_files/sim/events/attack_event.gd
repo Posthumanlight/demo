@@ -23,5 +23,13 @@ func event_type() -> StringName:
 	return TYPE
 
 
+func source_unit_id() -> int:
+	return attacker_id
+
+
+func target_unit_id() -> int:
+	return target_id
+
+
 func _payload() -> Dictionary:
 	return {"attacker": attacker_id, "target": target_id, "melee": is_melee}

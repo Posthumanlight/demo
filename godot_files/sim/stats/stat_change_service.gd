@@ -26,7 +26,7 @@ func register_handler(stat_id: StringName, handler: Callable) -> void:
 
 ## Turns modifier data into a runtime modifier for this battle (its rules, its next application order).
 func new_modifier(state: BattleState, def: StatModifierDef, source: StringName,
-		condition: StatCondition = null) -> StatModifier:
+		condition: Condition = null) -> StatModifier:
 	return def.to_runtime(state.rules.stats, source, state.next_modifier_order(), condition)
 
 

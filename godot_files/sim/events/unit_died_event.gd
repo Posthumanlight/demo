@@ -24,5 +24,14 @@ func event_type() -> StringName:
 	return TYPE
 
 
+## source = the killer (if any), target = the dead unit (now a corpse).
+func source_unit_id() -> int:
+	return killer_id
+
+
+func target_unit_id() -> int:
+	return unit_id
+
+
 func _payload() -> Dictionary:
 	return {"unit": unit_id, "killer": killer_id}

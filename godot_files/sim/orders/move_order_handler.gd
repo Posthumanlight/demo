@@ -45,6 +45,11 @@ func validate(state: BattleState, order: BattleOrder) -> OrderResult:
 	return OrderResult.ok()
 
 
+## A move uses the turn's one move (turn-order-and-actions.md §3).
+func turn_cost(_state: BattleState, _order: BattleOrder) -> TurnCost:
+	return TurnCost.new(true, false, false)
+
+
 func apply(state: BattleState, order: BattleOrder) -> OrderResult:
 	var result := validate(state, order)
 	if not result.is_ok():

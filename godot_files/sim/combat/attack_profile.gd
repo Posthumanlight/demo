@@ -2,7 +2,7 @@ class_name AttackProfile
 extends RefCounted
 ## What an attack is: reach, line-of-sight need, tags and how its damage is computed.
 ## Built by BasicAttack today; the ability system will build the same object from ability data.
-## Also the `ability` role of the StatContext during the attack (conditions read its tags).
+## Also the `ability` role of the ConditionContext during the attack (conditions read its tags).
 
 ## Maximum footprint distance to the target, in tiles (a hard limit).
 var reach: int
@@ -13,6 +13,10 @@ var tags: Array[StringName] = []
 var damage_stat: StringName
 ## Percentage of that damage the attack deals (100 = full, 50 = a weaker area attack).
 var damage_percent := 100
+## Uses the turn's one action (turn-order-and-actions.md §3.1).
+var consumes_action := true
+## The turn ends right after the attack resolves.
+var ends_turn := true
 
 
 func _init(p_reach: int, p_is_melee: bool, p_requires_los: bool, p_tags: Array[StringName],

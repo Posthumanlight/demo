@@ -17,6 +17,10 @@ static func from_dict(d: Dictionary) -> AttackOrder:
 	return AttackOrder.new(int(d["unit"]), int(d["target"]))
 
 
+func actor_id() -> int:
+	return unit_id
+
+
 func order_type() -> StringName:
 	return TYPE
 

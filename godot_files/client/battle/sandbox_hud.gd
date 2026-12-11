@@ -1,21 +1,32 @@
 class_name SandboxHud
 extends CanvasLayer
-## Sandbox overlay: selected-unit info, ZoC toggle, deselect button, status line (hints, attack preview,
-## rejections) and the battle seed.
-## Built in code; anchored to the top-left so it works on phone and desktop aspect ratios.
+## Sandbox overlay. Left panel: selected-unit info, ZoC toggle, "active unit" button, status line (hints,
+## attack preview, rejections) and the battle seed. Right panel: the turn order (round, who acts next,
+## what the active unit has left), the End turn button and the battle result.
+## Built in code; anchored to the top corners so it works on phone and desktop aspect ratios.
 
 signal zoc_toggled(enabled: bool)
 signal deselect_pressed
+signal end_turn_pressed
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENSE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
 ]
-const HINT := "Tap a unit to select it. Tap a green cell to preview the path, tap it again to move. " \
-	+ "Tap an enemy to preview an attack, tap it again to attack."
+const HINT := "The active unit (gold) is selected. Tap a green cell to preview a move, tap it again to move " \
+	+ "(once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
+	+ "Tap other units to inspect them."
+## How many upcoming actors the order bar lists.
+const ORDER_SHOWN := 8
 
 var _info: Label
 var _status: Label
 var _seed: Label
+var _round: Label
+var _turn_status: Label
+var _order_list: VBoxContainer
+var _end_turn: Button
+var _result: Label
+var _palette := SidePalette.new()
 
 
 func _ready() -> void:
@@ -36,7 +47,7 @@ func _ready() -> void:
 	box.add_child(zoc)
 
 	var deselect := Button.new()
-	deselect.text = "Deselect"
+	deselect.text = "Active unit"
 	deselect.custom_minimum_size = Vector2(0, 44)
 	deselect.pressed.connect(func() -> void: deselect_pressed.emit())
 	box.add_child(deselect)
@@ -50,7 +61,92 @@ func _ready() -> void:
 	_seed.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(_seed)
 
+	_build_turn_panel()
 	show_unit(null)
+
+
+func _build_turn_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = -232
+	panel.offset_right = -12
+	panel.offset_top = 12
+	add_child(panel)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(220, 0)
+	panel.add_child(box)
+
+	_round = Label.new()
+	_round.text = "Battle not started"
+	box.add_child(_round)
+	_turn_status = Label.new()
+	box.add_child(_turn_status)
+	_order_list = VBoxContainer.new()
+	box.add_child(_order_list)
+
+	_end_turn = Button.new()
+	_end_turn.text = "End turn"
+	_end_turn.custom_minimum_size = Vector2(0, 52)
+	_end_turn.disabled = true
+	_end_turn.pressed.connect(func() -> void: end_turn_pressed.emit())
+	box.add_child(_end_turn)
+
+	_result = Label.new()
+	_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_result.add_theme_font_size_override("font_size", 22)
+	_result.visible = false
+	box.add_child(_result)
+
+
+## Side colours for the order bar (the same palette as the units on the board).
+func set_side_palette(palette: SidePalette) -> void:
+	_palette = palette
+
+
+## Round, the actors still to act this round (active first) and what the active unit has left.
+func show_turns(state: BattleState) -> void:
+	var turns := state.turns
+	_round.text = "Round %d" % turns.round_number if turns.has_started() else "Battle not started"
+	for child in _order_list.get_children():
+		child.queue_free()
+	var shown := 0
+	for id in turns.remaining():
+		var unit := state.unit(id)
+		if unit == null:
+			continue
+		var line := Label.new()
+		var marker := "> " if turns.is_active(id) else "   "
+		line.text = "%s%s x%d  #%d" % [marker, unit.display_name(), unit.health.count, id]
+		line.modulate = _palette.color_for(unit.side)
+		_order_list.add_child(line)
+		shown += 1
+		if shown >= ORDER_SHOWN:
+			break
+	var running := turns.has_started() and not state.is_over()
+	_end_turn.disabled = not running
+	_turn_status.text = "Move: %s   Action: %s" % [
+		"ready" if turns.can_move() else "used", "ready" if turns.can_act() else "used"] if running else ""
+
+
+## The battle is over: winner banner, no more turns.
+func show_outcome(outcome: BattleOutcome) -> void:
+	_end_turn.disabled = true
+	_result.visible = true
+	_result.text = describe_outcome(outcome)
+	_status.text = "Battle over."
+
+
+## "Side 1 wins", "Sides 1 + 2 win" or "Draw". Static so tests can check the wording.
+static func describe_outcome(outcome: BattleOutcome) -> String:
+	if outcome.is_draw():
+		return "Draw"
+	var sides := PackedStringArray()
+	for side in outcome.winner_sides:
+		sides.append(str(side))
+	if sides.size() == 1:
+		return "Side %s wins" % sides[0]
+	return "Sides %s win" % " + ".join(sides)
 
 
 func show_unit(unit: BattleUnit) -> void:
@@ -58,7 +154,13 @@ func show_unit(unit: BattleUnit) -> void:
 	if unit == null:
 		_info.text = "No unit selected"
 		return
-	var tags := ", ".join(PackedStringArray(unit.type.tags)) if not unit.type.tags.is_empty() else "-"
+	var tag_names := PackedStringArray()
+	for tag in unit.tags.effective(true):
+		tag_names.append("[%s]" % unit.tags.display_name(tag))
+	var tags := " ".join(tag_names) if not tag_names.is_empty() else "-"
+	var ability_names := PackedStringArray()
+	for ability in unit.type.abilities:
+		ability_names.append(ability.display_name)
 	var lines := PackedStringArray([
 		"%s  #%d  (side %d)" % [unit.display_name(), unit.id, unit.side],
 		"Creatures: %d   top HP: %d" % [unit.health.count, unit.health.top_hp],
@@ -67,6 +169,8 @@ func show_unit(unit: BattleUnit) -> void:
 		lines.append(_stat_line(unit, id))
 	lines.append("Mode: %s" % unit.movement_mode())
 	lines.append("Tags: %s" % tags)
+	if not ability_names.is_empty():
+		lines.append("Abilities: %s" % ", ".join(ability_names))
 	_info.text = "\n".join(lines)
 
 
@@ -82,9 +186,48 @@ func show_message(text: String) -> void:
 	_status.text = text
 
 
-## Damage preview for a pending attack (attacks-and-damage.md §4.4).
-func show_attack_preview(preview: DamagePreview) -> void:
-	_status.text = describe_preview(preview) + "\nTap the enemy again to attack."
+## Damage preview for a pending attack (attacks-and-damage.md §4.4), with what contributed to it (§4.5).
+func show_attack_preview(preview: DamagePreview, attacker: BattleUnit) -> void:
+	var lines := PackedStringArray([describe_preview(preview)])
+	lines.append_array(describe_trace(preview.normal.trace, attacker))
+	lines.append("Tap the enemy again to attack.")
+	_status.text = "\n".join(lines)
+
+
+## One line per contribution in a damage trace: modifiers and hooks (by source) and the defense step.
+## E.g. "Anti-Infantry: +100 % attack", "Defense 2: 36 -> 35". Static so tests can check the wording.
+static func describe_trace(trace: ValueTrace, attacker: BattleUnit) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for e in trace.entries:
+		var who := source_name(e.source, attacker)
+		match e.step:
+			&"add":
+				lines.append("%s: %+d %s" % [who, e.value, e.stat])
+			&"percent":
+				lines.append("%s: %+d %% %s" % [who, e.value, e.stat])
+			&"multiply":
+				lines.append("%s: x%d %% %s" % [who, e.value, e.stat])
+			&"set":
+				lines.append("%s: %s = %d" % [who, e.stat, e.value])
+			&"hook":
+				lines.append("%s: %d -> %d damage" % [who, e.before, e.after])
+			&"cancel":
+				lines.append("%s: damage cancelled" % who)
+			&"defense":
+				if e.value > 0:
+					lines.append("Defense %d: %d -> %d" % [e.value, e.before, e.after])
+	return lines
+
+
+## A readable name for a trace source: an ability's display name for "ability:<id>", else the id.
+static func source_name(source: StringName, attacker: BattleUnit) -> String:
+	var text := String(source)
+	if text.begins_with("ability:") and attacker != null:
+		var ability_id := StringName(text.trim_prefix("ability:"))
+		for ability in attacker.type.abilities:
+			if ability.id == ability_id:
+				return ability.display_name
+	return text
 
 
 func show_seed(random_seed: int) -> void:

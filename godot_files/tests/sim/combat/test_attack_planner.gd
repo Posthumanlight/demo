@@ -69,3 +69,11 @@ func test_plan_can_be_submitted_as_move_then_attack() -> void:
 	assert_true(p.ok, p.message)
 	assert_true(services.processor.process(state, MoveOrder.new(1, p.path)).is_ok())
 	assert_true(services.processor.process(state, AttackOrder.new(1, 2)).is_ok())
+
+
+func test_without_moving_only_attacks_in_place() -> void:
+	var state := BattleBuilder.new().map(["......"]).unit(1, Vector2i(0, 0), 1, 5).unit(2, Vector2i(3, 0)).build()
+	var stuck := AttackPlanner.plan(state, services.pathfinder, state.unit(1), state.unit(2), false)
+	assert_false(stuck.ok)
+	assert_eq(stuck.code, Code.OUT_OF_RANGE)
+	assert_true(AttackPlanner.plan(state, services.pathfinder, state.unit(1), state.unit(2), true).ok)

@@ -17,5 +17,5 @@ stats = Dictionary[StringName, int]({
 &"size": 3,
 &"speed": 2
 })
-tags = Array[StringName]([&"vehicle", &"titan", &"ignores_zoc"])
+tags = Array[StringName]([&"titan", &"ignores_zoc"])
 movement_mode = &"ground"

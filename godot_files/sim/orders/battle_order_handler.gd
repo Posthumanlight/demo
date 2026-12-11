@@ -14,3 +14,8 @@ func apply(_state: BattleState, _order: BattleOrder) -> OrderResult:
 	push_error("%s must override apply()" % get_script().resource_path)
 	assert(false)
 	return null
+
+
+## What the order uses up of the active unit's turn (checked and paid by BattleEngine). Default: nothing.
+func turn_cost(_state: BattleState, _order: BattleOrder) -> TurnCost:
+	return TurnCost.new()

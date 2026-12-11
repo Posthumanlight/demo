@@ -15,6 +15,13 @@ func order_type() -> StringName:
 	return &""
 
 
+## The unit (later: hero) that issues the order; it must be the active actor. Subclasses must override.
+func actor_id() -> int:
+	push_error("%s must override actor_id()" % get_script().resource_path)
+	assert(false)
+	return -1
+
+
 func to_dict() -> Dictionary:
 	var d := _payload()
 	d["type"] = String(order_type())

@@ -3,13 +3,13 @@ extends GutTest
 const K := StatModifier.Kind
 
 
-class StubCondition extends StatCondition:
+class StubCondition extends Condition:
 	var answer: bool
 
 	func _init(p_answer: bool) -> void:
 		answer = p_answer
 
-	func is_met(_context: StatContext) -> bool:
+	func is_met(_context: ConditionContext) -> bool:
 		return answer
 
 
@@ -23,7 +23,7 @@ func before_each() -> void:
 
 
 func _mod(stat: StringName, kind: StatModifier.Kind, value: int, source: StringName = &"s", order: int = 0,
-		condition: StatCondition = null) -> StatModifier:
+		condition: Condition = null) -> StatModifier:
 	return StatModifier.new(reg.index_of(stat), kind, value, source, order, condition)
 
 
@@ -81,7 +81,7 @@ func test_conditional_modifier_only_counts_in_value_in() -> void:
 	block.add_modifier(_mod(StatIds.ATTACK, K.PERCENT, 25, &"vs_cavalry", 0, StubCondition.new(true)))
 	block.add_modifier(_mod(StatIds.ATTACK, K.PERCENT, 100, &"never", 0, StubCondition.new(false)))
 	assert_eq(block.value(StatIds.ATTACK), 10, "unconditional view ignores conditional modifiers")
-	assert_eq(block.value_in(StatIds.ATTACK, StatContext.new()), 12)
+	assert_eq(block.value_in(StatIds.ATTACK, ConditionContext.new()), 12)
 
 
 func test_scaled_value() -> void:

@@ -1,6 +1,9 @@
 # Turn order and actions
 
-**Status:** Agreed, not implemented.
+**Status:** Implemented: rounds and speed order (§1), move + one action (§3), end of turn and round (§4, §5),
+and battle end by last alliance standing. Start of turn (§2) runs energy regeneration. *Future*: heroes in the
+order, effect durations, cooldowns, `turn_started` triggers, stun skips, objective scoring at round end and
+turn deadlines (a server rule).
 
 ---
 
@@ -17,9 +20,9 @@
 At the start of each round, all living actors are sorted:
 
 1. **Speed**, descending (effective speed at the moment the round starts).
-2. **Ties** (**Proposed**): by side, in a side order that rotates each round, so no side always wins ties.
-   Round 1 uses the scenario's side order (e.g. attacker first); each later round moves the first side to
-   the end.
+2. **Ties**: by side, in a side order that rotates each round, so no side always wins ties.
+   Round 1 uses the base side order, ascending side id (scenarios number the attacker 1); each later round
+   moves the first side to the end.
 3. Within one side: by unit id (stable, deterministic). A side's hero goes before its units of equal speed.
 
 ### 1.2 Changes during the round
@@ -49,9 +52,9 @@ When an actor's turn begins, in this order:
 
 A unit's turn is **move + one action**:
 
-- **Movement**: the unit may move using its movement budget ([combat-map.md](combat-map.md) §6). It may move in
-  several separate legs (e.g. move, use a free ability, move again) as long as the total cost stays within
-  budget. **Proposed.**
+- **Movement**: the unit may make **one move** per turn, using its movement budget
+  ([combat-map.md](combat-map.md) §6). After that its movement is used up, even if budget is left. It may
+  still act after moving (move then attack).
 - **One action**: the basic **Attack**, or an ability that consumes the action.
 - **Free abilities** (abilities that don't consume the action) can be used any number of times, before or
   after moving, as far as their own costs and limits allow.
@@ -82,7 +85,8 @@ Common combinations:
 
 ### 3.2 Order of actions in the turn
 
-Within a turn the player issues orders one at a time (`move`, `use_ability`, `end_turn`). Each order is
+Within a turn the player issues orders one at a time (`move`, `attack`, later `use_ability`, and `end_turn`).
+Only the active unit's orders are accepted. Each order is
 validated against the current state and resolves immediately ([conditions-and-events.md](conditions-and-events.md) §4).
 The server keeps, per actor and turn: remaining movement budget, whether the action is used, and whether the
 turn has ended.
@@ -119,7 +123,5 @@ turn has ended.
 
 ## 7. Open questions
 
-- Speed-tie rule: rotating side order (proposed) vs a per-battle random tie-break shown in the order bar.
-- Should movement be splittable across several legs (proposed: yes) or done in one go?
 - Should there be a universal "Defend" action (skip turn for +defense) available to every unit, or only as a
   unit-specific ability?

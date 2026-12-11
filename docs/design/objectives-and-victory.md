@@ -1,6 +1,7 @@
 # Objectives and victory
 
-**Status:** Agreed, not implemented.
+**Status:** Last alliance standing is implemented (§1). Victory points, objectives, retreat and the round
+limit are *Future*.
 
 Battles are won by **alliances**. An alliance wins by being the last one standing, by reaching the
 **victory point cap**, or by having the most victory points when the round limit runs out.

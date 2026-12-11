@@ -9,7 +9,7 @@ func before_each() -> void:
 
 
 func _compile(def: UnitDef) -> SimResult:
-	return UnitTypeCompiler.compile(def, reg)
+	return UnitTypeCompiler.compile(def, reg, TagFixtures.registry())
 
 
 func _stat(t: UnitType, id: StringName) -> int:
@@ -110,8 +110,74 @@ func test_empty_id_is_an_error() -> void:
 
 
 func test_registry_compiles_each_definition_once() -> void:
-	var types := UnitTypeRegistry.new(reg)
+	var types := UnitTypeRegistry.new(reg, TagFixtures.registry())
 	var def := UnitDef.create(&"t", {StatIds.HP: 5})
 	var first: UnitType = types.get_type(def).value
 	var second: UnitType = types.get_type(def).value
 	assert_same(first, second)
+
+
+# --- Tags and abilities (tags.md, abilities.md) ---
+
+func test_unknown_tag_is_an_error() -> void:
+	var r := _compile(UnitDef.create(&"dragon", {}, _tags([&"dragon"])))
+	assert_false(r.is_ok())
+	assert_string_contains("\n".join(r.errors), "unknown tag 'dragon'")
+
+
+func test_effective_tags_expand_grants() -> void:
+	var t: UnitType = _compile(UnitDef.create(&"marine", {}, _tags([&"space_marine"]))).value
+	assert_eq(t.tags, _tags([&"space_marine"]))
+	assert_eq(t.effective_tags, _tags([&"human", &"infantry", &"space_marine"]))
+	assert_true(t.has_tag(&"infantry"))
+
+
+func _ability(id: StringName) -> AbilityDef:
+	return AbilityDef.create(id, [StatModifierDef.create(StatIds.ATTACK, StatModifier.Kind.ADD, 1)])
+
+
+func _ids(t: UnitType) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for a in t.abilities:
+		out.append(a.id)
+	return out
+
+
+func test_abilities_are_inherited_added_and_removed() -> void:
+	var root := UnitDef.create(&"root")
+	root.abilities = [_ability(&"a"), _ability(&"b")]
+	var child := UnitDef.create(&"child", {}, [], &"", root)
+	child.abilities = [_ability(&"c")]
+	child.abilities_removed = _tags([&"a"])
+	var grandchild := UnitDef.create(&"grandchild", {}, [], &"", child)
+	assert_eq(_ids(_compile(root).value), _tags([&"a", &"b"]))
+	assert_eq(_ids(_compile(child).value), _tags([&"b", &"c"]), "parent first, then added; a removed")
+	assert_eq(_ids(_compile(grandchild).value), _tags([&"b", &"c"]), "inherited unchanged")
+
+
+func test_same_ability_twice_is_kept_once() -> void:
+	var shared := _ability(&"a")
+	var root := UnitDef.create(&"root")
+	root.abilities = [shared]
+	var child := UnitDef.create(&"child", {}, [], &"", root)
+	child.abilities = [shared]
+	assert_eq(_ids(_compile(child).value), _tags([&"a"]))
+
+
+func test_invalid_ability_is_an_error() -> void:
+	var bad := AbilityDef.create(&"bad", [StatModifierDef.create(&"luck", StatModifier.Kind.ADD, 1)])
+	var def := UnitDef.create(&"u")
+	def.abilities = [bad]
+	var r := _compile(def)
+	assert_false(r.is_ok())
+	assert_string_contains("\n".join(r.errors), "ability 'bad'")
+	assert_string_contains("\n".join(r.errors), "luck")
+
+
+func test_ability_condition_with_unknown_tag_is_an_error() -> void:
+	var query := TagQuery.create(_tags([&"dragon"]))
+	var mod := StatModifierDef.create(StatIds.ATTACK, StatModifier.Kind.PERCENT, 50,
+		TagCondition.create(ConditionContext.TARGET, query))
+	var def := UnitDef.create(&"u")
+	def.abilities = [AbilityDef.create(&"slayer", [mod])]
+	assert_string_contains("\n".join(_compile(def).errors), "dragon")

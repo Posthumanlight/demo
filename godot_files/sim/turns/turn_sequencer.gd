@@ -1,0 +1,91 @@
+class_name TurnSequencer
+extends RefCounted
+## Runs the battle's flow (docs/design/turn-order-and-actions.md §1–§5): rounds, turns, start-of-turn
+## processing, end of turn and round, and the victory checks (objectives-and-victory.md §1).
+## Stateless: everything it changes lives in BattleState (turns, outcome). Every method returns the
+## events it caused, in order.
+
+var _victory: VictoryRules
+var _start_steps: Array[TurnStartStep] = []
+
+
+func _init(victory: VictoryRules) -> void:
+	_victory = victory
+
+
+## Start-of-turn steps run in registration order.
+func register_start_step(step: TurnStartStep) -> TurnSequencer:
+	_start_steps.append(step)
+	return self
+
+
+## battle_started, then (unless the scenario is already decided) round 1 and its first turn.
+func start_battle(state: BattleState) -> Array[BattleEvent]:
+	var events: Array[BattleEvent] = [BattleStartedEvent.new()]
+	if not _decide(state, events):
+		_start_round(state, 1, events)
+	return events
+
+
+## Called after every resolved action: checks victory, then ends the turn if the action ended it.
+func after_action(state: BattleState) -> Array[BattleEvent]:
+	var events: Array[BattleEvent] = []
+	if not _decide(state, events) and state.turns.ended:
+		_finish_turn(state, events)
+	return events
+
+
+## True (and battle_ended appended) if the battle is over.
+func _decide(state: BattleState, events: Array[BattleEvent]) -> bool:
+	if state.outcome != null:
+		return true
+	var outcome := _victory.evaluate(state)
+	if outcome == null:
+		return false
+	state.outcome = outcome
+	events.append(BattleEndedEvent.new(outcome.winner_sides, outcome.reason))
+	return true
+
+
+func _finish_turn(state: BattleState, events: Array[BattleEvent]) -> void:
+	state.turns.ended = true
+	events.append(TurnEndedEvent.new(state.turns.active_id()))
+	if not _decide(state, events):
+		_advance(state, events)
+
+
+func _start_round(state: BattleState, round_number: int, events: Array[BattleEvent]) -> void:
+	var side_order := TurnOrder.side_order_for_round(state.turns.base_side_order, round_number)
+	var order := TurnOrder.build(TurnOrder.entries_for(state), side_order)
+	state.turns.start_round(round_number, order)
+	events.append(RoundStartedEvent.new(round_number, order))
+	_advance(state, events)
+
+
+## Starts the next living actor's turn, or ends the round and starts the next one.
+## Terminates: an empty or all-dead round is impossible while the battle is undecided (no living units = draw).
+func _advance(state: BattleState, events: Array[BattleEvent]) -> void:
+	var turns := state.turns
+	var next := turns.index + 1
+	while next < turns.order.size() and state.unit(turns.order[next]) == null:
+		next += 1
+	if next < turns.order.size():
+		_start_turn(state, next, events)
+		return
+	events.append(RoundEndedEvent.new(turns.round_number))
+	if not _decide(state, events):
+		_start_round(state, turns.round_number + 1, events)
+
+
+func _start_turn(state: BattleState, index: int, events: Array[BattleEvent]) -> void:
+	state.turns.begin_turn(index)
+	var actor_id := state.turns.active_id()
+	events.append(TurnStartedEvent.new(actor_id, state.turns.round_number))
+	var unit := state.unit(actor_id)
+	for step in _start_steps:
+		events.append_array(step.run(state, unit))
+		unit = state.unit(actor_id)
+		if unit == null:
+			break
+	if unit == null:  # died during start-of-turn processing: its turn ends at once
+		_finish_turn(state, events)

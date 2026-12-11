@@ -23,5 +23,9 @@ func event_type() -> StringName:
 	return TYPE
 
 
+func source_unit_id() -> int:
+	return unit_id
+
+
 func _payload() -> Dictionary:
 	return {"unit": unit_id, "from": SimCodec.encode_cell(from), "path": SimCodec.encode_path(path)}

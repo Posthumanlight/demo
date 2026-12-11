@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="1_ability"]
+[ext_resource type="Script" path="res://sim/data/stat_modifier_def.gd" id="2_mod"]
+[ext_resource type="Script" path="res://sim/conditions/tag_condition.gd" id="3_cond"]
+[ext_resource type="Script" path="res://sim/tags/tag_query.gd" id="4_query"]
+
+[sub_resource type="Resource" id="query_infantry"]
+script = ExtResource("4_query")
+all = Array[StringName]([&"infantry"])
+
+[sub_resource type="Resource" id="target_is_infantry"]
+script = ExtResource("3_cond")
+role = &"target"
+query = SubResource("query_infantry")
+
+[sub_resource type="Resource" id="attack_bonus"]
+script = ExtResource("2_mod")
+stat = &"attack"
+kind = 1
+value = 100
+condition = SubResource("target_is_infantry")
+
+[resource]
+script = ExtResource("1_ability")
+id = &"anti_infantry"
+display_name = "Anti-Infantry"
+description = "+100 % attack against [Infantry]."
+kind = 0
+modifiers = Array[ExtResource("2_mod")]([SubResource("attack_bonus")])

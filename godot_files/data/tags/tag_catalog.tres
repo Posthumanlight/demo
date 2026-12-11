@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="TagCatalog" format=3]
+
+[ext_resource type="Script" path="res://sim/data/tag_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://sim/data/tag_def.gd" id="2_tag"]
+
+[sub_resource type="Resource" id="tag_infantry"]
+script = ExtResource("2_tag")
+id = &"infantry"
+display_name = "Infantry"
+category = &"type"
+description = "Soldiers on foot."
+
+[sub_resource type="Resource" id="tag_vehicle"]
+script = ExtResource("2_tag")
+id = &"vehicle"
+display_name = "Vehicle"
+category = &"type"
+description = "Machines: walkers, tanks, titans, aircraft."
+
+[sub_resource type="Resource" id="tag_aircraft"]
+script = ExtResource("2_tag")
+id = &"aircraft"
+display_name = "Aircraft"
+category = &"type"
+grants = Array[StringName]([&"vehicle"])
+description = "Flying vehicles."
+
+[sub_resource type="Resource" id="tag_walker"]
+script = ExtResource("2_tag")
+id = &"walker"
+display_name = "Walker"
+category = &"type"
+grants = Array[StringName]([&"vehicle"])
+description = "Legged war machines."
+
+[sub_resource type="Resource" id="tag_titan"]
+script = ExtResource("2_tag")
+id = &"titan"
+display_name = "Titan"
+category = &"type"
+grants = Array[StringName]([&"walker"])
+description = "Colossal walkers."
+
+[sub_resource type="Resource" id="tag_human"]
+script = ExtResource("2_tag")
+id = &"human"
+display_name = "Human"
+category = &"race"
+
+[sub_resource type="Resource" id="tag_veteran"]
+script = ExtResource("2_tag")
+id = &"veteran"
+display_name = "Veteran"
+category = &"keyword"
+description = "Battle-hardened troops."
+
+[sub_resource type="Resource" id="tag_ignores_zoc"]
+script = ExtResource("2_tag")
+id = &"ignores_zoc"
+display_name = "Ignores ZoC"
+category = &"keyword"
+visible = false
+description = "Zone of control doesn't stop this unit (combat-map.md §9)."
+
+[sub_resource type="Resource" id="tag_attack"]
+script = ExtResource("2_tag")
+id = &"attack"
+display_name = "Attack"
+category = &"ability"
+
+[sub_resource type="Resource" id="tag_melee"]
+script = ExtResource("2_tag")
+id = &"melee"
+display_name = "Melee"
+category = &"ability"
+
+[sub_resource type="Resource" id="tag_ranged"]
+script = ExtResource("2_tag")
+id = &"ranged"
+display_name = "Ranged"
+category = &"ability"
+
+[resource]
+script = ExtResource("1_catalog")
+tags = Array[ExtResource("2_tag")]([SubResource("tag_infantry"), SubResource("tag_vehicle"), SubResource("tag_aircraft"), SubResource("tag_walker"), SubResource("tag_titan"), SubResource("tag_human"), SubResource("tag_veteran"), SubResource("tag_ignores_zoc"), SubResource("tag_attack"), SubResource("tag_melee"), SubResource("tag_ranged")])

@@ -29,7 +29,7 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 		if not placement_errors.is_empty():
 			errors.append_array(placement_errors)
 			continue
-		state.add_unit(BattleUnit.create(i + 1, type, placement.side, placement.anchor, placement.count, rules.stats))
+		state.add_unit(BattleUnit.create(i + 1, type, placement.side, placement.anchor, placement.count, rules.stats, rules.tags))
 	if not errors.is_empty():
 		return SimResult.fail(errors)
 	return SimResult.ok(state)

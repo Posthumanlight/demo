@@ -38,6 +38,13 @@ func test_decodes_a_mixed_event_list() -> void:
 		AttackEvent.new(1, 3, true),
 		DamageDealtEvent.new(1, 3, 65, true, 5, [CombatTags.ATTACK, CombatTags.MELEE]),
 		UnitDiedEvent.new(3, 1),
+		BattleStartedEvent.new(),
+		RoundStartedEvent.new(2, [3, 1, 2]),
+		RoundEndedEvent.new(2),
+		TurnStartedEvent.new(3, 2),
+		TurnEndedEvent.new(3),
+		BattleEndedEvent.new(PackedInt32Array([1, 2]), BattleOutcome.REASON_LAST_ALLIANCE),
+		UnitPoolChangedEvent.new(4, &"energy", 8),
 	]
 	var encoded := []
 	for e in originals:
@@ -55,6 +62,11 @@ func test_decodes_a_mixed_event_list() -> void:
 	assert_true(dealt.critical)
 	assert_eq(dealt.tags, [CombatTags.ATTACK, CombatTags.MELEE])
 	assert_eq((decoded[5] as UnitDiedEvent).killer_id, 1)
+	assert_eq((decoded[7] as RoundStartedEvent).order, [3, 1, 2])
+	assert_eq((decoded[10] as TurnEndedEvent).actor_id, 3)
+	assert_eq((decoded[11] as BattleEndedEvent).winner_sides, PackedInt32Array([1, 2]))
+	assert_eq((decoded[11] as BattleEndedEvent).reason, BattleOutcome.REASON_LAST_ALLIANCE)
+	assert_eq((decoded[12] as UnitPoolChangedEvent).pool_id, &"energy")
 	for i in originals.size():
 		assert_eq(decoded[i].to_dict(), originals[i].to_dict(), "round trip of %s" % originals[i].event_type())
 
@@ -71,6 +83,24 @@ func test_decodes_an_attack_order() -> void:
 	var attack := r.value as AttackOrder
 	assert_eq(attack.unit_id, 2)
 	assert_eq(attack.target_id, 7)
+
+
+func test_event_envelope_round_trips() -> void:
+	var event := UnitHealthChangedEvent.new(2, 3, 4)
+	event.cause = &"thorns_2"
+	event.depth = 3
+	var decoded: BattleEvent = events.decode(_json(event.to_dict())).value
+	assert_eq(decoded.cause, &"thorns_2")
+	assert_eq(decoded.depth, 3)
+	var skipped: TriggerSkippedEvent = events.decode(_json(TriggerSkippedEvent.new(&"loop", 9).to_dict())).value
+	assert_eq([skipped.trigger_id, skipped.skipped_depth], [&"loop", 9])
+
+
+func test_decodes_an_end_turn_order() -> void:
+	var r := orders.decode(_json(EndTurnOrder.new(4).to_dict()))
+	assert_true(r.is_ok(), str(r.errors))
+	assert_eq((r.value as EndTurnOrder).unit_id, 4)
+	assert_eq((r.value as EndTurnOrder).actor_id(), 4)
 
 
 func test_unknown_type_is_an_error() -> void:

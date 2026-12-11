@@ -1,6 +1,8 @@
 # Tags
 
-**Status:** Agreed, not implemented.
+**Status:** Implemented: tag definitions (`data/tags/tag_catalog.tres`), `grants` closure with cycle checks,
+tag queries (§4), unit tags from unit types and from passive abilities (§3.1). *Future*: tags granted by
+effects, tags on terrain and effects as condition carriers, expanding ability tags through `grants`.
 
 Tags are labels such as [Infantry], [Human] or [Faction_Name]. They are the main way rules refer to
 *kinds* of things: a bonus "against [Cavalry]", an aura "for [Human] allies", a dispel "of [Magic]

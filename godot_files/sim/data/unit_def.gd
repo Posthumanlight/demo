@@ -18,6 +18,10 @@ const MODE_FLYING := &"flying"
 @export var tags: Array[StringName] = []
 ## Parent tags this variant doesn't have.
 @export var tags_removed: Array[StringName] = []
+## Abilities added to the parent's (docs/design/abilities.md).
+@export var abilities: Array[AbilityDef] = []
+## Ids of parent abilities this variant doesn't have.
+@export var abilities_removed: Array[StringName] = []
 ## Selects the movement rules (MovementRulesFactory). Empty = inherited (root default: ground).
 @export var movement_mode: StringName = &""
 

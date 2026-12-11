@@ -43,16 +43,17 @@ func value_at(index: int) -> int:
 
 
 ## Effective value in an interaction: conditional modifiers count if their condition holds. Not cached.
-func value_in(id: StringName, context: StatContext) -> int:
+## `trace` (optional) records every contribution.
+func value_in(id: StringName, context: ConditionContext, trace: ValueTrace = null) -> int:
 	var i := _index(id)
-	return StatCalculator.evaluate(_base[i], _active(i, context, true), _registry.def_at(i))
+	return StatCalculator.evaluate(_base[i], _active(i, context, true), _registry.def_at(i), trace)
 
 
 ## Stack-scaled value for damage-like formulas (see StatCalculator.evaluate_scaled).
-func scaled_value(id: StringName, count: int, context: StatContext = null) -> int:
+func scaled_value(id: StringName, count: int, context: ConditionContext = null, trace: ValueTrace = null) -> int:
 	var i := _index(id)
 	return StatCalculator.evaluate_scaled(_base[i], count, _active(i, context, context != null),
-		_registry.def_at(i))
+		_registry.def_at(i), trace)
 
 
 ## Copy of the modifiers on a stat, in evaluation order (for UI breakdowns).
@@ -98,7 +99,7 @@ func remove_by_source(source: StringName) -> PackedInt32Array:
 	return touched
 
 
-func _active(index: int, context: StatContext, with_conditional: bool) -> Array[StatModifier]:
+func _active(index: int, context: ConditionContext, with_conditional: bool) -> Array[StatModifier]:
 	var out: Array[StatModifier] = []
 	for m: StatModifier in _mods[index]:
 		if not m.is_conditional() or (with_conditional and m.applies(context)):

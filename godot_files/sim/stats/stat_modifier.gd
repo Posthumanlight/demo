@@ -14,11 +14,11 @@ var source: StringName
 ## Battle-wide application counter: fixes the order of MULTIPLY and SET modifiers.
 var order: int
 ## Null = always active. Otherwise only counted when evaluating within a matching interaction.
-var condition: StatCondition
+var condition: Condition
 
 
 func _init(p_stat_index: int, p_kind: Kind, p_value: int, p_source: StringName = &"", p_order: int = 0,
-		p_condition: StatCondition = null) -> void:
+		p_condition: Condition = null) -> void:
 	stat_index = p_stat_index
 	kind = p_kind
 	value = p_value
@@ -32,5 +32,5 @@ func is_conditional() -> bool:
 
 
 ## True if the modifier counts in this context (unconditional ones always do).
-func applies(context: StatContext) -> bool:
+func applies(context: ConditionContext) -> bool:
 	return condition == null or (context != null and condition.is_met(context))

@@ -6,9 +6,18 @@ extends RefCounted
 
 static func create_default() -> SimTypeCodec:
 	return SimTypeCodec.new(BattleEvent.VERSION) \
+		.with_finisher(func(event: Variant, d: Dictionary) -> void: BattleEvent.read_envelope(event, d)) \
 		.register(UnitMovedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitMovedEvent.from_dict(d)) \
 		.register(UnitStatsChangedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitStatsChangedEvent.from_dict(d)) \
 		.register(UnitHealthChangedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitHealthChangedEvent.from_dict(d)) \
 		.register(AttackEvent.TYPE, func(d: Dictionary) -> BattleEvent: return AttackEvent.from_dict(d)) \
 		.register(DamageDealtEvent.TYPE, func(d: Dictionary) -> BattleEvent: return DamageDealtEvent.from_dict(d)) \
-		.register(UnitDiedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitDiedEvent.from_dict(d))
+		.register(UnitDiedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitDiedEvent.from_dict(d)) \
+		.register(BattleStartedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return BattleStartedEvent.from_dict(d)) \
+		.register(RoundStartedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return RoundStartedEvent.from_dict(d)) \
+		.register(RoundEndedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return RoundEndedEvent.from_dict(d)) \
+		.register(TurnStartedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return TurnStartedEvent.from_dict(d)) \
+		.register(TurnEndedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return TurnEndedEvent.from_dict(d)) \
+		.register(BattleEndedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return BattleEndedEvent.from_dict(d)) \
+		.register(UnitPoolChangedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitPoolChangedEvent.from_dict(d)) \
+		.register(TriggerSkippedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return TriggerSkippedEvent.from_dict(d))

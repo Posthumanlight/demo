@@ -69,6 +69,12 @@ func with_stats(values: Dictionary) -> BattleBuilder:
 	return self
 
 
+## Gives the most recently added unit an ability (e.g. a passive from data/abilities/).
+func with_ability(ability: AbilityDef) -> BattleBuilder:
+	(_placements.back().unit as UnitDef).abilities.append(ability)
+	return self
+
+
 ## Sets the creature count of the most recently added unit.
 func count(n: int) -> BattleBuilder:
 	_placements.back().count = n

@@ -1,6 +1,9 @@
 # Conditions and events
 
-**Status:** Agreed, not implemented.
+**Status:** Implemented: the context and roles (§1), the `tags` condition (§2), battle events with cause
+tracing (§3), the event queue with listener order and chain limit (§4.2), and the damage before phase (§4.5).
+Triggers are registered in code for now; data-defined trigger abilities, reactions (§4.3) and the other
+condition types are *Future*.
 
 This doc defines the shared vocabulary the other combat docs build on:
 - **conditions**: yes/no tests ("is the target [Cavalry]?", "is the unit standing in [Forest]?");
@@ -86,9 +89,15 @@ and all have an **after** phase (it happened: triggers react).
 | `side_retreated` | after | side |
 | `battle_ended` | after | outcome |
 
-Implemented as `BattleEvent` types so far (after phase only, no listeners yet): `unit_moved`, `attack`,
-`damage_dealt`, `unit_died`, plus two state-sync events the client uses: `unit_stats_changed` and
-`unit_health_changed`.
+Implemented as `BattleEvent` types so far: `battle_started`, `round_started`, `round_ended`, `turn_started`,
+`turn_ended`, `unit_moved`, `attack`, `damage_dealt`, `unit_died`, `battle_ended`, plus state-sync events the
+client uses (`unit_stats_changed`, `unit_health_changed`, `unit_pool_changed`) and `trigger_skipped` (§4.2
+chain limit). After-phase triggers can listen to any of them (§4). The before phase exists so far only for
+damage (§4.5).
+
+**Tracing:** every event carries `cause` (the id of the trigger whose action produced it; empty for the
+direct result of an order or of the turn flow) and `depth` (0 for direct results, +1 per trigger level), so a
+log can show exactly what caused what.
 
 A rule listens to an event type, optionally a phase, and a condition, with the event's data available as
 roles (e.g. on `damage_dealt`, `source` = the damager, `target` = the damaged unit).
@@ -102,7 +111,7 @@ roles (e.g. on `damage_dealt`, `source` = the damager, `target` = the damaged un
 When an actor's order (move, attack, ability) is accepted, it resolves completely before the next order is
 read: all events it causes, and everything those events trigger, are resolved first.
 
-### 4.2 The event queue (Proposed)
+### 4.2 The event queue (implemented)
 
 - Resolving an action produces events. Each event is processed in **FIFO** order.
 - Processing an event finds every listening rule (triggers, reactions, auras that need re-evaluation) and
@@ -113,8 +122,11 @@ read: all events it causes, and everything those events trigger, are resolved fi
   3. Within one actor: in the order its abilities and effects are listed in data, then by application order.
 - Each listening rule whose condition holds resolves in that order. The events *it* causes are appended to
   the end of the queue.
+- Rules not owned by any actor (global rules) come after every actor's rules. A dead actor's rules don't
+  fire, except those listening to its own `unit_died`.
 - **Chain limit:** an event caused by a trigger caused by a trigger… stops after a depth of **8**. Deeper
-  triggers are skipped (logged as a data warning). This makes infinite loops impossible.
+  triggers are skipped and recorded as a `trigger_skipped` event (trigger id, depth). This makes infinite
+  loops impossible.
 
 ### 4.3 Before-phase reactions and interruption
 
@@ -134,6 +146,16 @@ read: all events it causes, and everything those events trigger, are resolved fi
 - Listener order is fully defined by §4.2. Never iterate unordered collections.
 - Random checks (`chance` conditions, critical hits) consume the battle's random generator in resolution
   order, so the same orders always produce the same rolls.
+
+### 4.5 The damage before phase is pure
+
+- Every damage application passes through a **before phase** after the damage pipeline and before HP is
+  removed ([attacks-and-damage.md](attacks-and-damage.md) §4.5). Before-phase hooks may **change the
+  pending amount or cancel it**, and each change is recorded in the damage trace.
+- Before-phase hooks **never change battle state** and use no randomness. This lets the damage preview run
+  them too and stay exact.
+- Anything that changes state in response to damage (spending a shield, healing, applying poison) is an
+  **after-phase trigger** on `damage_dealt` (or `unit_died`).
 
 ---
 

@@ -10,9 +10,11 @@ const LAYER_PATH := &"path"
 const LAYER_ATTACK_TARGET := &"attack_target"
 const LAYER_TARGET := &"target"
 const LAYER_SELECTION := &"selection"
+const LAYER_ACTIVE := &"active"
 
 ## Layer -> [colour, height above ground]. Later entries draw on top.
 const LAYERS := {
+	LAYER_ACTIVE: [Color(1.0, 0.85, 0.2, 0.55), 0.008],
 	LAYER_REACH: [Color(0.3, 0.9, 0.4, 0.35), 0.01],
 	LAYER_PASS_ONLY: [Color(0.95, 0.85, 0.3, 0.3), 0.012],
 	LAYER_ZOC: [Color(0.95, 0.2, 0.2, 0.35), 0.014],

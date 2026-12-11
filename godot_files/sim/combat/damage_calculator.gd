@@ -1,47 +1,72 @@
 class_name DamageCalculator
 extends RefCounted
-## The damage pipeline (docs/design/attacks-and-damage.md §4.2), as pure math: no randomness and no
+## The damage pipeline (docs/design/attacks-and-damage.md §4.2, §4.5), as pure math: no randomness and no
 ## state changes. Resolution (DamageService), previews and AI all use it, so they can't disagree.
 ##   1–2. base = (per-creature value + flat mods) × count, then percent/multiply mods (StatBlock.scaled_value)
 ##        × the request's percent
 ##   3.   crit: × crit_multiplier %
 ##   4.   defense: D = max(0, defense − armor_penetration); × K / (K + D)   (skipped by ignores_defense)
 ##   5.   × damage_taken %
-##   6.   minimum 1 if base > 0 and damage_taken > 0
-## Source stats are read with the source as `self`, target stats with the target as `self`; both
-## see the whole interaction (source, target, ability), so conditional modifiers apply.
+##   before phase: every damage hook, in listener order (pure: they only edit the PendingDamage)
+##   6.   minimum 1 if base > 0, damage_taken > 0 and not cancelled
+## Source stats are read with the source as `self`, target stats with the target as `self`; both see the
+## whole interaction (source, target, ability), so conditional modifiers apply. Every step and contribution
+## is recorded in the breakdown's trace.
 
 ## Defense constant K: D = K halves the damage. The single place to tune it.
 const DEFENSE_K := 100
 
 
-static func compute(request: DamageRequest, critical: bool) -> DamageBreakdown:
+## `hooks`: before-phase damage hooks in order (DamageHookSource.hooks_for); `state` resolves hook owners.
+static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageHook] = [],
+		state: BattleState = null) -> DamageBreakdown:
 	var source := request.source
 	var target := request.target
-	var source_ctx := StatContext.new(source, source, target, request.ability)
-	var target_ctx := StatContext.new(target, source, target, request.ability)
+	var source_ctx := ConditionContext.new(source, source, target, request.ability, null, state)
+	var target_ctx := ConditionContext.viewed_by(source_ctx, target)
 	var b := DamageBreakdown.new()
+	var trace := b.trace
 
-	var scaled := source.stats.scaled_value(request.base_stat, source.health.count, source_ctx)
+	var scaled := source.stats.scaled_value(request.base_stat, source.health.count, source_ctx, trace)
 	b.base = maxi(0, StatCalculator.floor_div(scaled * request.percent, 100))
+	if request.percent != 100:
+		trace.add(&"ability_percent", &"", &"", request.percent, scaled, b.base)
 	var dmg := b.base
 
 	b.critical = critical
 	if critical:
-		dmg = StatCalculator.floor_div(dmg * source.stats.value_in(StatIds.CRIT_MULTIPLIER, source_ctx), 100)
+		var multiplier := source.stats.value_in(StatIds.CRIT_MULTIPLIER, source_ctx, trace)
+		var crit := StatCalculator.floor_div(dmg * multiplier, 100)
+		trace.add(&"crit", &"", &"", multiplier, dmg, crit)
+		dmg = crit
 	b.after_crit = dmg
 
 	if not request.ignores_defense:
-		b.effective_defense = maxi(0, target.stats.value_in(StatIds.DEFENSE, target_ctx)
-			- source.stats.value_in(StatIds.ARMOR_PENETRATION, source_ctx))
-		dmg = StatCalculator.floor_div(dmg * DEFENSE_K, DEFENSE_K + b.effective_defense)
+		var defense := target.stats.value_in(StatIds.DEFENSE, target_ctx, trace)
+		var penetration := source.stats.value_in(StatIds.ARMOR_PENETRATION, source_ctx, trace)
+		b.effective_defense = maxi(0, defense - penetration)
+		var reduced := StatCalculator.floor_div(dmg * DEFENSE_K, DEFENSE_K + b.effective_defense)
+		trace.add(&"defense", &"", &"", b.effective_defense, dmg, reduced)
+		dmg = reduced
 	b.after_defense = dmg
 
-	b.damage_taken = target.stats.value_in(StatIds.DAMAGE_TAKEN, target_ctx)
-	dmg = StatCalculator.floor_div(dmg * b.damage_taken, 100)
+	b.damage_taken = target.stats.value_in(StatIds.DAMAGE_TAKEN, target_ctx, trace)
+	var taken := StatCalculator.floor_div(dmg * b.damage_taken, 100)
+	trace.add(&"taken", &"", &"", b.damage_taken, dmg, taken)
+	dmg = taken
 	b.after_taken = dmg
 
-	if b.base > 0 and b.damage_taken > 0 and dmg < 1:
+	var pending := PendingDamage.new(request, dmg, trace)
+	for hook in hooks:
+		var context := TriggerContexts.for_damage(state, pending, hook.owner_id)
+		if hook.condition == null or hook.condition.is_met(context):
+			hook.adjust(pending, context)
+	dmg = pending.amount
+	b.after_hooks = dmg
+	b.cancelled = pending.cancelled
+
+	if b.base > 0 and b.damage_taken > 0 and dmg < 1 and not b.cancelled:
+		trace.add(&"minimum", &"", &"", 1, dmg, 1)
 		dmg = 1
 	b.amount = maxi(0, dmg)
 	return b
@@ -49,15 +74,15 @@ static func compute(request: DamageRequest, critical: bool) -> DamageBreakdown:
 
 ## The source's chance to crit in this interaction, clamped to 0..100.
 static func crit_chance(request: DamageRequest) -> int:
-	var ctx := StatContext.new(request.source, request.source, request.target, request.ability)
+	var ctx := ConditionContext.new(request.source, request.source, request.target, request.ability)
 	return clampi(request.source.stats.value_in(StatIds.CRIT_CHANCE, ctx), 0, 100)
 
 
-## Exact outcome with and without a crit (§4.4). Never changes the target.
-static func preview(request: DamageRequest) -> DamagePreview:
+## Exact outcome with and without a crit (§4.4), hooks included. Never changes the target or the battle.
+static func preview(request: DamageRequest, hooks: Array[DamageHook] = [], state: BattleState = null) -> DamagePreview:
 	var p := DamagePreview.new()
-	p.normal = compute(request, false)
-	p.critical = compute(request, true)
+	p.normal = compute(request, false, hooks, state)
+	p.critical = compute(request, true, hooks, state)
 	p.crit_chance = crit_chance(request)
 	p.target_count = request.target.health.count
 	var hp := request.target.stats.value(StatIds.HP)
