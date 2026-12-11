@@ -33,7 +33,7 @@ static func from_dict(d: Dictionary) -> DamageDealtEvent:
 	var tags: Array[StringName] = []
 	for t: String in d["tags"]:
 		tags.append(StringName(t))
-	return DamageDealtEvent.new(int(d["source"]), int(d["target"]), int(d["amount"]), bool(d["critical"]),
+	return new(int(d["source"]), int(d["target"]), int(d["amount"]), bool(d["critical"]),
 		int(d["killed"]), tags, ValueTrace.from_array(d.get("trace", [])))
 
 

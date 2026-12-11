@@ -219,3 +219,32 @@ func test_trace_survives_the_damage_event_round_trip() -> void:
 		.decode(JSON.parse_string(JSON.stringify(dealt.to_dict()))).value
 	assert_eq(decoded.trace.to_array(), dealt.trace.to_array())
 	assert_eq(decoded.trace.from_source(&"ability:anti_infantry")[0].after, 36)
+
+func test_flat_amount_skips_stack_scaling_but_not_defence() -> void:
+	var state := _duel({StatIds.ATTACK: 50}, 10, {StatIds.DEFENCE: 2}, 5)
+	var request := DamageRequest.from_formula(state.unit(1), state.unit(2), 20, null)
+	var b := DamageCalculator.compute(request, false)
+	assert_eq(b.base, 20, "no attack, no stack count")
+	assert_eq(b.amount, 19, "floor(20 * 100 / 102)")
+
+
+func test_flat_amount_still_applies_percent() -> void:
+	var state := _duel({}, 10, {StatIds.DEFENCE: 0}, 5)
+	var request := DamageRequest.from_formula(state.unit(1), state.unit(2), 20, null)
+	request.percent = 50
+	assert_eq(DamageCalculator.compute(request, false).base, 10)
+
+
+func test_commander_source_has_no_crit_and_no_penetration() -> void:
+	var state := BattleBuilder.new().map([".."]).unit(1, Vector2i(0, 0)).unit(2, Vector2i(1, 0)).commander(1).build()
+	var request := DamageRequest.from_formula(state.commander_of(1), state.unit(2), 10, null)
+	assert_eq(DamageCalculator.crit_chance(request), 0)
+	assert_gt(DamageCalculator.compute(request, false).amount, 0)
+
+
+func test_non_flat_request_from_a_commander_is_a_programming_error() -> void:
+	var state := BattleBuilder.new().map([".."]).unit(1, Vector2i(0, 0)).unit(2, Vector2i(1, 0)).commander(1).build()
+	var request := DamageRequest.new(state.commander_of(1), state.unit(2))
+	var b := DamageCalculator.compute(request, false)
+	assert_eq(b.base, 0)
+	assert_push_error("non-flat damage needs a unit source")

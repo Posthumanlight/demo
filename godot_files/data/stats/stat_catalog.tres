@@ -141,7 +141,16 @@ max_stat = &"max_energy"
 regen_stat = &"energy_regen"
 start_full = true
 
+[sub_resource type="Resource" id="stat_actions_per_turn"]
+script = ExtResource("2_stat")
+id = &"actions_per_turn"
+display_name = "Actions per turn"
+description = "How many actions the actor may use in one turn. Most orders cost one."
+default_value = 1
+min_value = 0
+max_value = 10
+
 [resource]
 script = ExtResource("1_catalog")
-stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken")])
+stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken"), SubResource("stat_actions_per_turn")])
 pools = Array[ExtResource("3_pool")]([SubResource("pool_energy")])

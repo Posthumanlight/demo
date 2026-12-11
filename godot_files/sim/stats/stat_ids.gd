@@ -18,9 +18,11 @@ const CRIT_MULTIPLIER := &"crit_multiplier"
 const MAX_ENERGY := &"max_energy"
 const ENERGY_REGEN := &"energy_regen"
 const DAMAGE_TAKEN := &"damage_taken"
+const ACTIONS_PER_TURN := &"actions_per_turn"
 
 ## Stats the code reads; a catalog missing any of them is invalid.
 const REQUIRED: Array[StringName] = [
 	HP, ATTACK, DEFENCE, ATTACK_RANGE, SPEED, MOVEMENT, SIZE, HEIGHT,
 	ARMOR_PENETRATION, CRIT_CHANCE, CRIT_MULTIPLIER, MAX_ENERGY, ENERGY_REGEN, DAMAGE_TAKEN,
+	ACTIONS_PER_TURN,
 ]

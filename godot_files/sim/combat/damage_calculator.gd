@@ -28,14 +28,22 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 	var b := DamageBreakdown.new()
 	var trace := b.trace
 
-	var scaled := source.stats.scaled_value(request.base_stat, source.health.count, source_ctx, trace)
+	var scaled := request.flat_amount
+	if scaled < 0:
+		if source is BattleUnit:
+			scaled = source.stats.scaled_value(request.base_stat, (source as BattleUnit).health.count, source_ctx, trace)
+		else:
+			push_error("non-flat damage needs a unit source")
+			scaled = 0
+	else:
+		trace.add(&"flat", &"", &"", scaled, 0, scaled)
 	b.base = maxi(0, StatCalculator.floor_div(scaled * request.percent, 100))
 	if request.percent != 100:
 		trace.add(&"ability_percent", &"", &"", request.percent, scaled, b.base)
 	var dmg := b.base
 
 	b.critical = critical
-	if critical:
+	if critical and _has_stat(source, StatIds.CRIT_MULTIPLIER):
 		var multiplier := source.stats.value_in(StatIds.CRIT_MULTIPLIER, source_ctx, trace)
 		var crit := StatCalculator.floor_div(dmg * multiplier, 100)
 		trace.add(&"crit", &"", &"", multiplier, dmg, crit)
@@ -44,7 +52,9 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 
 	if not request.ignores_defence:
 		var defence := target.stats.value_in(StatIds.DEFENCE, target_ctx, trace)
-		var penetration := source.stats.value_in(StatIds.ARMOR_PENETRATION, source_ctx, trace)
+		var penetration := 0
+		if _has_stat(source, StatIds.ARMOR_PENETRATION):
+			penetration = source.stats.value_in(StatIds.ARMOR_PENETRATION, source_ctx, trace)
 		b.effective_defence = maxi(0, defence - penetration)
 		var reduced := StatCalculator.floor_div(dmg * DEFENCE_K, DEFENCE_K + b.effective_defence)
 		trace.add(&"defence", &"", &"", b.effective_defence, dmg, reduced)
@@ -75,7 +85,14 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 ## The source's chance to crit in this interaction, clamped to 0..100.
 static func crit_chance(request: DamageRequest) -> int:
 	var ctx := ConditionContext.new(request.source, request.source, request.target, request.ability)
+	if not _has_stat(request.source, StatIds.CRIT_CHANCE):
+		return 0
 	return clampi(request.source.stats.value_in(StatIds.CRIT_CHANCE, ctx), 0, 100)
+
+
+## Commanders (and sourceless damage) lack some unit stats; those read as 0 (no crit, no penetration).
+static func _has_stat(actor: BattleActor, id: StringName) -> bool:
+	return actor != null and actor.stats.registry().has(id)
 
 
 ## Exact outcome with and without a crit (§4.4), hooks included. Never changes the target or the battle.

@@ -17,7 +17,7 @@ static func from_dict(d: Dictionary) -> BattleEndedEvent:
 	var sides := PackedInt32Array()
 	for side in d["winners"]:
 		sides.append(int(side))
-	return BattleEndedEvent.new(sides, StringName(d["reason"]))
+	return new(sides, StringName(d["reason"]))
 
 
 func event_type() -> StringName:

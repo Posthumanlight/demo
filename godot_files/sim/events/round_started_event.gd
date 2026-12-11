@@ -17,7 +17,7 @@ static func from_dict(d: Dictionary) -> RoundStartedEvent:
 	var ids: Array[int] = []
 	for id in d["order"]:
 		ids.append(int(id))
-	return RoundStartedEvent.new(int(d["round"]), ids)
+	return new(int(d["round"]), ids)
 
 
 func event_type() -> StringName:

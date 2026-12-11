@@ -88,8 +88,9 @@ func _advance(state: BattleState, events: Array[BattleEvent]) -> void:
 
 
 func _start_turn(state: BattleState, index: int, events: Array[BattleEvent]) -> void:
-	state.turns.begin_turn(index)
-	var actor_id := state.turns.active_id()
+	var actor_id: int = state.turns.order[index]
+	var starting := state.actor(actor_id)
+	state.turns.begin_turn(index, starting.actions_per_turn() if starting != null else 1)
 	events.append(TurnStartedEvent.new(actor_id, state.turns.round_number))
 	var actor := state.actor(actor_id)
 	for step in _start_steps:

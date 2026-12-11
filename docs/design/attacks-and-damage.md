@@ -3,8 +3,8 @@
 **Status:** Implemented: the basic attack (§1), distance (§2), line of sight (§3), the damage pipeline
 (§4), death with corpse records (§6) and the attack's `consumes_action` / `ends_turn` flags
 ([turn-order-and-actions.md](turn-order-and-actions.md)), move-then-attack as one order (§1.1), conditional
-bonuses such as "+25 % vs [Infantry]" and damage hooks with a full trace (§4.5). *Future*: area damage (§5),
-resurrecting corpses (needs abilities).
+bonuses such as "+25 % vs [Infantry]" and damage hooks with a full trace (§4.5). Abilities can deal damage (§4.1), commanders can be the source, and area damage is implemented (§5).
+Resurrecting corpses is implemented by the `resurrect` operation ([abilities.md](abilities.md) §6).
 
 ---
 
@@ -133,6 +133,12 @@ The `deal_damage` operation defines its base per creature and how it scales:
 - Basic attack: `attack × count`.
 - Abilities: e.g. `stat(source, attack) × count × 50 %` (a weaker area attack), a flat amount (a mine
   dealing 40), or `stat(source, X) × count` for a custom stat.
+- **Implemented:** an ability's amount is `flat + Σ stat(role) × percent` ([abilities.md](abilities.md) §6.1),
+  or the basic attack's pipeline at a percent (Line Shot: 75 %). A **flat amount has no stack scaling**, and it
+  **Proposed:** crits only if the source has `crit_chance` (commanders have none, so their skills never crit). The
+  target's defence still reduces it through the normal pipeline (§4.2).
+- The source can be a **commander** (off the grid): `source_anchor` is then absent, so position-dependent
+  damage doesn't apply to it. Example: Strike deals 15 + 3 × `magic`.
 
 **Stack scaling comes before percentages**: the per-creature value (base stat + flat modifiers) is multiplied
 by `count` first, and percentage modifiers then apply to the total. This way a +25 % bonus on attack 3 isn't
@@ -220,7 +226,9 @@ as resolution (no duplicated formula in the client).
 
 ## 5. Area damage
 
-- Abilities with an area hit every unit matching their target filter in the area
+**Implemented.**
+
+- Abilities with an area hit every unit matching their area filter in the area
   ([abilities.md](abilities.md) §5). Friendly fire happens only if the filter includes friendly units.
 - Each affected unit is resolved separately, through the full pipeline, in a fixed order: distance from the
   area's origin, then unit id.
@@ -237,8 +245,8 @@ as resolution (no duplicated formula in the client).
   "the target" again after the first hit killed it) does nothing and produces no events, so a unit dies
   exactly once. Triggers can still read the corpse (its side, tags, last anchor).
 - The dead stack leaves a non-blocking **corpse** record (unit type, side, `starting_count`, last anchor).
-  *Future*: resurrect operations may target a corpse and bring the stack back on its place if the footprint is
-  free, or in a nearby free footprint ([abilities.md](abilities.md) §6).
+  A `resurrect` operation can target a corpse of the caster's side and bring the stack back on its place if the
+  footprint is free, or in the nearest free footprint ([abilities.md](abilities.md) §6).
 
 ---
 

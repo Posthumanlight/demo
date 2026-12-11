@@ -51,6 +51,8 @@ func test_every_ability_validates() -> void:
 		var commander_errors := def.validate(rules.commander_stats, rules.tags)
 		assert_true(unit_errors.is_empty() or commander_errors.is_empty(),
 			"%s: units: %s; commanders: %s" % [file, unit_errors, commander_errors])
+		# Side pools (Tactics Points) live in the commander catalog whoever holds the ability.
+		assert_eq(def.validate_side_pools(rules.commander_stats), PackedStringArray(), file)
 		assert_eq(String(def.id) + ".tres", file, "file name must match the ability id")
 
 

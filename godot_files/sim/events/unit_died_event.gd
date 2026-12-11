@@ -17,7 +17,7 @@ func _init(p_unit_id: int, p_killer_id: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> UnitDiedEvent:
-	return UnitDiedEvent.new(int(d["unit"]), int(d["killer"]))
+	return new(int(d["unit"]), int(d["killer"]))
 
 
 func event_type() -> StringName:

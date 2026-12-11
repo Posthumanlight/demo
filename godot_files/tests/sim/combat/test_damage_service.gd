@@ -118,3 +118,15 @@ func test_dead_stacks_cells_are_free_for_movement_at_once() -> void:
 	var reach := services.pathfinder.reachable(state, state.unit(1))
 	assert_true(reach.can_stop_at(Vector2i(1, 0)))
 	assert_true(services.processor.process(state, MoveOrder.new(1, [Vector2i(1, 0)])).is_ok())
+
+
+func test_commander_source_deals_damage_without_crit() -> void:
+	var state := BattleBuilder.new().map([".."]).unit(1, Vector2i(0, 0)).unit(2, Vector2i(1, 0)).commander(1).build()
+	var commander := state.commander_of(1)
+	var draws_before := state.random.to_dict()
+	var events := services.damage.deal(state, DamageRequest.from_formula(commander, state.unit(2), 10, null))
+	var dealt := events[0] as DamageDealtEvent
+	assert_eq(dealt.source_id, commander.id)
+	assert_false(dealt.critical)
+	assert_gt(dealt.amount, 0)
+	assert_eq(state.random.to_dict(), draws_before, "no RNG draw")

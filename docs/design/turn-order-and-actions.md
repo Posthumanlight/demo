@@ -1,9 +1,11 @@
 # Turn order and actions
 
-**Status:** Implemented: rounds and speed order (§1), move + one action (§3), end of turn and round (§4, §5),
+**Status:** Implemented: rounds and speed order (§1), move + `actions_per_turn` actions (§3), extra turns and
+resurrected stacks (§1.2), ability flags (§3.1), end of turn and round (§4, §5),
 and battle end by last alliance standing. Start of turn (§2) runs energy regeneration and `turn_started`
 triggers; an actor that dies during its turn ends it at once (§4.1). Move-then-attack is one order (§3.2).
-Commanders take their place in the order (§1.1). *Future*: effect durations, cooldowns, stun skips, objective scoring at round end and
+Commanders take their place in the order (§1.1) and use skills on their turn. Cooldowns count down at the start
+of the owner's turn (§2). *Future*: effect durations, stun skips, objective scoring at round end and
 turn deadlines (a server rule).
 
 ---
@@ -11,7 +13,7 @@ turn deadlines (a server rule).
 ## 1. Rounds
 
 - A battle is played in **rounds**. In each round every living actor (unit or commander) takes exactly
-  **one turn**.
+  **one turn** (an **extra turn** granted by an ability is the only exception, §1.2).
 - Turn order is by **speed**, highest first. Commanders have a speed stat and take their place in the same
   order as units ([commanders-in-battle.md](commanders-in-battle.md)).
 - There is no Wait or Defer: an actor acts when its turn comes, or ends its turn without acting.
@@ -30,8 +32,13 @@ At the start of each round, all living actors are sorted:
 
 - **The order is fixed when the round starts.** Speed changes during the round (haste, slow) take effect
   from the next round. **Proposed**: predictable for asynchronous play, and the order bar never shuffles.
-- Actors that **die** are skipped, and so is a commander whose side has no living unit (it has left the battle). Units **created** during the round (summons, fully resurrected
-  stacks) first act next round.
+- Actors that **die** are skipped, and so is a commander whose side has no living unit (it has left the battle).
+  Units **created** during the round (summons) first act next round. A stack **resurrected from its corpse**
+  also first acts next round; a damaged stack that is merely healed or partly revived keeps its place.
+- **Extra turn** (granted by an ability such as Rally): the unit takes a full turn **right after the current
+  turn**, then the round continues. Its normal turn later in the round is unaffected. Several extra turns
+  granted during one turn run in the order they were granted. An extra turn is a normal turn: start-of-turn
+  steps run (§2). If the unit has died by the time its extra turn comes up, that turn is skipped.
 - An actor whose turn is **skipped** by an effect (e.g. stun) still "has its turn": start-of-turn processing
   happens (durations count down), then the turn ends immediately.
 
@@ -42,7 +49,8 @@ At the start of each round, all living actors are sorted:
 When an actor's turn begins, in this order:
 
 1. **Effect durations** count down; expired effects are removed ([effects.md](effects.md) §3).
-2. **Cooldowns** of its abilities count down ([abilities.md](abilities.md) §4).
+2. **Cooldowns** of its abilities count down: an ability with cooldown N is unusable on the owner's next N
+   turns and usable again on the (N+1)th turn after use ([abilities.md](abilities.md) §4).
 3. **Energy** regenerates by `energy_regen`, up to `max_energy`.
 4. `turn_started` triggers fire (e.g. poison damage, regeneration).
 5. If the actor died, or an effect prevents it from acting (stun), the turn ends here.
@@ -51,27 +59,30 @@ When an actor's turn begins, in this order:
 
 ## 3. What a unit may do in its turn
 
-A unit's turn is **move + one action**:
+A unit's turn is **move + `actions_per_turn` actions** (the stat, default 1; commanders have it too):
 
 - **Movement**: the unit may make **one move** per turn, using its movement budget
   ([combat-map.md](combat-map.md) §6). After that its movement is used up, even if budget is left. It may
   still act after moving (move then attack).
-- **One action**: the basic **Attack**, or an ability that consumes the action.
-- **Free abilities** (abilities that don't consume the action) can be used any number of times, before or
-  after moving, as far as their own costs and limits allow.
-- **End turn**: the player can end the turn at any point. Unused movement and the unused action are lost.
+- **Actions**: each use of the basic **Attack**, or of an ability that consumes an action, uses up one of the
+  `actions_per_turn`. With the default of 1 that is one action per turn.
+- **Free abilities** (abilities that don't consume an action) can be used any number of times, before or
+  after moving, as far as their own costs and limits allow, even with no action left.
+- **End turn**: the player can end the turn at any point. Unused movement and unused actions are lost.
 
 ### 3.1 Ability flags
 
-Each active ability declares what using it consumes ([abilities.md](abilities.md) §3):
+Each active ability declares its flags in data ([abilities.md](abilities.md) §3); they say what using it
+consumes:
 
 | Flag | Effect |
 |------|--------|
-| `consumes_action` | Uses the turn's one action. The basic Attack has this. |
-| `consumes_movement` | Sets the remaining movement budget to 0 (e.g. "Brace", heavy weapons). |
+| `consumes_action` | Uses one of the turn's `actions_per_turn`. The basic Attack has this. |
+| `consumes_movement` | Sets the remaining movement budget to 0 (e.g. "Brace", heavy weapons). *Future.* |
 | `ends_turn` | The turn ends right after the ability resolves. |
 
-Common combinations:
+Common combinations (shipped: Rally and Bombard use an action only; Strike is free; Resurrect and Line Shot
+use an action and end the turn; [abilities.md](abilities.md) §3.2):
 
 | Example | consumes_action | consumes_movement | ends_turn |
 |---------|:---:|:---:|:---:|
@@ -86,10 +97,10 @@ Common combinations:
 
 ### 3.2 Order of actions in the turn
 
-Within a turn the player issues orders one at a time (`move`, `attack`, later `use_ability`, and `end_turn`).
-Only the active actor's orders are accepted (a unit, or a commander, which can only `end_turn` for now). Each order is
+Within a turn the player issues orders one at a time (`move`, `attack`, `use_ability`, and `end_turn`).
+Only the active actor's orders are accepted (a unit, or a commander, which can use skills and `end_turn`). Each order is
 validated against the current state and resolves immediately ([conditions-and-events.md](conditions-and-events.md) §4).
-The server keeps, per actor and turn: remaining movement budget, whether the action is used, and whether the
+The server keeps, per actor and turn: remaining movement budget, the actions used, and whether the
 turn has ended.
 
 - **Move then attack is one order**: an attack order with a path ([attacks-and-damage.md](attacks-and-damage.md)

@@ -193,3 +193,19 @@ class _KillOnStart:
 			unit.health.take_damage(1000000, unit.stats.value(StatIds.HP))
 			state.kill_unit(unit)
 		return []
+
+
+func test_commander_actions_per_turn_from_its_catalog() -> void:
+	state = BattleBuilder.new().map(["........"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 2, StatIds.ACTIONS_PER_TURN: 2}) \
+		.unit(2, Vector2i(6, 0)).with_stats({StatIds.SPEED: 1}) \
+		.commander(1, {CommanderStatIds.SPEED: 20, CommanderStatIds.ACTIONS_PER_TURN: 3}).build()
+	var cid := state.commander_of(1).id
+	services.turns.start_battle(state)
+	assert_eq(state.turns.active_id(), cid)
+	assert_eq(state.turns.actions_allowed, 3)
+	_end_turn()
+	assert_eq(state.turns.active_id(), 1)
+	assert_eq(state.turns.actions_allowed, 2)
+	_end_turn()
+	assert_eq(state.turns.actions_allowed, 1, "the default")

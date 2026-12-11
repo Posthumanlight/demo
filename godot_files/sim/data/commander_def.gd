@@ -8,7 +8,7 @@ extends ActorDef
 
 static func create(p_id: StringName, p_stats: Dictionary = {}, p_tags: Array[StringName] = [],
 		p_parent: CommanderDef = null) -> CommanderDef:
-	var d := CommanderDef.new()
+	var d: CommanderDef = new()
 	d.id = p_id
 	d.display_name = String(p_id).capitalize()
 	d.stats.assign(p_stats)

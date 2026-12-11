@@ -16,7 +16,7 @@ func _init(p_unit_id: int, p_pool_id: StringName, p_current: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> UnitPoolChangedEvent:
-	return UnitPoolChangedEvent.new(int(d["unit"]), StringName(d["pool"]), int(d["current"]))
+	return new(int(d["unit"]), StringName(d["pool"]), int(d["current"]))
 
 
 func event_type() -> StringName:

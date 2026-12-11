@@ -16,11 +16,15 @@ func _init(p_id: int, p_type: CommanderType, p_side: int, p_parts: ActorParts) -
 ## pools start full at their modified maximums.
 static func create(p_id: int, p_type: CommanderType, p_side: int, stat_registry: StatRegistry,
 		tag_registry: TagRegistry) -> BattleCommander:
-	return BattleCommander.new(p_id, p_type, p_side, ActorParts.build(p_type, stat_registry, tag_registry))
+	return new(p_id, p_type, p_side, ActorParts.build(p_type, stat_registry, tag_registry))
 
 
 func speed() -> int:
 	return stats.value(CommanderStatIds.SPEED)
+
+
+func actions_per_turn() -> int:
+	return stats.value(CommanderStatIds.ACTIONS_PER_TURN)
 
 
 func actor_type() -> ActorType:

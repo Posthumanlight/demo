@@ -37,6 +37,6 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage, moves)) \
 		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new())
 	s.victory = VictoryRules.new().register(LastAllianceStanding.new())
-	s.turns = TurnSequencer.new(s.victory).register_start_step(EnergyRegenStep.new())
+	s.turns = TurnSequencer.new(s.victory).register_start_step(AbilityCooldownStep.new()).register_start_step(EnergyRegenStep.new())
 	s.engine = BattleEngine.new(s.processor, s.turns, s.dispatcher)
 	return s

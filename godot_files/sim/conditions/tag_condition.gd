@@ -8,7 +8,7 @@ extends Condition
 
 
 static func create(p_role: StringName, p_query: TagQuery) -> TagCondition:
-	var c := TagCondition.new()
+	var c: TagCondition = new()
 	c.role = p_role
 	c.query = p_query
 	return c

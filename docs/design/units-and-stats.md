@@ -36,6 +36,8 @@ A unit (stack) has:
 - **Damage output scales with `count`** at the moment of the attack, so damaged stacks hit back weaker.
 - **Healing** raises `top_hp` only, never above `hp`; it never revives creatures. Bringing creatures back is a
   separate **resurrect** operation, which can raise `count` up to `starting_count` ([abilities.md](abilities.md) §6).
+  A **destroyed** stack can also return from its corpse (on its old cells if free, otherwise on the nearest
+  free ones), with the HP the operation gives, again capped by `starting_count`; it acts from the next round.
 
 - **Max HP changes** (a modifier on `hp` is added or removed): every creature gains or loses the same amount.
   Full-HP creatures simply stay full; the top creature's HP moves by the change and is clamped to `1..hp`.
@@ -102,6 +104,7 @@ Shipped with the base game; more can be added as data at any time.
 | `energy_regen` | 0 | Energy gained at the start of the unit's turn. |
 | `height` | = `size` | Profile height for line of sight ([attacks-and-damage.md](attacks-and-damage.md) §3). |
 | `damage_taken` | 100 | Percent of incoming damage actually taken (e.g. 80 = −20 %). |
+| `actions_per_turn` | 1 | Actions the unit has each turn (0..10), spent by the basic attack and by abilities that consume an action ([turn-order-and-actions.md](turn-order-and-actions.md) §3). Commanders have it too. |
 
 Current energy is not a stat: it is the `energy` **pool** (§5).
 

@@ -13,7 +13,7 @@ func _init(p_actor: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> EndTurnOrder:
-	return EndTurnOrder.new(int(d["actor"]))
+	return new(int(d["actor"]))
 
 
 func actor_id() -> int:

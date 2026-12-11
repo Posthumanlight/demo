@@ -26,7 +26,7 @@ static func from_dict(d: Dictionary) -> UnitStatsChangedEvent:
 		ids.append(StringName(change[0]))
 		old.append(int(change[1]))
 		new_vals.append(int(change[2]))
-	return UnitStatsChangedEvent.new(int(d["unit"]), ids, old, new_vals)
+	return new(int(d["unit"]), ids, old, new_vals)
 
 
 func event_type() -> StringName:

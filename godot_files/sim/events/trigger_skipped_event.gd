@@ -16,7 +16,7 @@ func _init(p_trigger_id: StringName, p_skipped_depth: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> TriggerSkippedEvent:
-	return TriggerSkippedEvent.new(StringName(d["trigger"]), int(d["skipped_depth"]))
+	return new(StringName(d["trigger"]), int(d["skipped_depth"]))
 
 
 func event_type() -> StringName:

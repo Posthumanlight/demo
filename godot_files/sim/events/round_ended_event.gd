@@ -12,7 +12,7 @@ func _init(p_round: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> RoundEndedEvent:
-	return RoundEndedEvent.new(int(d["round"]))
+	return new(int(d["round"]))
 
 
 func event_type() -> StringName:

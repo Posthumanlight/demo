@@ -65,7 +65,7 @@ func _snapshot(state: BattleState) -> Dictionary:
 	var t := state.turns
 	return {
 		"units": units, "corpses": corpses, "random": state.random.to_dict(),
-		"turns": [t.round_number, t.order.duplicate(), t.index, t.moved, t.action_used, t.ended],
+		"turns": [t.round_number, t.order.duplicate(), t.index, t.moved, t.actions_used, t.actions_allowed, t.ended],
 		"over": state.is_over(),
 	}
 

@@ -11,6 +11,8 @@ var stats: StatBlock
 var pools: ActorPools
 ## Effective tags: the type's (expanded) plus runtime grants (docs/design/tags.md §3.1).
 var tags: ActorTags
+## Ability bookkeeping (cooldowns).
+var abilities_state := ActorAbilityState.new()
 
 
 func _init(p_id: int, p_side: int, p_parts: ActorParts) -> void:
@@ -30,6 +32,12 @@ func has_tag(tag: StringName) -> bool:
 func speed() -> int:
 	push_error("BattleActor.speed() not overridden")
 	return 0
+
+
+## How many action-using orders the actor may submit per turn. Each kind reads its own catalog's stat.
+func actions_per_turn() -> int:
+	push_error("BattleActor.actions_per_turn() not overridden")
+	return 1
 
 
 ## The compiled type this actor was built from.

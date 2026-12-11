@@ -16,7 +16,7 @@ func _init(p_unit_id: int, p_from: Vector2i, p_path: Array[Vector2i]) -> void:
 
 
 static func from_dict(d: Dictionary) -> UnitMovedEvent:
-	return UnitMovedEvent.new(int(d["unit"]), SimCodec.decode_cell(d["from"]), SimCodec.decode_path(d["path"]))
+	return new(int(d["unit"]), SimCodec.decode_cell(d["from"]), SimCodec.decode_path(d["path"]))
 
 
 func event_type() -> StringName:

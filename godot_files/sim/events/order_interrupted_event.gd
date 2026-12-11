@@ -22,7 +22,7 @@ func _init(p_unit_id: int, p_stage_type: StringName, p_code: int, p_reason: Stri
 
 
 static func from_dict(d: Dictionary) -> OrderInterruptedEvent:
-	return OrderInterruptedEvent.new(int(d["unit"]), StringName(str(d["stage"])), int(d["code"]), str(d["reason"]))
+	return new(int(d["unit"]), StringName(str(d["stage"])), int(d["code"]), str(d["reason"]))
 
 
 func event_type() -> StringName:

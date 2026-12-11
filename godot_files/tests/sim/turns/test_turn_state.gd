@@ -65,3 +65,22 @@ func test_begin_turn_resets_the_flags() -> void:
 	assert_true(turns.can_move())
 	assert_true(turns.can_act())
 	assert_false(turns.ended)
+
+
+func test_two_actions_allow_two_action_orders() -> void:
+	turns.begin_turn(0, 2)
+	var action := TurnCost.new(false, true, false)
+	assert_eq(turns.actions_allowed, 2)
+	turns.pay(action)
+	assert_true(turns.can_act(), "one action left")
+	assert_true(turns.check_affordable(action).is_ok())
+	turns.pay(action)
+	assert_false(turns.can_act())
+	assert_eq(turns.actions_used, 2)
+	assert_eq(turns.check_affordable(action).code, Code.ACTION_USED)
+
+
+func test_default_is_one_action() -> void:
+	assert_eq(turns.actions_allowed, 1)
+	turns.pay(TurnCost.new(false, true, false))
+	assert_eq(turns.check_affordable(TurnCost.new(false, true, false)).code, Code.ACTION_USED)

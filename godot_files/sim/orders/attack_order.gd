@@ -18,7 +18,7 @@ func _init(p_unit_id: int, p_target_id: int, p_path: Array[Vector2i] = []) -> vo
 
 
 static func from_dict(d: Dictionary) -> AttackOrder:
-	return AttackOrder.new(int(d["unit"]), int(d["target"]), SimCodec.decode_path(d.get("path", [])))
+	return new(int(d["unit"]), int(d["target"]), SimCodec.decode_path(d.get("path", [])))
 
 
 func actor_id() -> int:

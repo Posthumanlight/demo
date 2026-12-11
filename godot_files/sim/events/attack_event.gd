@@ -16,7 +16,7 @@ func _init(p_attacker_id: int, p_target_id: int, p_is_melee: bool) -> void:
 
 
 static func from_dict(d: Dictionary) -> AttackEvent:
-	return AttackEvent.new(int(d["attacker"]), int(d["target"]), bool(d["melee"]))
+	return new(int(d["attacker"]), int(d["target"]), bool(d["melee"]))
 
 
 func event_type() -> StringName:

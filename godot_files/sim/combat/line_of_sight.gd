@@ -48,4 +48,16 @@ static func _blocks(state: BattleState, shooter: BattleUnit, shooter_anchor: Vec
 	var occupant_id := state.occupancy.unit_at(cell)
 	if occupant_id != OccupancyMap.EMPTY and occupant_id != shooter.id and occupant_id != target.id:
 		height = maxi(height, unit_height(state.unit(occupant_id)))
+	return height_blocks(height, threshold)
+
+
+## The per-cell blocking rule: a cell whose blocking height is `height` blocks a line whose threshold
+## (max of the two ends' heights) is `threshold`. Height 0 never blocks.
+static func height_blocks(height: int, threshold: int) -> bool:
 	return height > 0 and height >= threshold
+
+
+## True if the terrain alone at `cell` blocks a line with this `threshold` (units ignored; e.g. a piercing
+## line ability). Cells off the board never block.
+static func terrain_blocks(state: BattleState, cell: Vector2i, threshold: int) -> bool:
+	return state.grid.in_bounds(cell) and height_blocks(state.grid.obstacle_height_at(cell), threshold)

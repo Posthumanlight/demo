@@ -14,7 +14,7 @@ const MODE_FLYING := &"flying"
 ## `p_mode` empty = inherit from the parent (a root without a mode compiles as ground).
 static func create(p_id: StringName, p_stats: Dictionary = {}, p_tags: Array[StringName] = [],
 		p_mode: StringName = &"", p_parent: UnitDef = null) -> UnitDef:
-	var d := UnitDef.new()
+	var d: UnitDef = new()
 	d.id = p_id
 	d.display_name = String(p_id).capitalize()
 	d.stats.assign(p_stats)

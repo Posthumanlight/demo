@@ -15,7 +15,9 @@ var order: Array[int] = []
 ## Index of the active actor in `order` (-1 before the first turn of a round).
 var index := -1
 var moved := false
-var action_used := false
+## Actions paid this turn, and how many the actor may pay (its actions_per_turn stat, read when the turn starts).
+var actions_used := 0
+var actions_allowed := 1
 var ended := false
 ## Side order of round 1; later rounds rotate it (TurnOrder.side_order_for_round).
 var base_side_order := PackedInt32Array()
@@ -42,7 +44,7 @@ func can_move() -> bool:
 
 
 func can_act() -> bool:
-	return not action_used and not ended
+	return actions_used < actions_allowed and not ended
 
 
 ## Actor ids still to act this round, the active one first.
@@ -64,7 +66,8 @@ func check_affordable(cost: TurnCost) -> OrderResult:
 
 func pay(cost: TurnCost) -> void:
 	moved = moved or cost.uses_move
-	action_used = action_used or cost.uses_action
+	if cost.uses_action:
+		actions_used += 1
 	ended = ended or cost.ends_turn
 
 
@@ -75,8 +78,9 @@ func start_round(p_round: int, p_order: Array[int]) -> void:
 
 
 ## Makes the actor at `p_index` active with a fresh turn.
-func begin_turn(p_index: int) -> void:
+func begin_turn(p_index: int, p_actions_allowed := 1) -> void:
 	index = p_index
 	moved = false
-	action_used = false
+	actions_used = 0
+	actions_allowed = p_actions_allowed
 	ended = false

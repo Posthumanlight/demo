@@ -133,8 +133,9 @@ func _turn_status_text(state: BattleState) -> String:
 	if commander != null:
 		var tp := commander.tactics_points()
 		return "Commander's turn: TP %d/%d" % [tp.current, tp.max_value(commander.stats)]
-	return "Move: %s   Action: %s" % [
-		"ready" if state.turns.can_move() else "used", "ready" if state.turns.can_act() else "used"]
+	var turns := state.turns
+	return "Move: %s   Actions: %d/%d" % [
+		"ready" if turns.can_move() else "used", maxi(turns.actions_allowed - turns.actions_used, 0), turns.actions_allowed]
 
 
 ## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander. Static so tests can check it.

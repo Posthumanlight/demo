@@ -24,6 +24,12 @@ enum Code {
 	NOT_ACTIVE_UNIT = 17,
 	MOVE_USED = 18,
 	ACTION_USED = 19,
+	## A destroyed stack can't be placed back on the board (no free cells near its corpse).
+	NO_FREE_SPACE = 20,
+	## An ability's pool cost (energy, Tactics Points) can't be paid.
+	NOT_ENOUGH_RESOURCE = 21,
+	## The ability's cooldown is still running.
+	ON_COOLDOWN = 22,
 }
 
 var code: Code = Code.OK

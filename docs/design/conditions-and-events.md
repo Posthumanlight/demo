@@ -81,7 +81,8 @@ and all have an **after** phase (it happened: triggers react).
 | `attack` | before, after | attacker, target, ability, melee/ranged |
 | `damage_dealt` | after | source, target, ability, amount, critical, creatures killed |
 | `unit_healed` | after | source, target, amount |
-| `creatures_resurrected` | after | source, target, count |
+| `unit_revived` | after | **Proposed:** source, unit, count, anchor. A stack brought back from its corpse; resurrecting a living stack reports `unit_health_changed` instead (no separate `creatures_resurrected` event). |
+| `extra_turn_granted` | after | **Proposed:** source, unit (the unit takes an extra turn after the current one) |
 | `unit_died` | after | unit, killer (if any) |
 | `effect_applied` / `effect_removed` | after | bearer, effect, source, reason (expired, dispelled, replaced) |
 | `objective_control_changed` | after | objective, old/new alliance |
@@ -90,11 +91,13 @@ and all have an **after** phase (it happened: triggers react).
 | `battle_ended` | after | outcome |
 
 Implemented as `BattleEvent` types so far: `battle_started`, `round_started`, `round_ended`, `turn_started`,
-`turn_ended`, `unit_moved`, `attack`, `damage_dealt`, `unit_died`, `battle_ended`, plus state-sync events the
+`turn_ended`, `unit_moved`, `attack`, `damage_dealt`, `unit_died`, `battle_ended`, `ability_used` (after phase only),
+`extra_turn_granted`, `unit_revived`, plus state-sync events the
 client uses (`unit_stats_changed`, `unit_health_changed`, `unit_pool_changed`), `trigger_skipped` (§4.2
 chain limit) and `order_interrupted` (a later stage of an order became illegal, e.g. a move-then-attack whose
 attacker died on the way; [attacks-and-damage.md](attacks-and-damage.md) §1.1). After-phase triggers can listen to any of them (§4). The before phase exists so far only for
-damage (§4.5).
+damage (§4.5); `ability_used (before)` reactions are *Future*. `ability_used` carries the user, the ability and
+its target or cell, and comes first among an ability's events.
 
 **Tracing:** every event carries `cause` (the id of the trigger whose action produced it; empty for the
 direct result of an order or of the turn flow) and `depth` (0 for direct results, +1 per trigger level), so a

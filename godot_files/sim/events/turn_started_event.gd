@@ -14,7 +14,7 @@ func _init(p_actor_id: int, p_round: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> TurnStartedEvent:
-	return TurnStartedEvent.new(int(d["actor"]), int(d["round"]))
+	return new(int(d["actor"]), int(d["round"]))
 
 
 func event_type() -> StringName:

@@ -6,7 +6,7 @@ const TYPE := &"battle_started"
 
 
 static func from_dict(_d: Dictionary) -> BattleStartedEvent:
-	return BattleStartedEvent.new()
+	return new()
 
 
 func event_type() -> StringName:

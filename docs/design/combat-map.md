@@ -380,7 +380,7 @@ hostile ZoC of the selected unit's side.
 
 The rest of the combat system is specified in the other combat docs ([combat-overview.md](combat-overview.md)).
 
-- **Turns:** rounds in speed order, move + one action ([turn-order-and-actions.md](turn-order-and-actions.md)).
+- **Turns:** rounds in speed order, move + `actions_per_turn` actions (default 1) ([turn-order-and-actions.md](turn-order-and-actions.md)).
   A unit's movement allowance and footprint size are the `movement` and `size` stats ([units-and-stats.md](units-and-stats.md)).
 - **Line of sight:** obstacles (`height`, §3) and units (profile `height`) both block, compared against the
   shooter's and target's heights ([attacks-and-damage.md](attacks-and-damage.md) §3). Cover is not part of the design.

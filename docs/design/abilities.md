@@ -1,8 +1,12 @@
 # Abilities
 
 **Status:** Passive abilities with modifiers (optionally conditional) and granted tags are implemented
-(§7.1). Active, trigger, aura and reaction abilities, costs and operations are *Future* (triggers can already
-be registered in code, [conditions-and-events.md](conditions-and-events.md) §4).
+(§7.1). **Active abilities are implemented** (§3): targeting (unit or cell, relation filters, shapes `single`,
+`square` and `line`; §5), costs (pool cost from the unit or the side, cooldown; §4), the turn flags
+`consumes_action` / `ends_turn`, and the operations `deal_damage`, `resurrect` and `grant_extra_turn` (§6).
+Five abilities ship as examples (§3.2). *Future*: charges, per-turn and per-round limits, `consumes_movement`,
+the other shapes and operations, requirements, trigger, aura and reaction abilities (triggers can already be
+registered in code, [conditions-and-events.md](conditions-and-events.md) §4), and AI use of abilities.
 
 Everything a unit or commander *can do* or *has* beyond raw stats is an **ability**: the basic attack, a grenade,
 a heal, "+25 % attack vs [Cavalry]", a poison-on-hit, a leadership aura, an overwatch shot. All abilities
@@ -55,24 +59,42 @@ and every ability can use it.
 |----------|---------|
 | `targeting` | Target type, range, line of sight, target filter, area (§5). |
 | `operations` | What happens, in order (§6). |
-| `consumes_action` | Uses the turn's one action ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1). |
-| `consumes_movement` | Remaining movement becomes 0. |
+| `consumes_action` | Uses one of the owner's `actions_per_turn` ([turn-order-and-actions.md](turn-order-and-actions.md) §3.1). A *free* ability (no action) can be used while the cost and limits allow, even with no action left. |
+| `consumes_movement` | Remaining movement becomes 0. *Future.* |
 | `ends_turn` | The owner's turn ends after it resolves. |
 
 ### 3.1 Using an active ability
 
-1. **Validate**: it's the owner's turn; no restriction forbids it ([effects.md](effects.md) §5); if
-   `consumes_action`, the action is still available; requirements hold; costs are payable; the target is
-   valid (in range, line of sight if needed, matches the filter).
-2. **Pay** all costs.
-3. `ability_used (before)`: reactions may interrupt; afterwards the ability re-checks its target and may be
-   cancelled ([conditions-and-events.md](conditions-and-events.md) §4.3).
-4. **Resolve operations** in order, for each affected target in the fixed order (distance from the origin,
-   then unit id).
-5. `ability_used (after)`, then triggers.
-6. Apply `consumes_movement` / `ends_turn`.
+1. **Validate**: it's the owner's turn; if `consumes_action`, an action is still available; costs are
+   payable (not on cooldown, enough energy or side pool); the target is valid (in range and line of sight if
+   the ability needs them, matches the filter, the shape has somewhere to land). Restrictions
+   ([effects.md](effects.md) §5) and requirements are *Future*.
+2. **Pay** all costs, and use up the action if `consumes_action`.
+3. **Resolve operations** in order, for each affected target in the fixed order (distance from the area's
+   origin, then unit id). `ability_used` is announced first, then the operations' own events.
+4. After-phase triggers react to those events; then the turn flow settles (victory check, `ends_turn`).
+
+**A rejected ability changes nothing**: pools, cooldowns, the random generator and the turn are untouched.
+If the battle is decided by the ability (e.g. a free skill kills the last hostile stack), it ends in the same
+step and nothing else happens after it.
+
+*Future:* `ability_used (before)` reactions, which may interrupt; the ability would then re-check its target
+and may be cancelled ([conditions-and-events.md](conditions-and-events.md) §4.3); and `consumes_movement`.
 
 The server validates the same way, so a client can never use an ability the rules don't allow.
+
+### 3.2 Shipped abilities
+
+| Ability | Owner | Targeting | Costs | Flags | Operation |
+|---------|-------|-----------|-------|-------|-----------|
+| `rally` | commanders | friendly unit | TP 8 | action | `grant_extra_turn` |
+| `strike` | commanders | hostile unit | TP 5 | **free** | `deal_damage` 15 + 3 × `magic` |
+| `bombard` | commanders | cell, `square 2`, hostile only | TP 8 | action | `deal_damage` 10 + 2 × `magic` to each |
+| `resurrect` | commanders | unit or corpse of the caster's own side | TP 10 | action, ends turn | `resurrect` 20 + 10 × `magic` HP |
+| `line_shot` | gunship | cell, `line` 6 × 1, hostile only | energy 15, cooldown 2 (unusable on the owner's next 2 turns) | action, ends turn | `deal_damage` 75 % of the basic attack (`attack × count`) |
+
+`field_commander` lists the four commander skills; `tactician` inherits them. TP is the side's Tactics Points
+pool ([commanders-in-battle.md](commanders-in-battle.md) §6).
 
 ---
 
@@ -84,15 +106,19 @@ variant.
 
 | Component | Parameters | Payable when | Paying it |
 |-----------|-----------|--------------|-----------|
-| `cooldown` | N | Not on cooldown | Puts the ability on cooldown for N of the **owner's turns** (counts down at the start of the owner's turn, like effect durations). |
-| `charges` | N per battle | Charges left > 0 | −1 charge. |
-| `per_turn` / `per_round` | N | Used fewer than N times this turn / round | Counter +1 (resets at turn / round start). |
-| `energy` | amount | Unit's `energy` ≥ amount | Subtract from the unit's `energy` stat. |
-| `army_resource` | resource id, amount | The side's pool ≥ amount | Subtract from the side's pool. |
+| `cooldown` | N | Not on cooldown | Cooldown N: the ability is unusable on the owner's **next N turns** (usable again on the (N+1)th turn after use); it counts down at the start of the owner's turns, like effect durations. **Implemented.** |
+| `charges` | N per battle | Charges left > 0 | −1 charge. *Future.* |
+| `per_turn` / `per_round` | N | Used fewer than N times this turn / round | Counter +1 (resets at turn / round start). *Future.* |
+| `energy` | amount | Unit's `energy` ≥ amount | Subtract from the unit's `energy` pool. **Implemented** (a pool cost on the owner). |
+| `army_resource` | resource id, amount | The side's pool ≥ amount | Subtract from the side's pool. **Implemented** (a pool cost on the side; today `tactics_points`). |
 
 **Army resources** are side-wide pools (e.g. the commander's *Tactics Points (TP)*, *command points*) defined as data:
 `id`, starting amount, maximum, regeneration (per round, or at the start of the commander's turn), and which
 abilities may draw from it. Any unit's ability can spend from its side's pool; commanders typically do.
+
+**Implemented:** `energy`, `army_resource` and `cooldown`. An **extra turn** is a normal turn, so start-of-turn
+steps run on it (energy regenerates, cooldowns count down) ([turn-order-and-actions.md](turn-order-and-actions.md)
+§1.2). The cost interface leaves room for the *Future* components.
 
 Examples:
 - Grenade: `charges 1`.
@@ -107,8 +133,8 @@ Examples:
 | Property | Meaning |
 |----------|---------|
 | `target_type` | `self`, `unit`, `cell`, or `none` (global, e.g. "all allies"). |
-| `range` | Max distance in tiles from the owner's footprint ([attacks-and-damage.md](attacks-and-damage.md) §2). Can reference a stat (`attack_range`). Commanders ignore range ([commanders-in-battle.md](commanders-in-battle.md)). |
-| `requires_line_of_sight` | Needs LOS to the target unit or cell ([attacks-and-damage.md](attacks-and-damage.md) §3). |
+| `range` | Max distance in tiles from the owner's footprint ([attacks-and-damage.md](attacks-and-damage.md) §2). Can reference a stat (`attack_range`). Commanders ignore range ([commanders-in-battle.md](commanders-in-battle.md) §4). |
+| `requires_line_of_sight` | Needs LOS to the target unit or cell ([attacks-and-damage.md](attacks-and-damage.md) §3). Commanders ignore it too. |
 | `target_filter` | Which units are valid targets: a relation (`hostile`, `friendly`, `self`, `any`) plus a tag query plus extra conditions. Restrictions like *Stealth* also apply. |
 | `area` | Optional. Which units are affected around the target (below). |
 | `area_filter` | Which units inside the area are affected (relation + tag query + conditions). **Friendly fire happens only if this filter includes friendly units.** |
@@ -116,30 +142,44 @@ Examples:
 ### 5.1 Area shapes
 
 All shapes are cell sets computed on the grid; a unit is affected if **any** of its footprint cells is in the
-set. **Proposed** base shapes:
+set. Base shapes (`single`, `square` and `line` are **implemented**, the rest *Future*):
 
 | Shape | Parameters | Cells |
 |-------|-----------|-------|
 | `single` | — | Just the target (default). |
-| `radius` | r | Cells within distance r of the target cell. |
-| `line` | length, width | From the owner toward the target cell, `length` tiles. |
-| `cone` | length | Widening from the owner toward the target cell. |
-| `all` | — | Every cell (with the filter: "all allies", "all [Undead]"). |
+| `square` | N | An N×N block; **the target cell is its top-left corner** (`square 2` = the target cell and the cells to its right, below and diagonally below). Cells off the map are dropped. |
+| `radius` | r | Cells within distance r of the target cell. *Future.* |
+| `line` | length, width | From the owner toward the aimed cell (below). Implemented with width 1. |
+| `cone` | length | Widening from the owner toward the target cell. *Future.* |
+| `all` | — | Every cell (with the filter: "all allies", "all [Undead]"). *Future.* |
 
-Shapes are computed with integer math and a fixed cell order.
+Shapes are computed with integer math and a fixed cell order. A shape's **origin** is where affected units are
+measured from: the target cell for `square`, the line's origin cell for `line`.
+
+**Line geometry** (width 1):
+- The **origin** is the user's footprint cell nearest the aimed cell (ties: smaller y, then smaller x).
+- The line is a straight grid trace from the origin through the aimed cell, extended until it has `length`
+  cells **outside the user's footprint**. The aimed cell may be anywhere except inside the user's own
+  footprint (that is rejected).
+- The line **stops before the first cell whose terrain blocks line of sight**, by the same per-cell rule as
+  line of sight ([attacks-and-damage.md](attacks-and-damage.md) §3), so a high wall ends it.
+- The line **pierces**: every unit with a footprint cell on it that passes the `area_filter` is hit, in order of
+  distance from the origin. With a `hostile` filter, friendly stacks on the line are untouched.
 
 ---
 
 ## 6. Operations
 
 Operations are the verbs of the combat system. Each operation has optional **conditions** (skip it if they
-fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers). **Proposed** base set:
+fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers). Base set (`deal_damage`,
+`resurrect` and `grant_extra_turn` are **implemented**, the rest *Future*):
 
 | Operation | Parameters | Does |
 |-----------|-----------|------|
-| `deal_damage` | amount formula, `ignores_defence` | The damage pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4). |
+| `deal_damage` | amount formula, `ignores_defence` | The damage pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4). The source may be a unit or a commander. Per affected stack, one result; area abilities resolve each stack separately. |
 | `heal` | amount formula | Restores the top creature's HP, up to `hp` ([units-and-stats.md](units-and-stats.md) §1). |
-| `resurrect` | amount formula (HP), `can_target_corpses` | Adds HP that can revive dead creatures, up to `starting_count`. Can restore a dead stack from its corpse if its footprint area is free. |
+| `resurrect` | amount formula (HP), `can_target_corpses` | Adds HP that can revive dead creatures, up to `starting_count`. Can restore a dead stack from its corpse (below). |
+| `grant_extra_turn` | — | The target (a living friendly unit) gets a full extra turn right after the current turn (below). |
 | `apply_effect` | effect, duration override, stacks | [effects.md](effects.md) §2. |
 | `remove_effects` | tag query, max count | Dispel ([effects.md](effects.md) §6). |
 | `move_unit` | `push` / `pull` / `teleport` / `swap`, distance | Forced movement. Push and pull stop at the first illegal position; teleport and swap must land on a legal stop ([combat-map.md](combat-map.md) §6.5). Doesn't use the moved unit's movement budget. |
@@ -147,6 +187,25 @@ fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers
 | `modify_resource` | energy or army resource, amount | Gain or spend. |
 | `modify_cooldown` | ability tag query, amount | Reduce or extend cooldowns. |
 | `trigger_ability` | ability | Use another ability's operations (for composing; not its costs). |
+
+**`resurrect`** (implemented):
+- On a **living, damaged stack** of the caster's own side, the HP revives dead creatures: `count` rises, never
+  above `starting_count`, and the stack's `top_hp` follows the stack math
+  ([units-and-stats.md](units-and-stats.md) §1).
+- On a **destroyed stack** (a corpse) of the caster's own side, the stack comes back with the HP given. It
+  returns to its old cells if they are free, **otherwise to the nearest free cells**: the free anchor with the
+  smallest `GridMath.distance` offset from the corpse's anchor (ties: smaller y, then smaller x), searched up
+  to distance 3. The footprint must be in bounds, passable and free. **If there is no spot, the ability can't
+  target that corpse.**
+- It targets the caster's **own side only**, not allies, so a wiped-out allied side can't come back with its
+  commander.
+- A revived stack acts from the **next round** ([turn-order-and-actions.md](turn-order-and-actions.md) §1.2).
+  Its events: `unit_revived` ([conditions-and-events.md](conditions-and-events.md) §3).
+
+**`grant_extra_turn`** (implemented): the chosen unit takes a full extra turn right after the current turn
+(movement, action, abilities, like any turn); its normal turn later in the round is unaffected. Several extra
+turns granted in one turn run in the order they were granted. If the unit dies before its extra turn comes up,
+the turn is skipped ([turn-order-and-actions.md](turn-order-and-actions.md) §1.2).
 
 ### 6.1 Amount formulas
 
@@ -157,6 +216,12 @@ Amounts are a shared, data-driven formula: a sum of terms, each one of
 - an event value (e.g. "damage dealt in the triggering event × 50 %").
 
 All integer math, rounded down at the end.
+
+**Implemented:** `amount = flat + Σ stat(role) × percent / 100`, rounded down. Example: `strike` is
+`15 + stat(source, magic) × 300 %`, so a commander with `magic` 4 deals 27 before the target's defence.
+Roles are `source` (the caster) and `target`. A second form, **attack-scaled**, runs the basic attack's own
+pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4.1: `attack × count`, then the stat modifiers) at a
+percent, e.g. `line_shot` at 75 %. Event values, `count(role)` terms and stack scaling of other stats are *Future*.
 
 ---
 
@@ -225,7 +290,6 @@ The bonus appears in the damage trace as `ability:anti_infantry`.
 
 ## 9. Open questions
 
-- Should cooldowns count the owner's turns (proposed) or rounds?
 - Summoned stacks: vanish at battle end (proposed) or join the army?
 - Should `push`/`pull` deal collision damage when blocked?
 - Is a reaction that interrupts movement (overwatch) allowed to fire more than once per move if it has

@@ -12,7 +12,7 @@ func _init(p_actor_id: int) -> void:
 
 
 static func from_dict(d: Dictionary) -> TurnEndedEvent:
-	return TurnEndedEvent.new(int(d["actor"]))
+	return new(int(d["actor"]))
 
 
 func event_type() -> StringName:
