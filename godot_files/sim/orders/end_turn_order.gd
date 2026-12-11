@@ -1,23 +1,23 @@
 class_name EndTurnOrder
 extends BattleOrder
-## The active unit ends its turn; unused movement and action are lost
+## The active actor (a unit or a commander) ends its turn; unused movement and action are lost
 ## (docs/design/turn-order-and-actions.md §3).
 
 const TYPE := &"end_turn"
 
-var unit_id: int
+var actor: int
 
 
-func _init(p_unit_id: int) -> void:
-	unit_id = p_unit_id
+func _init(p_actor: int) -> void:
+	actor = p_actor
 
 
 static func from_dict(d: Dictionary) -> EndTurnOrder:
-	return EndTurnOrder.new(int(d["unit"]))
+	return EndTurnOrder.new(int(d["actor"]))
 
 
 func actor_id() -> int:
-	return unit_id
+	return actor
 
 
 func order_type() -> StringName:
@@ -25,4 +25,4 @@ func order_type() -> StringName:
 
 
 func _payload() -> Dictionary:
-	return {"unit": unit_id}
+	return {"actor": actor}

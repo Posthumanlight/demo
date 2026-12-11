@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="StatCatalog" format=3]
+
+[ext_resource type="Script" path="res://sim/data/stat_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://sim/data/stat_def.gd" id="2_stat"]
+[ext_resource type="Script" path="res://sim/data/pool_def.gd" id="3_pool"]
+
+[sub_resource type="Resource" id="stat_attack"]
+script = ExtResource("2_stat")
+id = &"attack"
+display_name = "Attack"
+description = "Read by commander abilities."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_defence"]
+script = ExtResource("2_stat")
+id = &"defence"
+display_name = "Defence"
+description = "Read by commander abilities."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_magic"]
+script = ExtResource("2_stat")
+id = &"magic"
+display_name = "Magic"
+description = "Read by commander abilities."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_max_tactics_points"]
+script = ExtResource("2_stat")
+id = &"max_tactics_points"
+display_name = "Tactics Points"
+description = "Caps the side's Tactics Points pool."
+default_value = 0
+min_value = 0
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_speed"]
+script = ExtResource("2_stat")
+id = &"speed"
+display_name = "Speed"
+description = "Turn order: higher acts earlier in each round."
+default_value = 0
+min_value = 0
+max_value = 100
+
+[sub_resource type="Resource" id="pool_tactics_points"]
+script = ExtResource("3_pool")
+id = &"tactics_points"
+max_stat = &"max_tactics_points"
+regen_stat = &""
+start_full = true
+
+[resource]
+script = ExtResource("1_catalog")
+stats = Array[ExtResource("2_stat")]([SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_magic"), SubResource("stat_max_tactics_points"), SubResource("stat_speed")])
+pools = Array[ExtResource("3_pool")]([SubResource("pool_tactics_points")])

@@ -132,6 +132,52 @@ func test_actor_dying_at_turn_start_ends_its_turn() -> void:
 	assert_eq(state.turns.active_id(), 2)
 
 
+## Three sides, so the battle goes on without side 1. Unit 1 (side 1, speed 2), unit 2 (side 2, speed 9),
+## unit 3 (side 3, speed 8), commander 4 (side 1, speed 1). Round 1 order: 2, 3, 1, 4.
+func test_commander_of_a_wiped_side_is_skipped() -> void:
+	state = BattleBuilder.new().map(["........"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 2}) \
+		.unit(2, Vector2i(4, 0)).with_stats({StatIds.SPEED: 9}) \
+		.unit(3, Vector2i(7, 0)).with_stats({StatIds.SPEED: 8}) \
+		.commander(1, {CommanderStatIds.SPEED: 1}).build()
+	var cid := state.commander_of(1).id
+	services.turns.start_battle(state)
+	assert_eq(state.turns.order, [2, 3, 1, cid])
+	_kill(1)
+	_end_turn()
+	var events := _end_turn()  # unit 1 and the commander are skipped: the round ends
+	assert_false(state.is_over())
+	var round_two: RoundStartedEvent = null
+	for e in events:
+		if e is RoundStartedEvent:
+			round_two = e
+		if e is TurnStartedEvent:
+			assert_ne((e as TurnStartedEvent).actor_id, cid, "no turn for a commander out of the battle")
+	assert_not_null(round_two)
+	assert_eq(round_two.order, [2, 3])
+	assert_false(round_two.order.has(cid), "the commander has left the battle with its side")
+	assert_eq(state.turns.active_id(), 2)
+
+
+## A side with only a commander is out from the start: its commander never enters the round's order, and the
+## other sides decide the battle. Sides 1 and 2 have units, side 3 only a commander.
+func test_commander_only_side_never_acts_and_does_not_block_victory() -> void:
+	state = BattleBuilder.new().map(["........"]) 		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 5}) 		.unit(2, Vector2i(6, 0)).with_stats({StatIds.SPEED: 4}) 		.commander(3, {CommanderStatIds.SPEED: 20}).build()
+	var cid := state.commander_of(3).id
+	var events := services.turns.start_battle(state)
+	var round_one: RoundStartedEvent = null
+	for e in events:
+		if e is RoundStartedEvent:
+			round_one = e
+	assert_not_null(round_one)
+	assert_false(round_one.order.has(cid), "a commander with no units is out from the start")
+	assert_false(state.is_over())
+	_kill(2)
+	var after := services.turns.after_action(state)
+	assert_true(state.is_over(), str(_types(after)))
+	assert_eq(state.outcome.winner_sides, PackedInt32Array([1]))
+
+
 ## Test step: kills one unit when its turn starts (stands in for poison, a future trigger).
 class _KillOnStart:
 	extends TurnStartStep
@@ -141,8 +187,9 @@ class _KillOnStart:
 	func _init(p_victim_id: int) -> void:
 		victim_id = p_victim_id
 
-	func run(state: BattleState, unit: BattleUnit) -> Array[BattleEvent]:
-		if unit.id == victim_id:
+	func run(state: BattleState, actor: BattleActor) -> Array[BattleEvent]:
+		var unit := actor as BattleUnit
+		if unit != null and unit.id == victim_id:
 			unit.health.take_damage(1000000, unit.stats.value(StatIds.HP))
 			state.kill_unit(unit)
 		return []

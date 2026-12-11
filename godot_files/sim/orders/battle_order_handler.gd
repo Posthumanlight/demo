@@ -2,6 +2,9 @@ class_name BattleOrderHandler
 extends RefCounted
 ## Validates and applies one type of BattleOrder. Subclasses implement both methods.
 ## apply() must leave the state untouched when validation fails.
+## An order that resolves in several steps (move, then attack) splits itself with stages(); validate() checks
+## the whole order up front, and apply() only ever receives single-stage orders (BattleOrderProcessor runs
+## the stages).
 
 
 func validate(_state: BattleState, _order: BattleOrder) -> OrderResult:
@@ -19,3 +22,8 @@ func apply(_state: BattleState, _order: BattleOrder) -> OrderResult:
 ## What the order uses up of the active unit's turn (checked and paid by BattleEngine). Default: nothing.
 func turn_cost(_state: BattleState, _order: BattleOrder) -> TurnCost:
 	return TurnCost.new()
+
+
+## The single-stage orders this order resolves as, in order. Default: the order itself.
+func stages(_state: BattleState, order: BattleOrder) -> Array[BattleOrder]:
+	return [order]

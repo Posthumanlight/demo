@@ -5,8 +5,8 @@ extends GutTest
 ##   0 1 2 3 4 5 6 7
 ## 0 . . . G . . . .     R  unit 1, side 1, speed 9: 10 shooters (attack 3, range 4)
 ## 1 . R . . . . . .     W  unit 2, side 1, speed 8: 2 walkers (2x2, melee, attack 12, move 4)
-## 2 . . . . T . . .     T  unit 3, side 2, speed 2: 6 targets (hp 14, defense 2)
-## 3 . W W . . . . .     G  unit 4, side 2, speed 1: 1 gunship-like stack (hp 45, defense 4)
+## 2 . . . . T . . .     T  unit 3, side 2, speed 2: 6 targets (hp 14, defence 2)
+## 3 . W W . . . . .     G  unit 4, side 2, speed 1: 1 gunship-like stack (hp 45, defence 4)
 ## 4 . W W . . . . .
 ## Turn order each round: 1, 2, 3, 4.
 
@@ -21,8 +21,8 @@ func before_each() -> void:
 	await _load(BattleBuilder.new().map(["........", "........", "........", "........", "........", "........"]) \
 		.unit(1, Vector2i(1, 1)).with_stats({StatIds.ATTACK: 3, StatIds.ATTACK_RANGE: 4, StatIds.SPEED: 9}).count(10) \
 		.unit(1, Vector2i(1, 3), 2, 4).with_stats({StatIds.ATTACK: 12, StatIds.HP: 60, StatIds.SPEED: 8}).count(2) \
-		.unit(2, Vector2i(4, 2)).with_stats({StatIds.HP: 14, StatIds.DEFENSE: 2, StatIds.SPEED: 2}).count(6) \
-		.unit(2, Vector2i(3, 0)).with_stats({StatIds.HP: 45, StatIds.DEFENSE: 4, StatIds.SPEED: 1}).count(1) \
+		.unit(2, Vector2i(4, 2)).with_stats({StatIds.HP: 14, StatIds.DEFENCE: 2, StatIds.SPEED: 2}).count(6) \
+		.unit(2, Vector2i(3, 0)).with_stats({StatIds.HP: 45, StatIds.DEFENCE: 4, StatIds.SPEED: 1}).count(1) \
 		.scenario())
 
 
@@ -64,7 +64,7 @@ func test_tap_enemy_previews_then_attacks_and_ends_the_turn() -> void:
 	assert_eq(sandbox.state.turns.active_id(), 1)
 	_tap(Vector2i(4, 2))
 	assert_eq(target.health.count, 6, "first tap on an enemy only previews")
-	# 30 damage, defense 2: floor(30 * 100 / 102) = 29 of 84 HP -> 2 killed.
+	# 30 damage, defence 2: floor(30 * 100 / 102) = 29 of 84 HP -> 2 killed.
 	assert_string_contains(_hud()._status.text, "29 dmg, kills 2 of 6")
 	_tap(Vector2i(4, 2))
 	await wait_seconds(1.5)
@@ -94,9 +94,13 @@ func test_melee_unit_walks_up_to_its_target_before_attacking() -> void:
 	var target := sandbox.state.unit(3)
 	await _end_turns_until(2)
 	_tap(Vector2i(4, 2))
+	var plan := controller._attack_plan
+	assert_false(plan.path.is_empty(), "the preview plans a move first")
+	var planned_anchor := plan.anchor
 	_tap(Vector2i(4, 2))
 	await wait_seconds(2.0)
 	assert_ne(walker.anchor, Vector2i(1, 3), "the walker moved")
+	assert_eq(walker.anchor, planned_anchor, "it attacked from the anchor the preview was computed for")
 	assert_eq(Footprint.distance(walker.anchor, walker.size(), target.anchor, target.size()), 1)
 	assert_lt(target.health.count, 6)
 
@@ -178,8 +182,45 @@ func test_preview_lists_anti_infantry_and_unit_info_shows_tags() -> void:
 func test_trace_wording() -> void:
 	var trace := ValueTrace.new()
 	trace.add(&"percent", &"attack", &"ability:anti_infantry", 100, 18, 36)
-	trace.add(&"defense", &"", &"", 2, 36, 35)
+	trace.add(&"defence", &"", &"", 2, 36, 35)
 	trace.add(&"hook", &"", &"shield", -10, 35, 25)
 	trace.add(&"taken", &"", &"", 100, 35, 35)
 	assert_eq(SandboxHud.describe_trace(trace, null),
-		PackedStringArray(["ability:anti_infantry: +100 % attack", "Defense 2: 36 -> 35", "shield: 35 -> 25 damage"]))
+		PackedStringArray(["ability:anti_infantry: +100 % attack", "Defence 2: 36 -> 35", "shield: 35 -> 25 damage"]))
+
+func _commander_scenario() -> BattleScenarioDef:
+	return BattleBuilder.new().map(["........", "........", "........"]) \
+		.unit(1, Vector2i(1, 1)).with_stats({StatIds.SPEED: 5}).count(4) \
+		.unit(2, Vector2i(6, 1)).with_stats({StatIds.SPEED: 3}).count(4) \
+		.commander(1, {CommanderStatIds.SPEED: 20, CommanderStatIds.MAX_TACTICS_POINTS: 10}) \
+		.scenario()
+
+
+func test_commander_turn_shows_in_the_order_bar_and_ends_with_the_button() -> void:
+	await _load(_commander_scenario())
+	var hud := _hud()
+	var commander := sandbox.state.commander_of(1)
+	assert_eq(sandbox.state.turns.active_id(), commander.id)
+	await wait_process_frames(1)
+	assert_string_contains((hud._order_list.get_child(0) as Label).text, "[Cmd]")
+	assert_true(hud._turn_status.text.begins_with("Commander's turn: TP 10/10"), hud._turn_status.text)
+	assert_null(controller._selected, "a commander's turn selects no unit")
+	assert_string_contains(hud._info.text, "Tactics Points: 10/10")
+	assert_false(controller._is_commanding(), "taps only inspect on a commander's turn")
+	_tap(Vector2i(1, 1))
+	assert_eq(controller._selected, sandbox.state.unit(1), "tapping a unit inspects it")
+	assert_false(controller._is_commanding())
+	controller.end_turn()
+	await wait_process_frames(2)
+	var active := sandbox.state.turns.active_id()
+	assert_ne(active, commander.id)
+	assert_eq(controller._selected, sandbox.state.unit(active), "a unit is active and selected")
+
+
+func test_describe_actor_wording() -> void:
+	await _load(_commander_scenario())
+	var state := sandbox.state
+	var unit := state.unit(1)
+	assert_eq(SandboxHud.describe_actor(unit), "%s x4  #1" % unit.display_name())
+	var c := state.commander_of(1)
+	assert_eq(SandboxHud.describe_actor(c), "[Cmd] %s  #%d" % [c.display_name(), c.id])

@@ -4,8 +4,8 @@ extends RefCounted
 ## an owner (whose turn position orders it), an optional condition and a registration sequence.
 ## Subclasses: DamageHook (before phase, pure) and TriggerListener (after phase, may act).
 
-## Owner id for global rules (unit ids start at 1).
-const NO_OWNER := 0
+## Owner id for global rules (unit ids start at 1); the same value as the rule specs use.
+const NO_OWNER := TriggerRuleSpec.NO_OWNER
 
 ## Stable id, used as `cause` on the events the rule produces and in damage traces.
 var id: StringName

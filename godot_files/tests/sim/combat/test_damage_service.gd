@@ -26,6 +26,29 @@ func _types(events: Array[BattleEvent]) -> Array[StringName]:
 	return out
 
 
+func test_damage_to_a_corpse_does_nothing() -> void:
+	var state := _duel({StatIds.ATTACK: 100, StatIds.CRIT_CHANCE: 50}, {StatIds.HP: 1})
+	var source := state.unit(1)
+	var target := state.unit(2)
+	_deal(state)
+	assert_null(state.unit(2), "the first hit kills")
+	var rng := state.random.to_dict()
+	var events := services.damage.deal(state, DamageRequest.for_attack(source, target, BasicAttack.profile_for(source)))
+	assert_eq(events.size(), 0, "no damage_dealt, no second unit_died")
+	assert_eq(state.random.to_dict(), rng, "no crit roll for a skipped hit")
+	assert_eq(target.health.count, 0)
+
+
+func test_dead_source_can_still_deal_damage() -> void:
+	var state := _duel({StatIds.ATTACK: 1}, {StatIds.HP: 100})
+	var source := state.unit(1)
+	source.health.take_damage(100000, source.stats.value(StatIds.HP))
+	state.kill_unit(source)
+	var events := services.damage.deal(state, DamageRequest.new(source, state.unit(2)))
+	assert_eq(_types(events), [DamageDealtEvent.TYPE, UnitHealthChangedEvent.TYPE] as Array[StringName],
+		"death-burst style damage from a corpse is legitimate")
+
+
 func test_zero_crit_chance_never_rolls() -> void:
 	var state := _duel({StatIds.ATTACK: 1, StatIds.CRIT_CHANCE: 0}, {StatIds.HP: 100})
 	var dealt := _deal(state)[0] as DamageDealtEvent

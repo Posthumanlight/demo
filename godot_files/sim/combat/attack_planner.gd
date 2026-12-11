@@ -2,16 +2,22 @@ class_name AttackPlanner
 extends RefCounted
 ## Finds how a unit can attack a target this turn: in place, or after moving to the cheapest spot it
 ## can attack from. Used by the client ("tap an enemy" = move there, then attack) and later by the AI.
-## The result is advice only: the client submits a move order and an attack order, and the server
-## validates both as usual.
+## The result is advice only: the client submits it as one attack order with a path (order()), which the
+## server validates whole as usual (attacks-and-damage.md §1.1).
 
 
 class Plan:
 	var ok := false
 	## Anchors to move through first (excluding the start); empty = attack from where it stands.
 	var path: Array[Vector2i] = []
+	## Where the attack is made from: the path's end, or the attacker's anchor. Previews use it.
+	var anchor := Reachability.NO_ANCHOR
 	var code: OrderResult.Code = OrderResult.Code.OK
 	var message := ""
+
+	## The single order carrying out this plan.
+	func order(attacker_id: int, target_id: int) -> AttackOrder:
+		return AttackOrder.new(attacker_id, target_id, path)
 
 
 ## The cheapest way to attack `target` with the basic attack. Ties between equally cheap stops go to
@@ -24,6 +30,7 @@ static func plan(state: BattleState, pathfinder: Pathfinder, attacker: BattleUni
 	var in_place := AttackTargeting.check(state, attacker, target, profile)
 	if in_place.is_ok():
 		result.ok = true
+		result.anchor = attacker.anchor
 		return result
 	if not may_move or in_place.code in [OrderResult.Code.UNKNOWN_TARGET, OrderResult.Code.INVALID_TARGET,
 			OrderResult.Code.NOT_HOSTILE]:
@@ -43,6 +50,7 @@ static func plan(state: BattleState, pathfinder: Pathfinder, attacker: BattleUni
 		return _failed(result, in_place.code, "unit %d cannot reach a position to attack unit %d from" % [attacker.id, target.id])
 	result.ok = true
 	result.path = reach.path_to(best)
+	result.anchor = best
 	return result
 
 

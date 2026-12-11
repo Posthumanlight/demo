@@ -1,7 +1,7 @@
 class_name TurnState
 extends RefCounted
 ## The only turn bookkeeping of a battle (docs/design/turn-order-and-actions.md): the round, its actor
-## order, who is active and what the active unit has used. Changed only by TurnSequencer and BattleEngine.
+## order, who is active and what the active actor has used. Changed only by TurnSequencer and BattleEngine.
 ## Plain ints and arrays, so a snapshot (to_dict) is trivial when the server needs one.
 
 const NO_ACTOR := -1
@@ -9,7 +9,8 @@ const Code = OrderResult.Code
 
 ## 0 until the battle starts.
 var round_number := 0
-## Actor ids of the current round, fixed when the round starts (dead actors are skipped, not removed).
+## Actor ids of the current round, fixed when the round starts (actors that left the battle are skipped,
+## not removed).
 var order: Array[int] = []
 ## Index of the active actor in `order` (-1 before the first turn of a round).
 var index := -1
@@ -52,12 +53,12 @@ func remaining() -> Array[int]:
 	return out
 
 
-## OK if the active unit can still pay `cost`.
+## OK if the active actor can still pay `cost`.
 func check_affordable(cost: TurnCost) -> OrderResult:
 	if cost.uses_move and not can_move():
-		return OrderResult.fail(Code.MOVE_USED, "the unit has already moved this turn")
+		return OrderResult.fail(Code.MOVE_USED, "the actor has already moved this turn")
 	if cost.uses_action and not can_act():
-		return OrderResult.fail(Code.ACTION_USED, "the unit has already acted this turn")
+		return OrderResult.fail(Code.ACTION_USED, "the actor has already acted this turn")
 	return OrderResult.ok()
 
 

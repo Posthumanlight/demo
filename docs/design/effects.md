@@ -64,8 +64,8 @@ U casts Shield (duration 1) on itself during its turn in round 3:
 ```
 
 - Effects on a unit that is skipped (stunned) still count down: the turn starts, then ends.
-- **Heroes** never carry effects (they aren't on the grid); army-wide hero bonuses are modifiers, not
-  effects ([heroes-in-battle.md](heroes-in-battle.md)). **Proposed.**
+- **Commanders** never carry effects (they aren't on the grid); army-wide commander bonuses are modifiers, not
+  effects ([commanders-in-battle.md](commanders-in-battle.md)). **Proposed.**
 - `permanent` effects never expire on their own; they can be dispelled (if `dispellable`) or consumed.
 
 ---
@@ -127,7 +127,7 @@ Each removal fires `effect_removed` with the reason.
 | Poison | [Poison], [Negative] | 3 | stack (max 5), per_source | granted trigger: on turn start, 5 damage per stack ([Poison] damage) |
 | Stun | [Stun], [Negative] | 1 | ignore | restriction `cannot_act` |
 | Shield | [Magic], [Positive] | 2 | strongest | `damage_taken` −50 %; consumed on the first `damage_dealt` against the bearer |
-| Entrenched | [Positive] | 1 | refresh | +5 defense, granted tag [Entrenched] |
+| Entrenched | [Positive] | 1 | refresh | +5 defence, granted tag [Entrenched] |
 
 ---
 

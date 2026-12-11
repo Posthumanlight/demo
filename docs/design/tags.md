@@ -53,9 +53,10 @@ A unit tagged only `space_marine` has the **effective tag set**
 | Carrier | Example tags | Typical use |
 |---------|--------------|-------------|
 | **Unit types** | [Infantry], [Human], [Cavalry], [Undead], [Faction_Name], [Flying_Creature] | Bonuses vs, aura recipients, targeting limits. |
+| **Commanders** | [Faction_Name] | Skills and auras limited to the commander's faction ([commanders-in-battle.md](commanders-in-battle.md) §5). |
 | **Abilities** | [Attack], [Melee], [Ranged], [Spell], [Fire], [Psychic], [Heal] | Immunities ("immune to [Psychic]"), restrictions ("silenced: can't use [Spell]"), bonuses ("+20 % [Fire] damage"). |
 | **Effects** | [Magic], [Poison], [Stun], [Morale], [Positive], [Negative] | Dispels ("remove [Magic] debuffs"), immunities, stacking groups. |
-| **Terrain types** | [Forest], [Water], [Ruins], [Obstacle] | "+2 defense in [Ruins]", "can't use [Fire] in [Water]". |
+| **Terrain types** | [Forest], [Water], [Ruins], [Obstacle] | "+2 defence in [Ruins]", "can't use [Fire] in [Water]". |
 
 ### 3.1 Dynamic tags on units
 
@@ -109,6 +110,4 @@ ability, an effect or the terrain under a unit ([conditions-and-events.md](condi
 
 ## 6. Open questions
 
-- Do heroes carry tags (e.g. a [Faction_Name] hero buffing only its own faction's units)? (Proposed: yes; heroes
-  are tag carriers like units.)
 - Should objectives and points of interest carry tags (e.g. a [Relic] point only [Human] units can capture)?

@@ -30,7 +30,7 @@ func test_root_unit() -> void:
 	assert_eq(t.id, &"trooper")
 	assert_eq(t.display_name, "Trooper")
 	assert_eq(_stat(t, StatIds.HP), 10)
-	assert_eq(_stat(t, StatIds.DEFENSE), 0, "default")
+	assert_eq(_stat(t, StatIds.DEFENCE), 0, "default")
 	assert_eq(t.tags, _tags([&"human", &"infantry"]), "sorted")
 	assert_eq(t.movement_mode, UnitDef.MODE_GROUND)
 	assert_eq(t.size, 1)
@@ -110,7 +110,7 @@ func test_empty_id_is_an_error() -> void:
 
 
 func test_registry_compiles_each_definition_once() -> void:
-	var types := UnitTypeRegistry.new(reg, TagFixtures.registry())
+	var types := ActorTypeRegistry.new(reg, TagFixtures.registry(), UnitTypeCompiler.compile)
 	var def := UnitDef.create(&"t", {StatIds.HP: 5})
 	var first: UnitType = types.get_type(def).value
 	var second: UnitType = types.get_type(def).value

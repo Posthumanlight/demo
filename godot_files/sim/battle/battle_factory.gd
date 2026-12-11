@@ -3,7 +3,8 @@ extends RefCounted
 ## Turns a BattleScenarioDef into a live BattleState, validating the data first.
 
 
-## Returns SimResult with a BattleState value. Unit ids are 1, 2, 3... in placement order.
+## Returns SimResult with a BattleState value. Unit ids are 1, 2, 3... in placement order;
+## commanders follow (N+1...) in ascending side order.
 ## `random_seed` seeds the battle's random generator (chosen by the server; fixed in tests).
 static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_seed: int) -> SimResult:
 	if scenario == null or scenario.map == null:
@@ -30,6 +31,7 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 			errors.append_array(placement_errors)
 			continue
 		state.add_unit(BattleUnit.create(i + 1, type, placement.side, placement.anchor, placement.count, rules.stats, rules.tags))
+	errors.append_array(_add_commanders(state, scenario, rules, scenario.placements.size()))
 	if not errors.is_empty():
 		return SimResult.fail(errors)
 	return SimResult.ok(state)
@@ -40,10 +42,43 @@ static func _collect_sides(scenario: BattleScenarioDef) -> PackedInt32Array:
 	for placement in scenario.placements:
 		if placement != null:
 			seen[placement.side] = true
+	for commander_placement in scenario.commanders:
+		if commander_placement != null:
+			seen[commander_placement.side] = true
 	for group in scenario.alliances:
 		for side in group:
 			seen[side] = true
 	return PackedInt32Array(seen.keys())
+
+
+## Validates the commander placements and adds the commanders, ids unit_count + 1... in ascending side order.
+static func _add_commanders(state: BattleState, scenario: BattleScenarioDef, rules: RulesData,
+		unit_count: int) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var by_side: Dictionary[int, CommanderPlacement] = {}
+	for i in scenario.commanders.size():
+		var placement := scenario.commanders[i]
+		if placement == null or placement.commander == null:
+			errors.append("commander placement %d has no commander" % i)
+		elif by_side.has(placement.side):
+			errors.append("side %d has more than one commander" % placement.side)
+		else:
+			by_side[placement.side] = placement
+	if not errors.is_empty():
+		return errors
+	var sides: Array[int] = []
+	sides.assign(by_side.keys())
+	sides.sort()
+	var next_id := unit_count + 1
+	for side in sides:
+		var type_result := rules.commander_types.get_type(by_side[side].commander)
+		if not type_result.is_ok():
+			errors.append_array(type_result.errors)
+			continue
+		state.add_commander(BattleCommander.create(next_id, type_result.value, side,
+			rules.commander_stats, rules.tags))
+		next_id += 1
+	return errors
 
 
 static func _unit_type(rules: RulesData, placement: UnitPlacement, index: int) -> SimResult:

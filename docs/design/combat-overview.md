@@ -20,7 +20,7 @@ which document owns which rule.
 | [attacks-and-damage.md](attacks-and-damage.md) | Melee and ranged attacks, range, line of sight, the damage formula, crits, deaths. |
 | [effects.md](effects.md) | Buffs and debuffs: durations, stacking, dispels, immunities. |
 | [abilities.md](abilities.md) | Active, passive, triggered, aura and reaction abilities; targeting; costs; operations. |
-| [heroes-in-battle.md](heroes-in-battle.md) | The off-grid hero: its turn, its skills, its army-wide bonuses. |
+| [commanders-in-battle.md](commanders-in-battle.md) | The off-grid commander: its turn, stats, Tactics Points, its skills, its army-wide bonuses. |
 | [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objectives, points of interest, how a battle ends. |
 
 ---
@@ -48,11 +48,11 @@ which document owns which rule.
 | **Side** | One player's (or AI's) army in the battle. |
 | **Alliance** | A group of mutually friendly sides. A side with no allies is an alliance of one. Victory is per alliance. |
 | **Unit** | One token on the grid: a **stack** of `count` identical creatures ([units-and-stats.md](units-and-stats.md)). |
-| **Hero** | A side's commander. Not on the grid, but has a slot in the turn order ([heroes-in-battle.md](heroes-in-battle.md)). |
-| **Actor** | Anything that takes turns: units and heroes. |
+| **Commander** | A side's commander. Not on the grid, but has a slot in the turn order ([commanders-in-battle.md](commanders-in-battle.md)). |
+| **Actor** | Anything that takes turns: units and commanders. |
 | **Round** | Every actor acts once, fastest first. |
 | **Turn** / **activation** | One actor's go within a round. |
-| **Ability** | Anything a unit or hero can do or has: attacks, skills, passives, auras, reactions. |
+| **Ability** | Anything a unit or commander can do or has: attacks, skills, passives, auras, reactions. |
 | **Effect** | A buff or debuff attached to a unit, with a duration and stacking rule. |
 | **Operation** | A building block an ability or trigger performs: deal damage, heal, apply an effect, move a unit… |
 | **Condition** | A yes/no test used to filter targets, gate bonuses, fire triggers, score objectives. |
@@ -64,7 +64,7 @@ which document owns which rule.
 
 ```
 Battle start
-  ├─ place armies (scenario deployment), apply battle-start passives and hero bonuses
+  ├─ place armies (scenario deployment), apply battle-start passives and commander bonuses
   ├─ fire BattleStarted triggers
   └─ Round 1
 Round N
@@ -91,12 +91,12 @@ and waits for their orders. AI actors act immediately on the server.
 
 - A **battle scenario**: the map, deployment zones or placements, objectives and their VP, the VP cap and the
   round limit ([objectives-and-victory.md](objectives-and-victory.md)).
-- For each side: its **hero** (optional), its **stacks** (unit type + count), and alliance membership.
+- For each side: its **commander** (optional), its **stacks** (unit type + count), and alliance membership.
 - A **seed** for the battle's random generator (critical hits, any other random rule).
 
 ## 6. What a battle produces
 
 - The ordered log of accepted orders and the resulting events (replays, network).
 - The outcome: winning alliance or draw, how it ended (annihilation, VP cap, round limit, retreat).
-- Per side: surviving stacks with their counts, whether the hero retreated. The adventure-map rules decide
+- Per side: surviving stacks with their counts, whether the commander retreated. The adventure-map rules decide
   what happens next (experience, captured objectives, etc.).

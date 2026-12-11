@@ -1,12 +1,12 @@
 extends GutTest
 ## A unit's effective tags with runtime grants (docs/design/tags.md §3.1).
 
-var tags: UnitTags
+var tags: ActorTags
 
 
 func before_each() -> void:
 	var base: Array[StringName] = [&"cavalry"]
-	tags = UnitTags.new(TagFixtures.registry(), base)
+	tags = ActorTags.new(TagFixtures.registry(), base)
 
 
 func _list(items: Array) -> Array[StringName]:

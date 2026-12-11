@@ -18,7 +18,7 @@ var reg: StatRegistry
 
 
 func before_each() -> void:
-	block = StatFixtures.block({StatIds.ATTACK: 10, StatIds.DEFENSE: 4})
+	block = StatFixtures.block({StatIds.ATTACK: 10, StatIds.DEFENCE: 4})
 	reg = block.registry()
 
 
@@ -34,7 +34,7 @@ func test_reads_base_and_defaults() -> void:
 
 
 func test_value_at_matches_value() -> void:
-	assert_eq(block.value_at(reg.index_of(StatIds.DEFENSE)), 4)
+	assert_eq(block.value_at(reg.index_of(StatIds.DEFENCE)), 4)
 
 
 func test_add_modifier_changes_value_but_not_base() -> void:
@@ -58,12 +58,12 @@ func test_remove_unknown_modifier_returns_false() -> void:
 
 func test_remove_by_source_removes_only_that_source() -> void:
 	block.add_modifier(_mod(StatIds.ATTACK, K.ADD, 3, &"bless"))
-	block.add_modifier(_mod(StatIds.DEFENSE, K.ADD, 2, &"bless"))
+	block.add_modifier(_mod(StatIds.DEFENCE, K.ADD, 2, &"bless"))
 	block.add_modifier(_mod(StatIds.ATTACK, K.ADD, 1, &"banner"))
 	var touched := block.remove_by_source(&"bless")
 	assert_eq(touched.size(), 2)
 	assert_eq(block.value(StatIds.ATTACK), 11)
-	assert_eq(block.value(StatIds.DEFENSE), 4)
+	assert_eq(block.value(StatIds.DEFENCE), 4)
 
 
 func test_non_modifiable_stat_rejects_modifiers() -> void:

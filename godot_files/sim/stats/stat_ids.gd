@@ -6,7 +6,7 @@ extends RefCounted
 
 const HP := &"hp"
 const ATTACK := &"attack"
-const DEFENSE := &"defense"
+const DEFENCE := &"defence"
 const ATTACK_RANGE := &"attack_range"
 const SPEED := &"speed"
 const MOVEMENT := &"movement"
@@ -21,6 +21,6 @@ const DAMAGE_TAKEN := &"damage_taken"
 
 ## Stats the code reads; a catalog missing any of them is invalid.
 const REQUIRED: Array[StringName] = [
-	HP, ATTACK, DEFENSE, ATTACK_RANGE, SPEED, MOVEMENT, SIZE, HEIGHT,
+	HP, ATTACK, DEFENCE, ATTACK_RANGE, SPEED, MOVEMENT, SIZE, HEIGHT,
 	ARMOR_PENETRATION, CRIT_CHANCE, CRIT_MULTIPLIER, MAX_ENERGY, ENERGY_REGEN, DAMAGE_TAKEN,
 ]

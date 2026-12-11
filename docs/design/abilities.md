@@ -4,7 +4,7 @@
 (§7.1). Active, trigger, aura and reaction abilities, costs and operations are *Future* (triggers can already
 be registered in code, [conditions-and-events.md](conditions-and-events.md) §4).
 
-Everything a unit or hero *can do* or *has* beyond raw stats is an **ability**: the basic attack, a grenade,
+Everything a unit or commander *can do* or *has* beyond raw stats is an **ability**: the basic attack, a grenade,
 a heal, "+25 % attack vs [Cavalry]", a poison-on-hit, a leadership aura, an overwatch shot. All abilities
 are data, assembled from shared building blocks:
 
@@ -25,7 +25,7 @@ and every ability can use it.
 | **Active** | Chosen by the player (or AI) on the owner's turn. | Attack, Grenade, Heal, Charge, Overwatch |
 | **Passive** | Always on (optionally conditional): modifiers, granted tags, immunities. | "+25 % attack vs [Infantry]", "immune to [Poison]", Flying |
 | **Trigger** | Fires automatically after an event. | "On hit: apply Poison", "on death: explode", "on turn start: regenerate" |
-| **Aura** | Continuously applies an effect to units within a radius. | "Allied [Human] units within 2 get +2 defense" |
+| **Aura** | Continuously applies an effect to units within a radius. | "Allied [Human] units within 2 get +2 defence" |
 | **Reaction** | Fires automatically during *another* actor's turn, possibly before an action resolves. | Overwatch, Counterattack, Strike First |
 
 ### 1.1 Who has abilities
@@ -33,7 +33,7 @@ and every ability can use it.
 - **Unit types** list their abilities. Every unit also has the basic **Attack** ([attacks-and-damage.md](attacks-and-damage.md) §1).
 - **Effects** can grant abilities while active ([effects.md](effects.md) §1), e.g. a poison effect grants the
   bearer a trigger that damages it each turn.
-- **Heroes** have abilities: their battle skills and army-wide passives ([heroes-in-battle.md](heroes-in-battle.md)).
+- **Commanders** have abilities: their battle skills and army-wide passives ([commanders-in-battle.md](commanders-in-battle.md)).
 
 ---
 
@@ -90,14 +90,14 @@ variant.
 | `energy` | amount | Unit's `energy` ≥ amount | Subtract from the unit's `energy` stat. |
 | `army_resource` | resource id, amount | The side's pool ≥ amount | Subtract from the side's pool. |
 
-**Army resources** are side-wide pools (e.g. the hero's *mana*, *command points*) defined as data:
-`id`, starting amount, maximum, regeneration (per round, or at the start of the hero's turn), and which
-abilities may draw from it. Any unit's ability can spend from its side's pool; heroes typically do.
+**Army resources** are side-wide pools (e.g. the commander's *Tactics Points (TP)*, *command points*) defined as data:
+`id`, starting amount, maximum, regeneration (per round, or at the start of the commander's turn), and which
+abilities may draw from it. Any unit's ability can spend from its side's pool; commanders typically do.
 
 Examples:
 - Grenade: `charges 1`.
 - Heal: `energy 20` + `cooldown 2`.
-- Hero spell Lightning: `army_resource mana 8` + `per_turn 1`.
+- Commander spell Lightning: `army_resource tactics_points 8` + `per_turn 1`.
 - Counterattack (reaction): `per_round 1`.
 
 ---
@@ -107,7 +107,7 @@ Examples:
 | Property | Meaning |
 |----------|---------|
 | `target_type` | `self`, `unit`, `cell`, or `none` (global, e.g. "all allies"). |
-| `range` | Max distance in tiles from the owner's footprint ([attacks-and-damage.md](attacks-and-damage.md) §2). Can reference a stat (`attack_range`). Heroes ignore range ([heroes-in-battle.md](heroes-in-battle.md)). |
+| `range` | Max distance in tiles from the owner's footprint ([attacks-and-damage.md](attacks-and-damage.md) §2). Can reference a stat (`attack_range`). Commanders ignore range ([commanders-in-battle.md](commanders-in-battle.md)). |
 | `requires_line_of_sight` | Needs LOS to the target unit or cell ([attacks-and-damage.md](attacks-and-damage.md) §3). |
 | `target_filter` | Which units are valid targets: a relation (`hostile`, `friendly`, `self`, `any`) plus a tag query plus extra conditions. Restrictions like *Stealth* also apply. |
 | `area` | Optional. Which units are affected around the target (below). |
@@ -137,7 +137,7 @@ fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers
 
 | Operation | Parameters | Does |
 |-----------|-----------|------|
-| `deal_damage` | amount formula, `ignores_defense` | The damage pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4). |
+| `deal_damage` | amount formula, `ignores_defence` | The damage pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4). |
 | `heal` | amount formula | Restores the top creature's HP, up to `hp` ([units-and-stats.md](units-and-stats.md) §1). |
 | `resurrect` | amount formula (HP), `can_target_corpses` | Adds HP that can revive dead creatures, up to `starting_count`. Can restore a dead stack from its corpse if its footprint area is free. |
 | `apply_effect` | effect, duration override, stacks | [effects.md](effects.md) §2. |
@@ -165,7 +165,7 @@ All integer math, rounded down at the end.
 ### 7.1 Passive abilities
 
 A passive has **modifiers**, **granted tags**, **restrictions/immunities**, and optional **requirements**
-(it is active only while they hold, e.g. "+2 defense while in [Ruins]"). Passives are how unit types get
+(it is active only while they hold, e.g. "+2 defence while in [Ruins]"). Passives are how unit types get
 permanent bonuses without being effects (they can't be dispelled).
 
 **Implemented:**

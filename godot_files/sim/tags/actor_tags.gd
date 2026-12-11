@@ -1,6 +1,6 @@
-class_name UnitTags
+class_name ActorTags
 extends RefCounted
-## A unit's effective tags (docs/design/tags.md §2, §3.1): its type's tags expanded through `grants`, plus
+## An actor's effective tags (docs/design/tags.md §2, §3.1): its type's tags expanded through `grants`, plus
 ## tags granted at runtime by sources (passive abilities now, effects later), also expanded.
 ## Rules ask has(); they never look at the type's declared tags.
 

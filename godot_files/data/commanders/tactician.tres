@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CommanderDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/commander_def.gd" id="1_commander"]
+[ext_resource type="Resource" path="res://data/commanders/field_commander.tres" id="2_parent"]
+[ext_resource type="Resource" path="res://data/abilities/tactical_reserves.tres" id="3_reserves"]
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="4_ability"]
+
+[resource]
+script = ExtResource("1_commander")
+id = &"tactician"
+display_name = "Tactician"
+parent = ExtResource("2_parent")
+stats = Dictionary[StringName, int]({
+&"magic": 3
+})
+abilities = Array[ExtResource("4_ability")]([ExtResource("3_reserves")])

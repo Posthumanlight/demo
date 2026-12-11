@@ -41,6 +41,7 @@ func _ready() -> void:
 	_units.register_animations(events)
 	_controller.setup(state, services, events, _highlights, _camera)
 	_controller.selection_changed.connect(_hud.show_unit)
+	_controller.commander_active.connect(_hud.show_commander)
 	_controller.order_rejected.connect(_hud.show_message)
 	_controller.attack_previewed.connect(_hud.show_attack_preview)
 	_controller.turn_changed.connect(_hud.show_turns)

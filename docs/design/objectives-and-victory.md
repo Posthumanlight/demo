@@ -30,8 +30,8 @@ Battles are won by **alliances**. An alliance wins by being the last one standin
 - VP belong to an **alliance** (allied sides share one VP total).
 - All objectives, VP totals and progress are **public**: every player sees everything.
 - VP are only gained, never lost. **Proposed.**
-- Each scoring fires `victory_points_scored` (an event: abilities and triggers can react, e.g. a hero skill
-  "when we score VP: +3 mana").
+- Each scoring fires `victory_points_scored` (an event: abilities and triggers can react, e.g. a commander skill
+  "when we score VP: +3 TP").
 
 ---
 
@@ -71,7 +71,7 @@ Tasks score when their **condition** is met. They reuse the event and condition 
 | *Slay the Beast*: destroy the enemy [Monster] stack | `unit_died` where the unit is hostile and [Monster] → 30 VP, once. |
 | *Cut them down*: kill 50 enemy creatures | Counter on `damage_dealt.creatures_killed` → 20 VP when the counter reaches 50. |
 | *Hold the line*: control both bridges at the end of a round | End of round, condition on two points → 15 VP, repeatable. |
-| *Survive*: still have the hero's banner unit alive at round 5 | `round_ended` with round = 5 and a condition on a tagged unit → 25 VP. |
+| *Survive*: still have the commander's banner unit alive at round 5 | `round_ended` with round = 5 and a condition on a tagged unit → 25 VP. |
 | *First blood* | First `unit_died` of a hostile unit → 5 VP. |
 
 Task scoring needs two building blocks beyond conditions: **counters** (accumulate a value from events)
@@ -81,7 +81,7 @@ and **thresholds** (score when a counter reaches a value).
 
 ## 4. Retreat
 
-- A side may retreat on its **hero's turn** ([heroes-in-battle.md](heroes-in-battle.md) §3).
+- A side may retreat on its **commander's turn** ([commanders-in-battle.md](commanders-in-battle.md) §3).
 - All of that side's units leave the grid immediately (not dead: their stacks survive with their current
   counts). `side_retreated` fires.
 - The retreating side's VP stay with its alliance; if allies remain, the alliance can still win.
@@ -104,4 +104,4 @@ The battle reports to the adventure map:
 - VP-cap tie when two alliances pass the cap together (proposed: higher total wins, otherwise play on).
 - Round-limit draw: should there be a tiebreaker (e.g. remaining army value) instead of a draw?
 - Can VP ever be lost (e.g. a "lose 10 VP when your general dies" objective)? Proposed: no.
-- Do points of interest have their own effects on holders (e.g. +defense while on the point)?
+- Do points of interest have their own effects on holders (e.g. +defence while on the point)?

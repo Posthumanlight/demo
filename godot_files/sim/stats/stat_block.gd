@@ -1,6 +1,6 @@
 class_name StatBlock
 extends RefCounted
-## The stats of one stat holder (a battle unit now; heroes and armies later): immutable base values
+## The stats of one stat holder (a battle actor: unit or commander; armies later): immutable base values
 ## plus sourced modifiers. Unconditional values are cached per stat and recomputed only when that
 ## stat's modifiers change. Game code changes stats through StatChangeService, not directly.
 

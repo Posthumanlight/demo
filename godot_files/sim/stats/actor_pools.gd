@@ -1,6 +1,6 @@
-class_name UnitPools
+class_name ActorPools
 extends RefCounted
-## All resource pools of one stat holder, one per PoolDef in the catalog (catalog order).
+## All resource pools of one stat holder (unit or commander), one per PoolDef in the catalog (catalog order).
 
 var _pools: Array[ResourcePool] = []
 var _by_id: Dictionary[StringName, ResourcePool] = {}

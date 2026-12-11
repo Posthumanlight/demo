@@ -11,10 +11,11 @@ var _build_order := PackedInt32Array()
 
 
 ## Validates the catalog and returns SimResult with a StatRegistry.
-static func create(catalog: StatCatalog) -> SimResult:
+static func create(catalog: StatCatalog, required_stats: Array[StringName] = StatIds.REQUIRED,
+		required_pools: Array[StringName] = []) -> SimResult:
 	if catalog == null:
 		return SimResult.fail(PackedStringArray(["no stat catalog"]))
-	var errors := catalog.validate()
+	var errors := catalog.validate(required_stats, required_pools)
 	if not errors.is_empty():
 		return SimResult.fail(errors)
 	return SimResult.ok(StatRegistry.new(catalog))

@@ -14,7 +14,9 @@ static func create(p_stats: Array[StatDef], p_pools: Array[PoolDef] = []) -> Sta
 	return c
 
 
-func validate() -> PackedStringArray:
+## `required_stats` / `required_pools` are the ids the code reading this catalog needs (defaults: the unit stats).
+func validate(required_stats: Array[StringName] = StatIds.REQUIRED,
+		required_pools: Array[StringName] = []) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var by_id: Dictionary[StringName, StatDef] = {}
 	for def in stats:
@@ -25,7 +27,7 @@ func validate() -> PackedStringArray:
 		if by_id.has(def.id):
 			errors.append("duplicate stat id '%s'" % def.id)
 		by_id[def.id] = def
-	for id in StatIds.REQUIRED:
+	for id in required_stats:
 		if not by_id.has(id):
 			errors.append("required stat '%s' is missing" % id)
 	for def in by_id.values():
@@ -42,6 +44,9 @@ func validate() -> PackedStringArray:
 			errors.append("pool '%s': unknown max stat '%s'" % [pool.id, pool.max_stat])
 		if pool.regen_stat != &"" and not by_id.has(pool.regen_stat):
 			errors.append("pool '%s': unknown regen stat '%s'" % [pool.id, pool.regen_stat])
+	for id in required_pools:
+		if not pool_ids.has(id):
+			errors.append("required pool '%s' is missing" % id)
 	return errors
 
 

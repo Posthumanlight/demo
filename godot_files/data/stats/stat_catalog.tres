@@ -24,10 +24,10 @@ min_value = 0
 max_value = 1000000
 per_creature = true
 
-[sub_resource type="Resource" id="stat_defense"]
+[sub_resource type="Resource" id="stat_defence"]
 script = ExtResource("2_stat")
-id = &"defense"
-display_name = "Defense"
+id = &"defence"
+display_name = "Defence"
 description = "Reduces incoming damage by a percentage with diminishing returns."
 default_value = 0
 min_value = 0
@@ -84,7 +84,7 @@ max_value = 10
 script = ExtResource("2_stat")
 id = &"armor_penetration"
 display_name = "Armor penetration"
-description = "Ignores this much of the target's defense."
+description = "Ignores this much of the target's defence."
 default_value = 0
 min_value = 0
 max_value = 1000000
@@ -143,5 +143,5 @@ start_full = true
 
 [resource]
 script = ExtResource("1_catalog")
-stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defense"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken")])
+stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken")])
 pools = Array[ExtResource("3_pool")]([SubResource("pool_energy")])

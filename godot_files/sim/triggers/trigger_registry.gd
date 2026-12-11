@@ -6,7 +6,8 @@ extends DamageHookSource
 ##   2. then other owners in the current round's order;
 ##   3. owners outside the round order, then global rules (no owner);
 ##   4. within that: provider registration order, then the rule's sequence.
-## A dead owner's rules don't fire, except listeners on its own unit_died.
+## Rules of an owner that has left the battle (a dead unit, a commander whose side was wiped out) don't fire,
+## except a unit's listeners on its own unit_died.
 
 const _RANK_OUTSIDE_ORDER := 1_000_000
 const _RANK_GLOBAL := 2_000_000
@@ -32,12 +33,12 @@ func listeners_for(state: BattleState, event: BattleEvent) -> Array[TriggerListe
 	return out
 
 
-## Before-phase damage hooks, filtered (owner alive) and ordered.
+## Before-phase damage hooks, filtered (owner still in the battle) and ordered.
 func hooks_for(state: BattleState) -> Array[DamageHook]:
 	var keyed: Array = []
 	for p in _providers.size():
 		for hook in _providers[p].hooks(state):
-			if hook.is_global() or state.unit(hook.owner_id) != null:
+			if hook.is_global() or state.actor(hook.owner_id) != null:
 				keyed.append([_rank(state, hook.owner_id), p, hook.sequence, hook])
 	var out: Array[DamageHook] = []
 	for entry: Array in _sorted(keyed):
@@ -46,7 +47,7 @@ func hooks_for(state: BattleState) -> Array[DamageHook]:
 
 
 static func _may_fire(state: BattleState, rule: TriggerRule, event: BattleEvent) -> bool:
-	if rule.is_global() or state.unit(rule.owner_id) != null:
+	if rule.is_global() or state.actor(rule.owner_id) != null:
 		return true
 	return event is UnitDiedEvent and (event as UnitDiedEvent).unit_id == rule.owner_id
 

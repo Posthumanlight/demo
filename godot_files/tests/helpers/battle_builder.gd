@@ -15,6 +15,7 @@ var high_wall := TerrainDef.create(&"high_wall", false, 1, 2)
 
 var _rows := PackedStringArray()
 var _placements: Array[UnitPlacement] = []
+var _commanders: Array[CommanderPlacement] = []
 var _alliances: Array[PackedInt32Array] = []
 var _rules: RulesData
 var _seed := 1
@@ -81,6 +82,15 @@ func count(n: int) -> BattleBuilder:
 	return self
 
 
+## Adds a side's commander (inline def "c<side>"); its stats are given here, not by with_stats.
+func commander(side: int, stats: Dictionary = {}, abilities: Array[AbilityDef] = [],
+		tags: Array[StringName] = []) -> BattleBuilder:
+	var def := CommanderDef.create(StringName("c%d" % side), stats, tags)
+	def.abilities.append_array(abilities)
+	_commanders.append(CommanderPlacement.create(side, def))
+	return self
+
+
 func alliance(sides: Array) -> BattleBuilder:
 	_alliances.append(PackedInt32Array(sides))
 	return self
@@ -89,7 +99,7 @@ func alliance(sides: Array) -> BattleBuilder:
 func scenario() -> BattleScenarioDef:
 	var parsed := AsciiMapParser.parse(_rows, legend())
 	assert(parsed.is_ok(), "BattleBuilder: bad map: %s" % [parsed.errors])
-	return BattleScenarioDef.create(parsed.value, _placements, _alliances)
+	return BattleScenarioDef.create(parsed.value, _placements, _alliances, _commanders)
 
 
 ## Builds the state; returns null (and the calling test should fail) if the setup is invalid.

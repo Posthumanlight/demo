@@ -83,7 +83,7 @@ All stat values are **integers**. Percentages are stored as whole percent (`150`
 |----|---------|---------|---------|
 | `hp` | 1 | HP per creature. | Stack math (§1). |
 | `attack` | 0 | Damage per creature for the basic attack. | [attacks-and-damage.md](attacks-and-damage.md) |
-| `defense` | 0 | Reduces incoming damage by a percentage with diminishing returns. | attacks-and-damage.md §5 |
+| `defence` | 0 | Reduces incoming damage by a percentage with diminishing returns. | attacks-and-damage.md §5 |
 | `attack_range` | 1 | Range of the basic attack in tiles. `1` = melee (adjacent only). Hard limit. | attacks-and-damage.md §2 |
 | `speed` | 0 | Turn order: higher acts earlier in each round. | [turn-order-and-actions.md](turn-order-and-actions.md) |
 | `movement` | 0 | Movement allowance in tiles; budget = `movement × 2` cost units. | [combat-map.md](combat-map.md) §6 |
@@ -95,7 +95,7 @@ Shipped with the base game; more can be added as data at any time.
 
 | id | Default | Meaning |
 |----|---------|---------|
-| `armor_penetration` | 0 | Subtracted from the target's `defense` before reduction. |
+| `armor_penetration` | 0 | Subtracted from the target's `defence` before reduction. |
 | `crit_chance` | 0 | Percent chance (0–100) that an attack is a critical hit. |
 | `crit_multiplier` | 150 | Damage percent on a critical hit. |
 | `max_energy` | 0 | Caps the `energy` pool (§5). |
@@ -109,7 +109,7 @@ Current energy is not a stat: it is the `energy` **pool** (§5).
 
 ## 3. Stat modifiers
 
-Effects, passive abilities, auras and heroes change stats through **modifiers**. A modifier is data:
+Effects, passive abilities, auras and commanders change stats through **modifiers**. A modifier is data:
 
 | Field | Meaning |
 |-------|---------|
@@ -135,7 +135,7 @@ The effective value of a stat for a unit is computed fresh whenever it is read:
 - **Fixed order** for step 4 and 5: modifiers are ordered by source application order (the battle keeps
   a monotonically increasing application counter), never by dictionary order.
 - `modifiable = false` stats skip steps 2–5.
-- **Base values never change during a battle.** Every change, including permanent ones ("Acid: −2 defense
+- **Base values never change during a battle.** Every change, including permanent ones ("Acid: −2 defence
   for the rest of the battle", "Devour: +5 max HP"), is a modifier with its own **source**. So every value can
   be traced to where it comes from, and removing a source removes exactly its modifiers.
 - Every stat change in the game goes through one shared service, which also applies the consequences (a
@@ -143,7 +143,7 @@ The effective value of a stat for a unit is computed fresh whenever it is read:
 
 ### 3.2 Conditional modifiers
 
-Many modifiers only apply in a context: "+25 % attack against [Cavalry]", "+2 defense while standing in
+Many modifiers only apply in a context: "+25 % attack against [Cavalry]", "+2 defence while standing in
 [Forest]". A modifier's `condition` is evaluated against the **current interaction** (attacker, target,
 ability) when the stat is read for that interaction. Outside any interaction (e.g. the stats panel) the UI
 shows the unconditional value and lists conditional bonuses separately.
@@ -178,9 +178,9 @@ a cycle is a data error.
 | `display_name`, `movement_mode` | Inherited when left empty. |
 
 ```
-trooper:          stats {hp: 10, attack: 3, defense: 2, speed: 6, movement: 5}   tags [infantry, human]
+trooper:          stats {hp: 10, attack: 3, defence: 2, speed: 6, movement: 5}   tags [infantry, human]
 veteran_trooper:  parent trooper, stats {hp: 14, attack: 4}                       tags [veteran]
-→ compiled:       hp 14, attack 4, defense 2, speed 6, movement 5               tags [human, infantry, veteran]
+→ compiled:       hp 14, attack 4, defence 2, speed 6, movement 5               tags [human, infantry, veteran]
 ```
 
 ### 4.2 Compilation

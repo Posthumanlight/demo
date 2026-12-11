@@ -16,7 +16,7 @@ func _initial(random_seed: int) -> BattleState:
 	return BattleBuilder.new().with_seed(random_seed).map([".........", ".........", "........."]) \
 		.unit(1, Vector2i(0, 0)).with_stats(shooter).count(10) \
 		.unit(1, Vector2i(0, 2)).with_stats(shooter).count(10) \
-		.unit(2, Vector2i(6, 1)).with_stats({StatIds.HP: 20, StatIds.DEFENSE: 5}).count(30) \
+		.unit(2, Vector2i(6, 1)).with_stats({StatIds.HP: 20, StatIds.DEFENCE: 5}).count(30) \
 		.unit(2, Vector2i(8, 0)).with_stats({StatIds.HP: 5}).count(2).build()
 
 

@@ -3,7 +3,8 @@ extends RefCounted
 ## The stateless battle services, wired together once. Composition roots (client
 ## scenes, server, tests) create this instead of assembling the pieces themselves.
 ## Orders go through `engine` (turn rules and triggers included); `processor` is the bare dispatcher behind it.
-## Code-registered trigger rules (listeners, damage hooks) go on `code_triggers`.
+## Trigger rules belong to each battle (state.triggers); what each rule kind does is registered on
+## `trigger_kinds`, and rules are added with `trigger_kinds.install(state, spec)`.
 
 var rules: RulesData
 var rules_factory: MovementRulesFactory
@@ -14,7 +15,7 @@ var damage: DamageService
 var victory: VictoryRules
 var turns: TurnSequencer
 var triggers: TriggerRegistry
-var code_triggers: CodeTriggerProvider
+var trigger_kinds: TriggerRuleKinds
 var dispatcher: TriggerDispatcher
 var engine: BattleEngine
 
@@ -26,13 +27,14 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 	s.rules_factory = MovementRulesFactory.new()
 	s.pathfinder = Pathfinder.new(s.rules_factory)
 	s.stat_changes = StatChangeService.new()
-	s.code_triggers = CodeTriggerProvider.new()
-	s.triggers = TriggerRegistry.new().register_provider(s.code_triggers)
+	s.trigger_kinds = TriggerRuleKinds.new()
+	s.triggers = TriggerRegistry.new().register_provider(StateTriggerProvider.new(s.trigger_kinds))
 	s.damage = DamageService.new(s.triggers)
 	s.dispatcher = TriggerDispatcher.new(s.triggers, TriggerServices.new(s.damage, s.stat_changes))
+	var moves := MoveOrderHandler.new(s.rules_factory)
 	s.processor = BattleOrderProcessor.new() \
-		.register(MoveOrder.TYPE, MoveOrderHandler.new(s.rules_factory)) \
-		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage)) \
+		.register(MoveOrder.TYPE, moves) \
+		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage, moves)) \
 		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new())
 	s.victory = VictoryRules.new().register(LastAllianceStanding.new())
 	s.turns = TurnSequencer.new(s.victory).register_start_step(EnergyRegenStep.new())

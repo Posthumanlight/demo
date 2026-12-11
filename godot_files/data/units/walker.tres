@@ -8,7 +8,7 @@ id = &"walker"
 display_name = "Walker"
 stats = Dictionary[StringName, int]({
 &"attack": 12,
-&"defense": 8,
+&"defence": 8,
 &"hp": 60,
 &"movement": 4,
 &"size": 2,

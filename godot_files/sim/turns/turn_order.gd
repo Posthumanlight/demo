@@ -3,7 +3,7 @@ extends RefCounted
 ## Builds a round's actor order (docs/design/turn-order-and-actions.md §1.1):
 ##   1. speed, highest first (read once, when the round starts);
 ##   2. ties: by side, in the round's side order (the base order rotated by one side per round);
-##   3. within a side: a hero first, then by actor id.
+##   3. within a side: its commander first, then by actor id.
 ## All keys are integers, so the order is deterministic.
 
 
@@ -33,8 +33,8 @@ static func build(entries: Array[TurnEntry], side_order: PackedInt32Array) -> Ar
 		var side_b: int = position.get(b.side, side_order.size())
 		if side_a != side_b:
 			return side_a < side_b
-		if a.is_hero != b.is_hero:
-			return a.is_hero
+		if a.is_commander != b.is_commander:
+			return a.is_commander
 		return a.actor_id < b.actor_id)
 	var ids: Array[int] = []
 	for entry: TurnEntry in sorted:
@@ -42,9 +42,10 @@ static func build(entries: Array[TurnEntry], side_order: PackedInt32Array) -> Ar
 	return ids
 
 
-## Entries for every living unit, with its current effective speed.
+## Entries for every actor in the battle (living units, and commanders whose side is still in it), with its
+## current effective speed.
 static func entries_for(state: BattleState) -> Array[TurnEntry]:
 	var out: Array[TurnEntry] = []
-	for unit in state.sorted_units():
-		out.append(TurnEntry.new(unit.id, unit.side, unit.stats.value(StatIds.SPEED)))
+	for actor in state.sorted_actors():
+		out.append(TurnEntry.new(actor.id, actor.side, actor.speed(), actor.is_commander()))
 	return out

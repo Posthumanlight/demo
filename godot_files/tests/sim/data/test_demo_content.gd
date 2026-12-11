@@ -59,6 +59,16 @@ func test_veteran_inherits_from_trooper() -> void:
 	var trooper := _unit_of_type(&"trooper")
 	assert_not_null(veteran)
 	assert_gt(veteran.stats.value(StatIds.ATTACK), trooper.stats.value(StatIds.ATTACK), "overridden")
-	assert_eq(veteran.stats.value(StatIds.DEFENSE), trooper.stats.value(StatIds.DEFENSE), "inherited")
+	assert_eq(veteran.stats.value(StatIds.DEFENCE), trooper.stats.value(StatIds.DEFENCE), "inherited")
 	assert_true(veteran.has_tag(&"infantry"), "inherited tag")
 	assert_true(veteran.has_tag(&"veteran"), "added tag")
+
+
+func test_each_side_has_one_commander_and_side_two_has_full_tactics_points() -> void:
+	assert_not_null(state.commander_of(1))
+	assert_not_null(state.commander_of(2))
+	assert_eq(state.commander_of(1).type.id, &"field_commander")
+	assert_eq(state.commander_of(2).type.id, &"tactician")
+	assert_null(state.commander_of(3))
+	assert_eq(state.side_pool(2, &"tactics_points").current, 15)
+	assert_eq(state.side_pool(1, &"tactics_points").current, 10)

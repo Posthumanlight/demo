@@ -36,6 +36,47 @@ func test_attack_emits_attack_then_damage_events() -> void:
 	assert_lt(state.unit(2).health.count, 10)
 
 
+func test_path_attack_validates_the_path_and_the_target_from_its_end() -> void:
+	var state := _duel()  # unit 1 (melee, move 4) at (0,0); unit 3 at (4,0)
+	var order := AttackOrder.new(1, 3, [Vector2i(1, 0)])
+	assert_eq(services.processor.validate(state, order).code, Code.BLOCKED, "unit 2 stands on (1,0)")
+	state = BattleBuilder.new().map(["......", "......"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK: 2}).count(10) \
+		.unit(2, Vector2i(4, 0)).with_stats({StatIds.HP: 10}).count(10).build()
+	assert_eq(services.processor.validate(state, AttackOrder.new(1, 2, [Vector2i(1, 0)])).code, Code.OUT_OF_RANGE,
+		"from (1,0) the target is 3 tiles away")
+	assert_eq(state.unit(1).anchor, Vector2i(0, 0), "validation moves nothing")
+	var path: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
+	assert_true(services.processor.validate(state, AttackOrder.new(1, 2, path)).is_ok())
+
+
+func test_path_attack_costs_the_move_too() -> void:
+	var state := _duel()
+	var in_place := services.processor.turn_cost(state, AttackOrder.new(1, 2))
+	var with_path := services.processor.turn_cost(state, AttackOrder.new(1, 2, [Vector2i(0, 0)]))
+	assert_false(in_place.uses_move)
+	assert_true(with_path.uses_move)
+	assert_true(with_path.uses_action and with_path.ends_turn)
+
+
+func test_path_attack_resolves_as_move_then_attack() -> void:
+	var state := BattleBuilder.new().map(["......"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK: 2}).count(10) \
+		.unit(2, Vector2i(4, 0)).with_stats({StatIds.HP: 10}).count(10).build()
+	var path: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
+	var r := services.processor.process(state, AttackOrder.new(1, 2, path))
+	assert_true(r.is_ok(), r.message)
+	assert_true(r.events[0] is UnitMovedEvent)
+	assert_true(r.events[1] is AttackEvent)
+	assert_eq(state.unit(1).anchor, Vector2i(3, 0))
+
+
+func test_handler_apply_refuses_multi_stage_orders() -> void:
+	var handler := AttackOrderHandler.new(services.damage, MoveOrderHandler.new(services.rules_factory))
+	var state := _duel()
+	assert_eq(handler.apply(state, AttackOrder.new(1, 3, [Vector2i(0, 0)])).code, Code.UNSUPPORTED_ORDER)
+
+
 func test_unknown_attacker() -> void:
 	assert_eq(_attack(_duel(), 99, 2).code, Code.UNKNOWN_UNIT)
 

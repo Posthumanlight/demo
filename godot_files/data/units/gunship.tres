@@ -11,7 +11,7 @@ display_name = "Gunship"
 stats = Dictionary[StringName, int]({
 &"attack": 9,
 &"attack_range": 5,
-&"defense": 4,
+&"defence": 4,
 &"energy_regen": 5,
 &"hp": 45,
 &"max_energy": 20,

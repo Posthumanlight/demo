@@ -1,6 +1,6 @@
 class_name StatModifierDef
 extends Resource
-## Data form of a stat modifier, used by effects, abilities, auras and heroes.
+## Data form of a stat modifier, used by effects, abilities, auras and commanders.
 ## Turned into a runtime StatModifier by StatChangeService.new_modifier (or PassiveAbilities at unit
 ## construction). An optional condition makes it count only in matching interactions
 ## ("+100 % attack vs [Infantry]").

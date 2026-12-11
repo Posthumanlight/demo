@@ -11,6 +11,8 @@ extends Node
 ## Taps come from InputEventMouseButton, which also covers touch via mouse emulation.
 
 signal selection_changed(unit: BattleUnit)
+## The active actor is a commander: nothing is selected, its info is shown instead.
+signal commander_active(commander: BattleCommander)
 signal order_rejected(message: String)
 signal attack_previewed(preview: DamagePreview, attacker: BattleUnit)
 ## The active unit or round changed (after every played order).
@@ -148,11 +150,7 @@ func _preview_move(anchor: Vector2i) -> void:
 
 func _on_enemy_tapped(target: BattleUnit) -> void:
 	if _mode == Mode.ATTACK_PREVIEW and target.id == _attack_target_id:
-		var orders := []
-		if not _attack_plan.path.is_empty():
-			orders.append(MoveOrder.new(_selected.id, _attack_plan.path))
-		orders.append(AttackOrder.new(_selected.id, target.id))
-		_confirm(orders)
+		_confirm([_attack_plan.order(_selected.id, target.id)])  # one order: move (if needed) + attack
 		return
 	var plan := AttackPlanner.plan(_state, _services.pathfinder, _selected, target, _state.turns.can_move())
 	if not plan.ok:
@@ -163,12 +161,13 @@ func _on_enemy_tapped(target: BattleUnit) -> void:
 	_attack_target_id = target.id
 	_mode = Mode.ATTACK_PREVIEW
 	_refresh_highlights()
-	var profile := BasicAttack.profile_for(_selected)
-	attack_previewed.emit(_services.damage.preview(_state, DamageRequest.for_attack(_selected, target, profile)), _selected)
+	var request := DamageRequest.for_attack(_selected, target, BasicAttack.profile_for(_selected), plan.anchor)
+	attack_previewed.emit(_services.damage.preview(_state, request), _selected)
 
 
 ## Submits the orders through the engine in sequence (stopping at the first rejection), plays every
-## resulting event, then follows the turn to whichever unit is active.
+## resulting event, then follows the turn to whichever unit is active. An order interrupted on the way
+## (order_interrupted, e.g. the attacker died on its path) is reported like a rejection.
 ## `orders` is an untyped Array of BattleOrder on purpose: a typed Array[BattleOrder] built in this Node
 ## script made Godot 4.7 report every sim script as leaked at exit.
 func _confirm(orders: Array) -> void:
@@ -180,6 +179,10 @@ func _confirm(orders: Array) -> void:
 			rejection = result.message
 			break
 		events.append_array(result.events)
+		for e in result.events:
+			var interrupted := e as OrderInterruptedEvent
+			if interrupted != null:
+				rejection = "%s interrupted: %s" % [String(interrupted.stage_type).capitalize(), interrupted.reason]
 	_mode = Mode.ANIMATING
 	_highlights.clear_all()
 	await _events.play(events)
@@ -207,11 +210,26 @@ func _after_play() -> void:
 func _sync_to_turn() -> void:
 	if _mode == Mode.OVER or not _state.turns.has_started():
 		return
-	var active := _state.unit(_state.turns.active_id())
-	if active == null:
+	var actor := _state.actor(_state.turns.active_id())
+	if actor == null:
 		return
-	_select(active)
+	var commander := actor as BattleCommander
+	if commander != null:
+		_show_commander_turn(commander)
+	else:
+		_select(actor as BattleUnit)
 	turn_changed.emit(_state)
+
+
+## A commander acts without a board position: no selection or highlights, taps only inspect.
+func _show_commander_turn(commander: BattleCommander) -> void:
+	_selected = null
+	_reach = null
+	_clear_previews()
+	_mode = Mode.SELECTED
+	_refresh_highlights()
+	selection_changed.emit(null)
+	commander_active.emit(commander)
 
 
 func _clear_previews() -> void:

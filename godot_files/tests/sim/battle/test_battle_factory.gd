@@ -86,3 +86,42 @@ func test_same_definition_shares_one_compiled_type() -> void:
 	var state: BattleState = BattleFactory.from_scenario(scenario, b.rules(), 1).value
 	assert_same(state.unit(1).type, state.unit(2).type)
 	assert_ne(state.unit(1).stats, state.unit(2).stats, "but each unit has its own stat block")
+
+
+func test_commanders_get_ids_after_units_in_side_order() -> void:
+	var state := BattleBuilder.new().map(["...."]) \
+		.unit(1, Vector2i(0, 0)).unit(2, Vector2i(2, 0)) \
+		.commander(2).commander(1).build()
+	assert_not_null(state)
+	assert_eq(state.commander_of(1).id, 3)
+	assert_eq(state.commander_of(2).id, 4)
+	assert_eq(state.commander(3).side, 1)
+
+
+func test_two_commanders_on_one_side_are_rejected() -> void:
+	var b := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).commander(1)
+	var s := b.scenario()
+	s.commanders.append(CommanderPlacement.create(1, CommanderDef.create(&"extra")))
+	var r := BattleFactory.from_scenario(s, b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "side 1 has more than one commander")
+
+
+func test_commander_placement_without_commander_is_rejected() -> void:
+	var s := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).scenario()
+	s.commanders.append(CommanderPlacement.create(1, null))
+	var r := BattleFactory.from_scenario(s, RulesData.load_default(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "commander placement 0 has no commander")
+
+
+func test_invalid_commander_definition_is_rejected() -> void:
+	var b := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).commander(1, {&"hp": 3})
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "hp")
+
+
+func test_commander_side_is_a_battle_side() -> void:
+	var state := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).commander(3).build()
+	assert_true(state.relations.side_ids().has(3))

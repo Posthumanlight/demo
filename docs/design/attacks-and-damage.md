@@ -2,9 +2,9 @@
 
 **Status:** Implemented: the basic attack (§1), distance (§2), line of sight (§3), the damage pipeline
 (§4), death with corpse records (§6) and the attack's `consumes_action` / `ends_turn` flags
-([turn-order-and-actions.md](turn-order-and-actions.md)). *Future*: area damage (§5),
-resurrecting corpses (needs abilities), and conditional bonuses such as "+25 % vs [Infantry]" (needs concrete
-conditions, [conditions-and-events.md](conditions-and-events.md)).
+([turn-order-and-actions.md](turn-order-and-actions.md)), move-then-attack as one order (§1.1), conditional
+bonuses such as "+25 % vs [Infantry]" and damage hooks with a full trace (§4.5). *Future*: area damage (§5),
+resurrecting corpses (needs abilities).
 
 ---
 
@@ -28,6 +28,19 @@ Every unit has a built-in **Attack** ability ([abilities.md](abilities.md)):
   [abilities.md](abilities.md) §8).
 - Unit types may replace the basic attack (different tags, flags or extra operations); other abilities can
   deal damage through the same `deal_damage` operation.
+
+### 1.1 Move, then attack
+
+A unit that isn't in range yet can **move and attack in one order**: the attack order carries an optional
+`path` (the same full path a move order carries). It is one order, so it is all or nothing:
+
+- The whole order is **validated before anything happens**: the path step by step (as a move order), then the
+  target from the path's last anchor (range, line of sight). If either fails, nothing changes.
+- It costs the turn's move as well as the attack's own flags (one move per turn still applies).
+- It resolves in stages: the move, its triggers, then the attack. If a trigger during the move makes the attack
+  illegal (the attacker or the target died, the target is no longer in range), the attack is **interrupted**:
+  an `order_interrupted` event records why, no attack is made, and the order's full cost is still paid, so the
+  turn ends (as walking into a trap would).
 
 ---
 
@@ -133,37 +146,41 @@ lost to rounding (3 × 125 % would round back to 3 per creature). This is how pe
 2. bonuses  = floor(base × (100 + Σ percent mods) / 100), then multiply mods
               (conditional mods on the attacker, e.g. +25 % vs [Cavalry], are active here)
 3. critical = if roll(1..100) ≤ crit_chance:  floor(dmg × crit_multiplier / 100)
-4. defense  = D = max(0, target.defense − source.armor_penetration)
+4. defence  = D = max(0, target.defence − source.armor_penetration)
               dmg = floor(dmg × K / (K + D))                  K = 100 (global, tunable)
 5. taken    = floor(dmg × target.damage_taken / 100)
 6. minimum  = if base > 0 and dmg < 1 and damage_taken > 0:  dmg = 1
+   hooks    = before-phase damage hooks, in listener order (§4.5); they may set any amount ≥ 0
 7. apply    = remove dmg HP from the target stack (units-and-stats.md §1)
 ```
+
+- The **minimum rule** protects the stat pipeline only: defence and rounding never turn a real hit into 0.
+  Hooks run after it, so an effect that absorbs everything (a full shield) does bring the damage to 0.
 
 - **Critical hits**: **one roll per attack** for the whole stack, using the battle's random generator. In
   an area attack, each target hit gets its own roll. The generator is used only when `0 < crit_chance < 100`:
   `crit_chance` 0 never crits and 100 (or more) always crits, both without a roll.
-- **Defense** gives percentage reduction with diminishing returns and never reaches 100 %. `K` is a single
-  constant in the sim (`DamageCalculator.DEFENSE_K`); it moves to rules data when balancing starts.
+- **Defence** gives percentage reduction with diminishing returns and never reaches 100 %. `K` is a single
+  constant in the sim (`DamageCalculator.DEFENCE_K`); it moves to rules data when balancing starts.
 
-  | Effective defense D | 0 | 10 | 25 | 50 | 100 | 200 | 300 |
+  | Effective defence D | 0 | 10 | 25 | 50 | 100 | 200 | 300 |
   |---|---|---|---|---|---|---|---|
   | Damage taken (K = 100) | 100 % | 91 % | 80 % | 67 % | 50 % | 33 % | 25 % |
 
-- **Armor penetration** lowers the target's defense for this hit only, never below 0.
-- Abilities may set `ignores_defense` (skip step 4) for "true damage". **Immunity** is
+- **Armor penetration** lowers the target's defence for this hit only, never below 0.
+- Abilities may set `ignores_defence` (skip step 4) for "true damage". **Immunity** is
   `damage_taken = 0` (for example from an effect active only against [Fire] abilities).
 
 ### 4.3 Worked example
 
 10 Troopers (`attack 6`, `armor_penetration 5`, passive "+25 % attack vs [Infantry]") attack 8 Guards
-(`hp 12`, `defense 20`, [Infantry]).
+(`hp 12`, `defence 20`, [Infantry]).
 
 ```
 base     = 6 × 10                    = 60
 bonuses  = floor(60 × 125 / 100)     = 75
 critical = no crit                   = 75          (on a crit: floor(75 × 150 / 100) = 112)
-defense  = D = 20 − 5 = 15;  floor(75 × 100 / 115) = 65   (crit: floor(112 × 100 / 115) = 97)
+defence  = D = 20 − 5 = 15;  floor(75 × 100 / 115) = 65   (crit: floor(112 × 100 / 115) = 97)
 apply    = Guards 96 HP → 31 HP: 3 Guards left (top_hp 7), 5 killed   (crit: 97 ≥ 96 → all 8 killed)
 ```
 
@@ -173,12 +190,18 @@ Because only critical hits are random, the client shows an exact preview before 
 **damage and kills without a crit, and with a crit**, plus the crit chance. Preview uses the same sim code
 as resolution (no duplicated formula in the client).
 
+- For a move-then-attack (§1.1), the preview is computed from the **planned anchor**: the damage request
+  carries the anchor the attack is made from (`DamageRequest.source_anchor`), and position-dependent rules
+  (cover, flanking; future) read it, never the unit's current anchor.
+- Triggers along the path (a mine) are not predicted: the preview assumes the move isn't interrupted.
+
 ### 4.5 Hooks and trace
 
-- **Before phase:** after step 5 and before the minimum rule (step 6), every damage application runs the
-  registered **damage hooks** in listener order ([conditions-and-events.md](conditions-and-events.md) §4.2,
-  §4.5). A hook can lower or raise the pending amount (a shield, a reduction) or cancel the damage. Hooks are
-  pure, so the preview includes them.
+- **Before phase:** after the minimum rule (step 6) and before HP is removed, every damage application runs
+  the registered **damage hooks** in listener order ([conditions-and-events.md](conditions-and-events.md) §4.2,
+  §4.5). A hook can lower or raise the pending amount (a shield, a reduction), down to exactly 0, or cancel
+  the damage (`cancel`: "the hit is negated", flagged in the trace). Hooks are pure, so the preview includes
+  them.
 - **After phase:** the resulting `damage_dealt` (and `unit_died`) events go through the event queue, where any
   number of triggers can react: deal damage back, heal, apply an effect…. Damage caused by a trigger runs
   through this same pipeline, so it is traced and can trigger further rules (up to the chain limit).
@@ -187,9 +210,9 @@ as resolution (no duplicated formula in the client).
   - the base (stat × count);
   - each modifier contribution with its source (e.g. `ability:anti_infantry +100 %`);
   - the ability percent;
-  - crit, defense (with armor penetration) and damage taken (with their modifiers);
-  - each hook's change;
-  - the minimum rule.
+  - crit, defence (with armor penetration) and damage taken (with their modifiers);
+  - the minimum rule;
+  - each hook's change.
 
   Each entry has the value before and after.
 
@@ -210,6 +233,9 @@ as resolution (no duplicated formula in the client).
   immediately (its cells are free for movement this same turn).
 - Its effects are removed; auras it emitted end; triggers listening to its own death (`unit_died` with
   `self` as the unit) still fire once.
+- **A dead stack can't be damaged.** Damage aimed at a unit that is no longer alive (e.g. a trigger that hits
+  "the target" again after the first hit killed it) does nothing and produces no events, so a unit dies
+  exactly once. Triggers can still read the corpse (its side, tags, last anchor).
 - The dead stack leaves a non-blocking **corpse** record (unit type, side, `starting_count`, last anchor).
   *Future*: resurrect operations may target a corpse and bring the stack back on its place if the footprint is
   free, or in a nearby free footprint ([abilities.md](abilities.md) §6).

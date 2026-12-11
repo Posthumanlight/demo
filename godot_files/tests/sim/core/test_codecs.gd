@@ -96,11 +96,15 @@ func test_event_envelope_round_trips() -> void:
 	assert_eq([skipped.trigger_id, skipped.skipped_depth], [&"loop", 9])
 
 
-func test_decodes_an_end_turn_order() -> void:
-	var r := orders.decode(_json(EndTurnOrder.new(4).to_dict()))
+func test_end_turn_order_round_trip() -> void:
+	var encoded := _json(EndTurnOrder.new(4).to_dict())
+	assert_eq(int(encoded["actor"]), 4, "the payload key is \"actor\" (a unit or a commander)")
+	assert_false(encoded.has("unit"))
+	var r := orders.decode(encoded)
 	assert_true(r.is_ok(), str(r.errors))
-	assert_eq((r.value as EndTurnOrder).unit_id, 4)
+	assert_eq((r.value as EndTurnOrder).actor, 4)
 	assert_eq((r.value as EndTurnOrder).actor_id(), 4)
+	assert_eq((r.value as EndTurnOrder).to_dict(), EndTurnOrder.new(4).to_dict())
 
 
 func test_unknown_type_is_an_error() -> void:

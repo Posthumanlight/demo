@@ -27,9 +27,18 @@ func start_battle(state: BattleState) -> Array[BattleEvent]:
 	return events
 
 
-## Called after every resolved action: checks victory, then ends the turn if the action ended it.
+## Called after every resolved action and after every batch of flow events has been through the trigger
+## queue. If the active actor has left the battle during its turn (from any cause: its own order's triggers,
+## turn_started triggers; a commander whose side was wiped out), its turn ends at once and then victory is
+## checked (turn-order-and-actions.md §4.1). Otherwise: victory is checked, then the turn ends if it ended.
+## Idempotent: returns [] when nothing is due, so callers can repeat it until the flow settles.
 func after_action(state: BattleState) -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = []
+	if not state.turns.has_started() or state.outcome != null:
+		return events
+	if state.actor(state.turns.active_id()) == null:
+		_finish_turn(state, events)
+		return events
 	if not _decide(state, events) and state.turns.ended:
 		_finish_turn(state, events)
 	return events
@@ -62,12 +71,13 @@ func _start_round(state: BattleState, round_number: int, events: Array[BattleEve
 	_advance(state, events)
 
 
-## Starts the next living actor's turn, or ends the round and starts the next one.
+## Starts the next turn of an actor still in the battle (dead units and commanders of wiped-out sides are
+## skipped), or ends the round and starts the next one.
 ## Terminates: an empty or all-dead round is impossible while the battle is undecided (no living units = draw).
 func _advance(state: BattleState, events: Array[BattleEvent]) -> void:
 	var turns := state.turns
 	var next := turns.index + 1
-	while next < turns.order.size() and state.unit(turns.order[next]) == null:
+	while next < turns.order.size() and state.actor(turns.order[next]) == null:
 		next += 1
 	if next < turns.order.size():
 		_start_turn(state, next, events)
@@ -81,11 +91,11 @@ func _start_turn(state: BattleState, index: int, events: Array[BattleEvent]) -> 
 	state.turns.begin_turn(index)
 	var actor_id := state.turns.active_id()
 	events.append(TurnStartedEvent.new(actor_id, state.turns.round_number))
-	var unit := state.unit(actor_id)
+	var actor := state.actor(actor_id)
 	for step in _start_steps:
-		events.append_array(step.run(state, unit))
-		unit = state.unit(actor_id)
-		if unit == null:
+		events.append_array(step.run(state, actor))
+		actor = state.actor(actor_id)
+		if actor == null:
 			break
-	if unit == null:  # died during start-of-turn processing: its turn ends at once
+	if actor == null:  # left the battle during start-of-turn processing: its turn ends at once
 		_finish_turn(state, events)

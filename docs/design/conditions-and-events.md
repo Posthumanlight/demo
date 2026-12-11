@@ -2,8 +2,8 @@
 
 **Status:** Implemented: the context and roles (§1), the `tags` condition (§2), battle events with cause
 tracing (§3), the event queue with listener order and chain limit (§4.2), and the damage before phase (§4.5).
-Triggers are registered in code for now; data-defined trigger abilities, reactions (§4.3) and the other
-condition types are *Future*.
+Trigger rules belong to the battle (§4.6), with their kinds defined in code for now; data-defined trigger
+abilities, reactions (§4.3) and the other condition types are *Future*.
 
 This doc defines the shared vocabulary the other combat docs build on:
 - **conditions**: yes/no tests ("is the target [Cavalry]?", "is the unit standing in [Forest]?");
@@ -22,7 +22,7 @@ A condition is evaluated against a **context**: the situation it's asked about. 
 
 | Role | Meaning | Present when |
 |------|---------|--------------|
-| `self` | The unit (or hero) that owns the rule being evaluated (the effect's bearer, the ability's owner, the aura source). | Always |
+| `self` | The unit (or commander) that owns the rule being evaluated (the effect's bearer, the ability's owner, the aura source). | Always |
 | `source` | Who is acting: the attacker, the caster, the effect's applier. | Interactions, most events |
 | `target` | Who is acted on: the attacked unit, the ability target, the effect's bearer. | Interactions, most events |
 | `ability` | The ability being used. | Ability use, attacks |
@@ -41,7 +41,7 @@ All conditions are data: a type plus parameters. **Proposed** base set:
 
 | Type | Parameters | True when |
 |------|------------|-----------|
-| `tags` | role, tag query | The role's effective tags match ([tags.md](tags.md) §4). Works for units, heroes, abilities, effects. |
+| `tags` | role, tag query | The role's effective tags match ([tags.md](tags.md) §4). Works for units, commanders, abilities, effects. |
 | `terrain_tags` | role, tag query, `all_cells` | The terrain under the role's footprint matches (any cell, or every cell if `all_cells`). |
 | `relation` | role A, role B, relation (`same_unit`, `friendly`, `hostile`, `same_side`) | A and B have that relation ([combat-map.md](combat-map.md) §5). |
 | `distance` | role A, role B, `min`, `max` (tiles) | The footprint distance between A and B ([attacks-and-damage.md](attacks-and-damage.md) §2) is in range. |
@@ -91,8 +91,9 @@ and all have an **after** phase (it happened: triggers react).
 
 Implemented as `BattleEvent` types so far: `battle_started`, `round_started`, `round_ended`, `turn_started`,
 `turn_ended`, `unit_moved`, `attack`, `damage_dealt`, `unit_died`, `battle_ended`, plus state-sync events the
-client uses (`unit_stats_changed`, `unit_health_changed`, `unit_pool_changed`) and `trigger_skipped` (§4.2
-chain limit). After-phase triggers can listen to any of them (§4). The before phase exists so far only for
+client uses (`unit_stats_changed`, `unit_health_changed`, `unit_pool_changed`), `trigger_skipped` (§4.2
+chain limit) and `order_interrupted` (a later stage of an order became illegal, e.g. a move-then-attack whose
+attacker died on the way; [attacks-and-damage.md](attacks-and-damage.md) §1.1). After-phase triggers can listen to any of them (§4). The before phase exists so far only for
 damage (§4.5).
 
 **Tracing:** every event carries `cause` (the id of the trigger whose action produced it; empty for the
@@ -149,13 +150,25 @@ read: all events it causes, and everything those events trigger, are resolved fi
 
 ### 4.5 The damage before phase is pure
 
-- Every damage application passes through a **before phase** after the damage pipeline and before HP is
-  removed ([attacks-and-damage.md](attacks-and-damage.md) §4.5). Before-phase hooks may **change the
-  pending amount or cancel it**, and each change is recorded in the damage trace.
+- Every damage application passes through a **before phase** after the damage pipeline (including its
+  minimum-1 rule) and before HP is removed ([attacks-and-damage.md](attacks-and-damage.md) §4.2, §4.5).
+  Before-phase hooks may **change the pending amount (to any value ≥ 0) or cancel it**, and each change is
+  recorded in the damage trace.
 - Before-phase hooks **never change battle state** and use no randomness. This lets the damage preview run
   them too and stay exact.
 - Anything that changes state in response to damage (spending a shield, healing, applying poison) is an
   **after-phase trigger** on `damage_dealt` (or `unit_died`).
+- Damage aimed at a unit that is already dead does nothing (no events), so an on-hit trigger can never kill a
+  stack twice ([attacks-and-damage.md](attacks-and-damage.md) §6).
+
+### 4.6 Trigger rules belong to the battle
+
+- The rules a battle reacts with are part of its **state**, stored as plain data: id, kind, owner (a unit id or
+  none) and parameters. A snapshot or replay therefore includes them, and two battles never share rules, even
+  when their unit ids coincide.
+- What a **kind** does (its listeners, hooks, conditions and actions) is code, registered once on the battle
+  services and shared by every battle. Adding a rule with an unknown kind, or loading one, is an error.
+- Data-defined trigger abilities (later) will be read from the units' abilities, which are already state.
 
 ---
 

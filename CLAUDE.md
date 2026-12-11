@@ -8,9 +8,10 @@ Metawars: a turn-based strategy game mixing a HOMM3-style adventure map with WH4
 Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from day one**, with cross-platform
 **asynchronous multiplayer** through an authoritative server.
 
-Status: early stage. Built so far: the battle grid, terrain, multi-tile units and movement, plus a playable
-sandbox (`client/battle/battle_sandbox.tscn`, the main scene's first stop). Everything else below is the
-**target design**; create missing directories following it. No export presets yet.
+Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
+damage, turns, triggers) with a playable sandbox (`client/battle/battle_sandbox.tscn`, the main scene's first
+stop). The adventure map, server, AI and multiplayer below are the **target design**; create missing
+directories following it. No export presets yet.
 
 **Game rules and specs live in `docs/design/`** (one doc per feature; start with its README). Read the
 relevant doc before changing rules, and update it in the same change as the code and tests.
@@ -19,7 +20,7 @@ relevant doc before changing rules, and update it in the same change as the code
 
 Two layers, as in HOMM3:
 
-- **Adventure map**: heroes/armies, towns, resources, exploration. Turns are **simultaneous** (WEGO): every
+- **Adventure map**: commanders/armies, towns, resources, exploration. Turns are **simultaneous** (WEGO): every
   player submits orders for the turn, then the server resolves all of them at once. Resolution must be
   deterministic and order-independent with respect to *who submitted first*: process in fixed phases
   and break ties by stable IDs. Collisions and contested moves produce battles.
@@ -67,14 +68,25 @@ Target layout under `godot_files/`:
 - **Turns** (`sim/turns/`, spec in `docs/design/turn-order-and-actions.md`):
   - **Submit orders through `BattleEngine`** (`services.engine.start_battle(state)` once, then
     `services.engine.submit(state, order)`). It checks that the battle is running and the order's
-    `actor_id()` is the active unit, runs the handler, checks and pays the turn cost, then runs victory checks
-    and the end of turn. `BattleOrderProcessor` is only the dispatcher behind it (handler unit tests use it
+    `actor_id()` is the active actor (unit or commander), runs the handler, checks and pays the turn cost,
+    then settles the flow:
+    `TurnSequencer.after_action` (victory checks, end of turn) is repeated, its events going through the
+    trigger queue, until it returns `[]`. **A departed active actor ends its turn** (a dead unit, or a commander
+    whose side was wiped; any cause, including `turn_started` triggers). `BattleOrderProcessor` is the
+    dispatcher behind it (handler unit tests use it
     directly).
+  - **Multi-stage orders** (move-then-attack = `AttackOrder` with a `path`) are one order: the handler
+    validates the whole order up front and splits it with `BattleOrderHandler.stages()`. The processor owns
+    the one stage loop: later stages are re-validated after the earlier stages' triggers, and a stage that
+    became illegal yields `order_interrupted` (the full cost is still paid). Handlers' `apply` only sees
+    single-stage orders.
   - Each handler declares what an order uses up with `turn_cost()` (`TurnCost`: move / action / ends turn).
     The attack's flags come from `AttackProfile` (`BasicAttack`).
   - `TurnState` (`state.turns`) is the only turn bookkeeping; `TurnSequencer` is the only code that advances
-    rounds and turns. `TurnOrder` sorts `TurnEntry`s (speed, rotated side order, hero first, id).
-  - New start-of-turn behaviour (effect durations, cooldowns, triggers) is a `TurnStartStep` registered on the
+    rounds and turns. `TurnOrder` sorts `TurnEntry`s (speed, rotated side order, commander first, id;
+    `TurnEntry.is_commander`).
+  - New start-of-turn behaviour (effect durations, cooldowns, triggers) is a `TurnStartStep`
+    (`run(state, actor: BattleActor)`) registered on the
     sequencer; new ways to end a battle are `VictoryCondition`s registered on `VictoryRules`.
     `state.outcome` is set once the battle is decided.
 - **Dead stacks are corpses.** `DamageService` moves a wiped-out unit to `state.corpse(id)` and off the
@@ -93,27 +105,39 @@ Target layout under `godot_files/`:
   `BattleEvent` / `BattleOrder` subclass and fails if one is missing.
 - **Stats** (`sim/stats/`, spec in `docs/design/units-and-stats.md`):
   - `StatCatalog` (`data/stats/stat_catalog.tres`) defines every stat and pool. `RulesData` wraps the
-    `StatRegistry` and compiled unit types. Create it once in a composition root (`RulesData.load_default()`)
+    `StatRegistry` and the compiled `unit_types` and `commander_types`. Create it once in a composition root
+    (`RulesData.load_default()`)
     and pass it in; there are no autoloads.
+  - Commanders have their own catalog (`data/stats/commander_stat_catalog.tres`, `RulesData.commander_stats`,
+    ids in `CommanderStatIds`; pool `tactics_points`). Units and commanders use **different catalogs**, so
+    stat indices differ: resolve ids through the holder's own registry (`actor.stats.registry()`), never a
+    shared one. `StatCatalog.validate(required_stats, required_pools)` takes each catalog's required ids.
   - Refer to stats in code only through `StatIds` constants. Stats that only data refers to need no constant,
     but every `StatIds.REQUIRED` stat must exist in the catalog.
   - **Change unit stats only through `StatChangeService`** (`BattleServices.stat_changes`): it applies
     consequences (max HP → `StackHealth` shift, pool max → clamp) and returns events. Never call
     `StatBlock.add_modifier` from game code. Base values never change in battle; permanent changes are
-    modifiers with their own `source`. The one exception is unit construction: `BattleUnit.create` installs
-    the type's passive abilities (`PassiveAbilities`, source `ability:<id>`) before HP and pools are built.
+    modifiers with their own `source`. The one exception is actor construction: `ActorParts.build` (units
+    and commanders) installs the type's passive abilities (`PassiveAbilities`, source `ability:<id>`) before
+    HP and pools are built.
+  - `StatChangeService` and `DamageRequest` are still typed to `BattleUnit`: commander stat changes and
+    commander-sourced damage need them generalised first.
   - `StatCalculator` is the only implementation of the modifier formula, including the stack-scaled
     damage variant.
   - New consequences of a stat change: `StatChangeService.register_handler` (keyed by stat id).
   - A battle carries its rules (`BattleState.rules`). Resolve stat ids for a battle through
-    `state.rules.stats` or `unit.stats.registry()`, never through a separately loaded registry: stat indices
-    differ between catalogs.
+    `state.rules.stats` (units) or `actor.stats.registry()`, never through a separately loaded registry:
+    stat indices differ between catalogs.
 - **Combat** (`sim/combat/`, spec in `docs/design/attacks-and-damage.md`):
   - **Remove HP only through `DamageService.deal`** (`BattleServices.damage`). It rolls the crit, applies
     the result, handles death and returns `damage_dealt` / `unit_health_changed` / `unit_died` events.
-    Future abilities, triggers and area damage build a `DamageRequest` and call it.
+    Future abilities, triggers and area damage build a `DamageRequest` and call it. A target that isn't a
+    living unit of the battle (a corpse) gets nothing and no events, so a stack dies once.
   - `DamageCalculator` is the pure pipeline (no RNG, no mutation): resolution, the client preview
-    (`DamageCalculator.preview`) and AI all use it. `DEFENSE_K` lives there.
+    (`DamageCalculator.preview`) and AI all use it. `DEFENCE_K` lives there. The minimum-1 rule runs before
+    the damage hooks, so hooks can bring damage to exactly 0.
+  - Position-dependent damage (cover, flanking; future) reads `DamageRequest.source_anchor` (the planned
+    anchor in a move-then-attack preview), never `source.anchor`.
   - **Attack legality is defined once**, in `AttackTargeting.check` (hostile, range, line of sight; it can also
     check from a hypothetical anchor). The order handler, client highlights, `AttackPlanner` (move-then-attack)
     and AI use it. The basic attack's definition is `BasicAttack.profile_for` → `AttackProfile`.
@@ -136,16 +160,39 @@ Target layout under `godot_files/`:
   - Before phase: `DamageHook`s run inside the damage pipeline and must be **pure** (edit only the
     `PendingDamage`), so `DamageService.preview` includes them. Side effects are after-phase
     `TriggerListener`s whose `TriggerAction` uses `TriggerServices` (e.g. `damage.deal`).
-  - New reactions are new rules on a `TriggerProvider` (`BattleServices.code_triggers` for code; data-driven
-    providers later), never edits to `DamageService`.
+  - **Trigger rules belong to the battle**: `state.triggers` (`BattleTriggers`) holds plain-data
+    `TriggerRuleSpec`s (id, kind, owner, params; serializable). What a kind does is a `TriggerRuleKind`
+    registered on `BattleServices.trigger_kinds`; add rules only with `trigger_kinds.install(state, spec)`
+    (validates). `StateTriggerProvider` builds them; services hold no per-battle rules. New reactions are new
+    kinds (or data-driven providers later), never edits to `DamageService`. Tests: `TriggerFixtures.install`.
   - Every damage application records a `ValueTrace` (each step and contribution with its source),
     carried by `damage_dealt`. The stat pipeline fills it (`StatCalculator` takes an optional trace).
   - Client previews use `services.damage.preview(state, request)`, not `DamageCalculator` directly.
-- **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`). `stats` lists only non-default values;
-  variants set `parent` and list only differences (`tags` adds, `tags_removed` removes). `UnitTypeCompiler`
-  resolves and validates them into a shared `UnitType`; a `BattleUnit` holds `type`, `stats` (`StatBlock`),
-  `health` (`StackHealth`) and `pools`. `count` comes from the placement or army, not the unit type.
-  `test_data_integrity.gd` compiles every unit file.
+- **Actors** (`sim/actors/`, specs in `docs/design/units-and-stats.md` and `commanders-in-battle.md`): the
+  things that take turns come in two sibling kinds, **units** (stacks on the grid) and **commanders** (one per
+  side at most, off the grid).
+  - The three class families mirror each other: data `ActorDef` → `UnitDef` / `CommanderDef`; compiled
+    `ActorType` → `UnitType` / `CommanderType`; runtime `BattleActor` → `BattleUnit` / `BattleCommander`.
+    Base classes never reference their subclasses. `BattleActor` holds `id`, `side`, `stats`, `pools`
+    (`ActorPools`) and `tags` (`ActorTags`), plus `speed()` and `is_commander()`.
+  - `ActorTypeCompiler.compile` is the **one place** for `parent` inheritance and validation (stats and tags
+    must exist in the holder's catalog; a commander def with `hp` or a unit def with `magic` is an error).
+    `UnitTypeCompiler` is a thin wrapper adding `movement_mode` / size. `ActorTypeRegistry` holds the
+    compiled types. `ActorParts.build` makes stats, tags and pools for both kinds (passives before pools).
+  - `state.actor(id)` finds a living unit or a commander whose side still has a living unit;
+    `state.unit(id)` finds grid units only. Turn flow, triggers and the HUD use `actor`; grid, occupancy,
+    movement and attacks use `unit`. `sorted_actors()` is the deterministic iteration.
+    Commander ids follow the unit ids, in ascending side order.
+  - A commander **leaves the battle with its side** (`side_in_battle(side)`: no living unit), like a dead stack.
+    Commanders never count for victory and never occupy the grid. Scenarios place them with
+    `CommanderPlacement` (`BattleScenarioDef.commanders`).
+  - **Tactics Points** are a side-wide pool (`state.side_pool(side, &"tactics_points")`), capped by the
+    commander's `max_tactics_points`; a side without a commander has none. Units keep their own `energy`.
+- **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`), one `data/commanders/<id>.tres` per
+  commander (`CommanderDef`). `stats` lists only non-default values; variants set `parent` and list only
+  differences (`tags` adds, `tags_removed` removes). Compiling yields a shared `UnitType` / `CommanderType`; a
+  `BattleUnit` holds `type`, `stats` (`StatBlock`), `health` (`StackHealth`) and `pools`. `count` comes from
+  the placement or army, not the unit type. `test_data_integrity.gd` compiles every unit and commander file.
 - `StringName` `<` compares internal pointers, not text, and the order changes between runs. Sort
   `StringName`s with `sort_custom` on `String(...)` for deterministic order.
 - Grid conventions: cells are `Vector2i` with origin top-left and y down. A unit's position is its **anchor**

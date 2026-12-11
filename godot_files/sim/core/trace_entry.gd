@@ -3,14 +3,14 @@ extends RefCounted
 ## One step of a traced computation: what changed the value, by how much, from which source.
 ## Steps used so far (docs/design/attacks-and-damage.md §4.5):
 ##   stat pipeline: base, add, percent, multiply, set, clamp
-##   damage:        ability_percent, crit, defense, taken, hook, cancel, minimum
+##   damage:        ability_percent, crit, defence, taken, hook, cancel, minimum
 
 var step: StringName
 ## The stat the entry belongs to (stat pipeline entries), else empty.
 var stat: StringName
 ## Who caused it: a modifier source ("ability:anti_infantry"), a hook id, or empty for rule steps.
 var source: StringName
-## The step's own parameter: the modifier value, the count, the defense D, a percentage...
+## The step's own parameter: the modifier value, the count, the defence D, a percentage...
 var value: int
 var before: int
 var after: int

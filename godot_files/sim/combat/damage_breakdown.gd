@@ -9,9 +9,9 @@ var base := 0
 var critical := false
 ## Step 3 (equals `base` without a crit).
 var after_crit := 0
-## Step 4: max(0, defense − armor penetration); 0 if the damage ignores defense.
-var effective_defense := 0
-var after_defense := 0
+## Step 4: max(0, defence − armor penetration); 0 if the damage ignores defence.
+var effective_defence := 0
+var after_defence := 0
 ## Step 5: the target's damage_taken percentage.
 var damage_taken := 100
 var after_taken := 0

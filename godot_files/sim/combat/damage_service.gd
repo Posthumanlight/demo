@@ -6,7 +6,8 @@ extends RefCounted
 ## After-phase reactions are not its business: the events it returns go through TriggerDispatcher.
 ##
 ## Events, in order: damage_dealt (with the full trace), unit_health_changed, then unit_died if the stack
-## is wiped out.
+## is wiped out. Damage to a target that isn't a living unit of this battle (a corpse) does nothing and
+## returns no events, so a stack dies exactly once (§6). The source may be dead (death-burst triggers).
 
 var _hooks: DamageHookSource
 
@@ -17,6 +18,8 @@ func _init(hooks: DamageHookSource = null) -> void:
 
 func deal(state: BattleState, request: DamageRequest) -> Array[BattleEvent]:
 	var target := request.target
+	if target == null or state.unit(target.id) != target:
+		return []
 	var critical := roll_critical(state, DamageCalculator.crit_chance(request))
 	var breakdown := DamageCalculator.compute(request, critical, _hooks.hooks_for(state), state)
 	var killed := target.health.take_damage(breakdown.amount, target.stats.value(StatIds.HP))

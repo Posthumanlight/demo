@@ -10,7 +10,7 @@ signal deselect_pressed
 signal end_turn_pressed
 
 const SHOWN_STATS: Array[StringName] = [
-	StatIds.HP, StatIds.ATTACK, StatIds.DEFENSE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
+	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
 ]
 const HINT := "The active unit (gold) is selected. Tap a green cell to preview a move, tap it again to move " \
 	+ "(once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
@@ -112,21 +112,37 @@ func show_turns(state: BattleState) -> void:
 		child.queue_free()
 	var shown := 0
 	for id in turns.remaining():
-		var unit := state.unit(id)
-		if unit == null:
+		var actor := state.actor(id)
+		if actor == null:
 			continue
 		var line := Label.new()
 		var marker := "> " if turns.is_active(id) else "   "
-		line.text = "%s%s x%d  #%d" % [marker, unit.display_name(), unit.health.count, id]
-		line.modulate = _palette.color_for(unit.side)
+		line.text = marker + describe_actor(actor)
+		line.modulate = _palette.color_for(actor.side)
 		_order_list.add_child(line)
 		shown += 1
 		if shown >= ORDER_SHOWN:
 			break
 	var running := turns.has_started() and not state.is_over()
 	_end_turn.disabled = not running
-	_turn_status.text = "Move: %s   Action: %s" % [
-		"ready" if turns.can_move() else "used", "ready" if turns.can_act() else "used"] if running else ""
+	_turn_status.text = _turn_status_text(state) if running else ""
+
+
+func _turn_status_text(state: BattleState) -> String:
+	var commander := state.commander(state.turns.active_id())
+	if commander != null:
+		var tp := commander.tactics_points()
+		return "Commander's turn: TP %d/%d" % [tp.current, tp.max_value(commander.stats)]
+	return "Move: %s   Action: %s" % [
+		"ready" if state.turns.can_move() else "used", "ready" if state.turns.can_act() else "used"]
+
+
+## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander. Static so tests can check it.
+static func describe_actor(actor: BattleActor) -> String:
+	var unit := actor as BattleUnit
+	if unit != null:
+		return "%s x%d  #%d" % [unit.display_name(), unit.health.count, unit.id]
+	return "[Cmd] %s  #%d" % [actor.display_name(), actor.id]
 
 
 ## The battle is over: winner banner, no more turns.
@@ -154,31 +170,48 @@ func show_unit(unit: BattleUnit) -> void:
 	if unit == null:
 		_info.text = "No unit selected"
 		return
-	var tag_names := PackedStringArray()
-	for tag in unit.tags.effective(true):
-		tag_names.append("[%s]" % unit.tags.display_name(tag))
-	var tags := " ".join(tag_names) if not tag_names.is_empty() else "-"
-	var ability_names := PackedStringArray()
-	for ability in unit.type.abilities:
-		ability_names.append(ability.display_name)
 	var lines := PackedStringArray([
 		"%s  #%d  (side %d)" % [unit.display_name(), unit.id, unit.side],
 		"Creatures: %d   top HP: %d" % [unit.health.count, unit.health.top_hp],
 	])
 	for id in SHOWN_STATS:
-		lines.append(_stat_line(unit, id))
+		lines.append(_stat_line(unit.stats, id))
 	lines.append("Mode: %s" % unit.movement_mode())
-	lines.append("Tags: %s" % tags)
-	if not ability_names.is_empty():
-		lines.append("Abilities: %s" % ", ".join(ability_names))
+	lines.append_array(_tag_and_ability_lines(unit.tags, unit.type.abilities))
 	_info.text = "\n".join(lines)
 
 
+## A commander's info: stats, Tactics Points, tags and abilities. Commanders take no orders from taps.
+func show_commander(c: BattleCommander) -> void:
+	_status.text = "Commander's turn: no move or attack. Tap End turn to pass. Tap units to inspect them."
+	var lines := PackedStringArray(["%s  #%d  (side %d)" % [c.display_name(), c.id, c.side]])
+	for id in CommanderStatIds.REQUIRED:
+		lines.append(_stat_line(c.stats, id))
+	var tp := c.tactics_points()
+	lines.append("Tactics Points: %d/%d" % [tp.current, tp.max_value(c.stats)])
+	lines.append_array(_tag_and_ability_lines(c.tags, c.type.abilities))
+	_info.text = "\n".join(lines)
+
+
+## "Tags: [Infantry] [Veteran]" and, when there are any, "Abilities: A, B". Shared by units and commanders.
+func _tag_and_ability_lines(tags: ActorTags, abilities: Array[AbilityDef]) -> PackedStringArray:
+	var tag_names := PackedStringArray()
+	for tag in tags.effective(true):
+		tag_names.append("[%s]" % tags.display_name(tag))
+	var lines := PackedStringArray(["Tags: %s" % (" ".join(tag_names) if not tag_names.is_empty() else "-")])
+	var ability_names := PackedStringArray()
+	for ability in abilities:
+		ability_names.append(ability.display_name)
+	if not ability_names.is_empty():
+		lines.append("Abilities: %s" % ", ".join(ability_names))
+	return lines
+
+
 ## "Attack: 6" or, when modified, "Attack: 9 (base 6)". Names come from the stat catalog.
-func _stat_line(unit: BattleUnit, id: StringName) -> String:
-	var name := unit.stats.registry().def_of(id).display_name
-	var value := unit.stats.value(id)
-	var base := unit.stats.base(id)
+func _stat_line(stats: StatBlock, id: StringName) -> String:
+	var name := stats.registry().def_of(id).display_name
+	var value := stats.value(id)
+	var base := stats.base(id)
 	return "%s: %d" % [name, value] if value == base else "%s: %d (base %d)" % [name, value, base]
 
 
@@ -194,8 +227,8 @@ func show_attack_preview(preview: DamagePreview, attacker: BattleUnit) -> void:
 	_status.text = "\n".join(lines)
 
 
-## One line per contribution in a damage trace: modifiers and hooks (by source) and the defense step.
-## E.g. "Anti-Infantry: +100 % attack", "Defense 2: 36 -> 35". Static so tests can check the wording.
+## One line per contribution in a damage trace: modifiers and hooks (by source) and the defence step.
+## E.g. "Anti-Infantry: +100 % attack", "Defence 2: 36 -> 35". Static so tests can check the wording.
 static func describe_trace(trace: ValueTrace, attacker: BattleUnit) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for e in trace.entries:
@@ -213,9 +246,9 @@ static func describe_trace(trace: ValueTrace, attacker: BattleUnit) -> PackedStr
 				lines.append("%s: %d -> %d damage" % [who, e.before, e.after])
 			&"cancel":
 				lines.append("%s: damage cancelled" % who)
-			&"defense":
+			&"defence":
 				if e.value > 0:
-					lines.append("Defense %d: %d -> %d" % [e.value, e.before, e.after])
+					lines.append("Defence %d: %d -> %d" % [e.value, e.before, e.after])
 	return lines
 
 

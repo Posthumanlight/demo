@@ -9,7 +9,7 @@ display_name = "Trooper"
 stats = Dictionary[StringName, int]({
 &"attack": 3,
 &"attack_range": 4,
-&"defense": 2,
+&"defence": 2,
 &"hp": 10,
 &"movement": 5,
 &"speed": 6

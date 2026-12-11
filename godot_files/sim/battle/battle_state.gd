@@ -16,9 +16,15 @@ var random: BattleRandom
 var turns: TurnState
 ## How the battle ended; null while it is running.
 var outcome: BattleOutcome
+## The battle's trigger rules, as data (conditions-and-events.md §4.6); add them via
+## BattleServices.trigger_kinds.install.
+var triggers := BattleTriggers.new()
 var occupancy := OccupancyMap.new()
 var _units: Dictionary[int, BattleUnit] = {}
 var _corpses: Dictionary[int, BattleUnit] = {}
+var _commanders: Dictionary[int, BattleCommander] = {}
+## Living units per side (a commander is in the battle only while its side has one).
+var _living_by_side: Dictionary[int, int] = {}
 var _modifier_order := 0
 
 
@@ -38,6 +44,7 @@ func is_over() -> bool:
 func add_unit(new_unit: BattleUnit) -> void:
 	_units[new_unit.id] = new_unit
 	occupancy.place(new_unit)
+	_living_by_side[new_unit.side] = _living_by_side.get(new_unit.side, 0) + 1
 
 
 ## The living unit with this id, or null.
@@ -51,6 +58,7 @@ func kill_unit(dead: BattleUnit) -> void:
 		return
 	occupancy.remove(dead)
 	_units.erase(dead.id)
+	_living_by_side[dead.side] = _living_by_side.get(dead.side, 0) - 1
 	_corpses[dead.id] = dead
 
 
@@ -81,6 +89,70 @@ func sorted_units() -> Array[BattleUnit]:
 	for id in sorted_unit_ids():
 		out.append(_units[id])
 	return out
+
+
+func add_commander(c: BattleCommander) -> void:
+	_commanders[c.id] = c
+
+
+## The commander with this id, in the battle or not, or null.
+func commander(id: int) -> BattleCommander:
+	return _commanders.get(id)
+
+
+## The side's commander, in the battle or not, or null if it has none.
+func commander_of(side: int) -> BattleCommander:
+	for id in _sorted_commander_ids():
+		if _commanders[id].side == side:
+			return _commanders[id]
+	return null
+
+
+## True while the side has a living unit. A commander is in the battle only while its side is.
+func side_in_battle(side: int) -> bool:
+	return _living_by_side.get(side, 0) > 0
+
+
+## The living unit with this id, or the commander with this id if its side is still in the battle.
+func actor(id: int) -> BattleActor:
+	var u: BattleUnit = _units.get(id)
+	if u != null:
+		return u
+	var c: BattleCommander = _commanders.get(id)
+	if c != null and side_in_battle(c.side):
+		return c
+	return null
+
+
+## Every actor that actor() would return, by id.
+func sorted_actors() -> Array[BattleActor]:
+	var ids: Array[int] = []
+	ids.assign(_units.keys())
+	ids.append_array(_commanders.keys())
+	ids.sort()
+	var out: Array[BattleActor] = []
+	for id in ids:
+		var a := actor(id)
+		if a != null:
+			out.append(a)
+	return out
+
+
+## The side commander's pool (e.g. Tactics Points), or null if the side has no commander or no such pool.
+## Raw, like `commander_of`: it still returns the pool of a side that has left the battle; callers that care
+## check `side_in_battle(side)`.
+func side_pool(side: int, pool_id: StringName) -> ResourcePool:
+	var c := commander_of(side)
+	if c == null:
+		return null
+	return c.pools.pool(pool_id)
+
+
+func _sorted_commander_ids() -> Array[int]:
+	var ids: Array[int] = []
+	ids.assign(_commanders.keys())
+	ids.sort()
+	return ids
 
 
 func move_unit(mover: BattleUnit, new_anchor: Vector2i) -> void:

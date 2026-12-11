@@ -19,6 +19,10 @@ func test_adjacent_melee_attacks_in_place() -> void:
 	var p := _plan(state)
 	assert_true(p.ok, p.message)
 	assert_eq(p.path, [])
+	assert_eq(p.anchor, Vector2i(0, 0), "attacks from where it stands")
+	var order := p.order(1, 2)
+	assert_false(order.has_path())
+	assert_eq([order.unit_id, order.target_id], [1, 2])
 
 
 func test_melee_walks_to_the_cheapest_adjacent_stop() -> void:
@@ -28,6 +32,9 @@ func test_melee_walks_to_the_cheapest_adjacent_stop() -> void:
 	assert_true(p.ok, p.message)
 	assert_eq(p.path.back(), Vector2i(4, 1))
 	assert_eq(p.path.size(), 4)
+	assert_eq(p.anchor, Vector2i(4, 1))
+	assert_eq(p.order(1, 2).path, p.path, "one order carries the whole plan")
+	assert_true(services.processor.validate(state, p.order(1, 2)).is_ok(), "the plan is a legal order")
 
 
 func test_equal_cost_stops_break_ties_in_row_major_order() -> void:

@@ -53,7 +53,7 @@ func test_max_increase_leaves_current() -> void:
 
 
 func test_unit_pools_creates_every_catalog_pool() -> void:
-	var pools := UnitPools.new(stats.registry(), stats)
+	var pools := ActorPools.new(stats.registry(), stats)
 	assert_not_null(pools.pool(&"energy"))
 	assert_eq(pools.pool(&"energy").current, 20)
 	assert_null(pools.pool(&"nope"))

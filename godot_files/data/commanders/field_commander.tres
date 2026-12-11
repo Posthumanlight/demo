@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CommanderDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/commander_def.gd" id="1_commander"]
+
+[resource]
+script = ExtResource("1_commander")
+id = &"field_commander"
+display_name = "Field Commander"
+stats = Dictionary[StringName, int]({
+&"attack": 1,
+&"defence": 1,
+&"magic": 1,
+&"max_tactics_points": 10,
+&"speed": 6
+})

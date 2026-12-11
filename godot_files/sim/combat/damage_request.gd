@@ -14,17 +14,25 @@ var tags: Array[StringName] = []
 var base_stat: StringName = StatIds.ATTACK
 ## Share of the scaled amount dealt, in percent.
 var percent := 100
-## "True damage": skips the defense step.
-var ignores_defense := false
+## "True damage": skips the defence step.
+var ignores_defence := false
+## Where the source deals the damage from: its anchor, or the planned anchor of a move-then-attack preview
+## (§4.4). Position-dependent damage rules (cover, flanking; future) read this, never `source.anchor`.
+var source_anchor: Vector2i
 
 
 func _init(p_source: BattleUnit, p_target: BattleUnit) -> void:
 	source = p_source
 	target = p_target
+	source_anchor = p_source.anchor if p_source != null else Vector2i.ZERO
 
 
-static func for_attack(attacker: BattleUnit, target_unit: BattleUnit, profile: AttackProfile) -> DamageRequest:
+## `from_anchor`: where the attack is made from (default: where the attacker stands).
+static func for_attack(attacker: BattleUnit, target_unit: BattleUnit, profile: AttackProfile,
+		from_anchor: Vector2i = Reachability.NO_ANCHOR) -> DamageRequest:
 	var r := DamageRequest.new(attacker, target_unit)
+	if from_anchor != Reachability.NO_ANCHOR:
+		r.source_anchor = from_anchor
 	r.ability = profile
 	r.tags = profile.tags.duplicate()
 	r.base_stat = profile.damage_stat

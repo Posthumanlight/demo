@@ -5,16 +5,17 @@ extends RefCounted
 ##   1–2. base = (per-creature value + flat mods) × count, then percent/multiply mods (StatBlock.scaled_value)
 ##        × the request's percent
 ##   3.   crit: × crit_multiplier %
-##   4.   defense: D = max(0, defense − armor_penetration); × K / (K + D)   (skipped by ignores_defense)
+##   4.   defence: D = max(0, defence − armor_penetration); × K / (K + D)   (skipped by ignores_defence)
 ##   5.   × damage_taken %
-##   before phase: every damage hook, in listener order (pure: they only edit the PendingDamage)
-##   6.   minimum 1 if base > 0, damage_taken > 0 and not cancelled
+##   6.   minimum 1 if base > 0 and damage_taken > 0 (protects the stat pipeline only)
+##   before phase: every damage hook, in listener order (pure: they only edit the PendingDamage); a hook may
+##        set any amount ≥ 0, so a full shield brings the damage to exactly 0
 ## Source stats are read with the source as `self`, target stats with the target as `self`; both see the
 ## whole interaction (source, target, ability), so conditional modifiers apply. Every step and contribution
 ## is recorded in the breakdown's trace.
 
-## Defense constant K: D = K halves the damage. The single place to tune it.
-const DEFENSE_K := 100
+## Defence constant K: D = K halves the damage. The single place to tune it.
+const DEFENCE_K := 100
 
 
 ## `hooks`: before-phase damage hooks in order (DamageHookSource.hooks_for); `state` resolves hook owners.
@@ -41,14 +42,14 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 		dmg = crit
 	b.after_crit = dmg
 
-	if not request.ignores_defense:
-		var defense := target.stats.value_in(StatIds.DEFENSE, target_ctx, trace)
+	if not request.ignores_defence:
+		var defence := target.stats.value_in(StatIds.DEFENCE, target_ctx, trace)
 		var penetration := source.stats.value_in(StatIds.ARMOR_PENETRATION, source_ctx, trace)
-		b.effective_defense = maxi(0, defense - penetration)
-		var reduced := StatCalculator.floor_div(dmg * DEFENSE_K, DEFENSE_K + b.effective_defense)
-		trace.add(&"defense", &"", &"", b.effective_defense, dmg, reduced)
+		b.effective_defence = maxi(0, defence - penetration)
+		var reduced := StatCalculator.floor_div(dmg * DEFENCE_K, DEFENCE_K + b.effective_defence)
+		trace.add(&"defence", &"", &"", b.effective_defence, dmg, reduced)
 		dmg = reduced
-	b.after_defense = dmg
+	b.after_defence = dmg
 
 	b.damage_taken = target.stats.value_in(StatIds.DAMAGE_TAKEN, target_ctx, trace)
 	var taken := StatCalculator.floor_div(dmg * b.damage_taken, 100)
@@ -56,19 +57,18 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 	dmg = taken
 	b.after_taken = dmg
 
+	if b.base > 0 and b.damage_taken > 0 and dmg < 1:
+		trace.add(&"minimum", &"", &"", 1, dmg, 1)
+		dmg = 1
+
 	var pending := PendingDamage.new(request, dmg, trace)
 	for hook in hooks:
 		var context := TriggerContexts.for_damage(state, pending, hook.owner_id)
 		if hook.condition == null or hook.condition.is_met(context):
 			hook.adjust(pending, context)
-	dmg = pending.amount
-	b.after_hooks = dmg
+	b.after_hooks = pending.amount
 	b.cancelled = pending.cancelled
-
-	if b.base > 0 and b.damage_taken > 0 and dmg < 1 and not b.cancelled:
-		trace.add(&"minimum", &"", &"", 1, dmg, 1)
-		dmg = 1
-	b.amount = maxi(0, dmg)
+	b.amount = maxi(0, pending.amount)
 	return b
 
 

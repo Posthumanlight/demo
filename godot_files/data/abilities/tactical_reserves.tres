@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="1_ability"]
+[ext_resource type="Script" path="res://sim/data/stat_modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="reserves_bonus"]
+script = ExtResource("2_mod")
+stat = &"max_tactics_points"
+kind = 0
+value = 5
+
+[resource]
+script = ExtResource("1_ability")
+id = &"tactical_reserves"
+display_name = "Tactical Reserves"
+description = "+5 maximum Tactics Points."
+kind = 0
+modifiers = Array[ExtResource("2_mod")]([SubResource("reserves_bonus")])

@@ -43,6 +43,12 @@ const PLACEMENTS := [
 	[&"titan", 3, Vector2i(12, 6), 1],
 ]
 
+## [commander id, side]. Side 3 has none, so it has no Tactics Points.
+const COMMANDERS := [
+	[&"field_commander", 1],
+	[&"tactician", 2],
+]
+
 
 func _init() -> void:
 	var errors := _generate()
@@ -71,7 +77,10 @@ func _generate() -> PackedStringArray:
 	var placements: Array[UnitPlacement] = []
 	for p: Array in PLACEMENTS:
 		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2], p[3]))
-	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])])
+	var commanders: Array[CommanderPlacement] = []
+	for c: Array in COMMANDERS:
+		commanders.append(CommanderPlacement.create(c[1], load("res://data/commanders/%s.tres" % c[0])))
+	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])], commanders)
 	var check := BattleFactory.from_scenario(scenario, RulesData.load_default(), 1)
 	if not check.is_ok():
 		return check.errors
