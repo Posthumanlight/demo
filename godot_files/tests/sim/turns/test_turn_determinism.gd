@@ -231,3 +231,92 @@ func test_same_seed_and_log_give_the_same_state_with_every_ability() -> void:
 	assert_eq(first["units"][4][1], 4, "Resurrect brought the wounded stack back to 4 creatures")
 	assert_eq(first["actors"][1]["cooldowns"], [["line_shot", 3]], "the snapshot holds the gunship's cooldown")
 	assert_eq(first["side_tp"][1], 60 - 5 - 8 - 8 - 10, "and side 1's TP after the four skills")
+
+
+## Objective play (Review Focus 4): sites, primaries, secondary hands, VP and site owners replay identically.
+## Unit 1 (side 1, speed 6) steps onto site S, then kills the weak foe stack 2. Both foe stacks share one type,
+## and the pool is only "destroy an enemy <type>" with hand size 1, so side 1's hand is that mission for the foe
+## type: the kill completes it and a replacement is dealt (the other foe stack is still alive).
+func _initial_with_objectives() -> BattleState:
+	var shooter := {StatIds.ATTACK: 5, StatIds.ATTACK_RANGE: 8, StatIds.CRIT_CHANCE: 50, StatIds.SPEED: 6}
+	var foe := UnitDef.create(&"foe", {StatIds.SIZE: 1, StatIds.MOVEMENT: 5, StatIds.SPEED: 1, StatIds.HP: 5},
+		[] as Array[StringName], UnitDef.MODE_GROUND)
+	var pool := [load("res://data/objectives/hunt_type.tres")]
+	return BattleBuilder.new().with_seed(SEED).map([".........", ".........", "........."]) \
+		.unit(1, Vector2i(0, 0)).with_stats(shooter).count(10) \
+		.typed_unit(foe, 2, Vector2i(4, 0)).count(2) \
+		.typed_unit(foe, 2, Vector2i(8, 2)).count(30) \
+		.site(&"S", Vector2i(1, 0), "Site S").site(&"T", Vector2i(7, 2), "Site T") \
+		.primary(1, load("res://data/objectives/destroy_enemy.tres")) \
+		.primary(2, load("res://data/objectives/take_sites.tres")) \
+		.secondaries(pool, 1).vp_cap(60).round_limit(8).build()
+
+
+func _hands_of(state: BattleState) -> Dictionary:
+	var hands := {}
+	for side: int in [1, 2]:
+		var hand := []
+		for m in state.objectives.hand(side):
+			hand.append(m.to_dict())
+		hands[side] = hand
+	return hands
+
+
+func _replay_objectives() -> Dictionary:
+	var state := _initial_with_objectives()
+	var events := []
+	for e in services.engine.start_battle(state):
+		events.append(e.to_dict())
+	var initial_hands := _hands_of(state)
+	var orders := [MoveOrder.new(1, [Vector2i(1, 0)]), AttackOrder.new(1, 2)]
+	var codec := BattleOrderCodec.create_default()
+	var guard := 0
+	while not state.is_over() and state.turns.round_number < 3 and guard < 30:
+		var order: BattleOrder
+		if not orders.is_empty():
+			order = orders.pop_front()
+		else:
+			order = EndTurnOrder.new(state.turns.active_id())
+		var entry: Dictionary = JSON.parse_string(JSON.stringify(order.to_dict()))
+		var decoded := codec.decode(entry)
+		assert_true(decoded.is_ok(), str(decoded.errors))
+		var r := services.engine.submit(state, decoded.value)
+		assert_true(r.is_ok(), "%s: %s" % [entry, r.message])
+		for e in r.events:
+			events.append(e.to_dict())
+		guard += 1
+	var snapshot := _snapshot(state)
+	snapshot["events"] = events
+	var obj := state.objectives
+	var vp := {}
+	var owners := {}
+	for side: int in [1, 2]:
+		vp[side] = obj.side_vp(side)
+	for s in obj.sorted_sites():
+		owners[String(s.id)] = s.owner_side
+	snapshot["vp"] = vp
+	snapshot["hands"] = _hands_of(state)
+	snapshot["initial_hands"] = initial_hands
+	snapshot["owners"] = owners
+	snapshot["outcome"] = [] if state.outcome == null else [Array(state.outcome.winner_sides), state.outcome.reason]
+	return snapshot
+
+
+func test_same_seed_and_log_give_the_same_objective_state() -> void:
+	var first := _replay_objectives()
+	var second := _replay_objectives()
+	assert_eq(first, second, "identical events, VP, hands, site owners and outcome")
+	assert_eq(first["owners"]["S"], 1, "unit 1 captured the site it moved onto")
+	assert_eq(first["corpses"], [2], "the weak stack died")
+	assert_gt(first["vp"][1], 0, "side 1 scored")
+	assert_gt(first["turns"][0], 1, "a round ended")
+	assert_gt(int(first["random"]["draws"]), 0)
+	var types := []
+	for e: Dictionary in first["events"]:
+		types.append(e["type"])
+	var completed := types.find("mission_completed")
+	assert_gt(completed, -1, "the secondary was completed")
+	assert_gt(types.find("mission_dealt", completed + 1), completed, "and a replacement was dealt after it")
+	assert_eq(first["initial_hands"][1].size(), 1)
+	assert_eq(first["hands"][1].size(), 1, "side 1's hand is refilled")
+	assert_ne(first["hands"][1][0]["id"], first["initial_hands"][1][0]["id"], "with a new mission")

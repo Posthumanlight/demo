@@ -4,6 +4,8 @@ extends RefCounted
 ## scenes, server, tests) create this instead of assembling the pieces themselves.
 ## Orders go through `engine` (turn rules and triggers included); `processor` is the bare dispatcher behind it.
 ## Active abilities are validated, resolved and previewed by `abilities` (AbilityService).
+## Objective play (sites, missions, VP) is `objectives` (ObjectiveService), reached through its trigger
+## provider, battle-start step and round-end step.
 ## Trigger rules belong to each battle (state.triggers); what each rule kind does is registered on
 ## `trigger_kinds`, and rules are added with `trigger_kinds.install(state, spec)`.
 
@@ -14,6 +16,8 @@ var processor: BattleOrderProcessor
 var stat_changes: StatChangeService
 var damage: DamageService
 var abilities: AbilityService
+## The one writer of state.objectives (sites, missions, VP).
+var objectives: ObjectiveService
 var victory: VictoryRules
 var turns: TurnSequencer
 var triggers: TriggerRegistry
@@ -30,7 +34,9 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 	s.pathfinder = Pathfinder.new(s.rules_factory)
 	s.stat_changes = StatChangeService.new()
 	s.trigger_kinds = TriggerRuleKinds.new()
-	s.triggers = TriggerRegistry.new().register_provider(StateTriggerProvider.new(s.trigger_kinds))
+	s.objectives = ObjectiveService.new()
+	s.triggers = TriggerRegistry.new().register_provider(StateTriggerProvider.new(s.trigger_kinds)) \
+		.register_provider(ObjectiveTriggerProvider.new(s.objectives))
 	s.damage = DamageService.new(s.triggers)
 	s.abilities = AbilityService.new(s.damage, s.stat_changes)
 	s.dispatcher = TriggerDispatcher.new(s.triggers, TriggerServices.new(s.damage, s.stat_changes, s.abilities))
@@ -40,7 +46,10 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage, moves)) \
 		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new()) \
 		.register(UseAbilityOrder.TYPE, UseAbilityHandler.new(s.abilities))
-	s.victory = VictoryRules.new().register(LastAllianceStanding.new())
-	s.turns = TurnSequencer.new(s.victory).register_start_step(AbilityCooldownStep.new()).register_start_step(EnergyRegenStep.new())
+	s.victory = VictoryRules.new().register(LastAllianceStanding.new()) \
+		.register(VictoryPointCap.new()).register(RoundLimit.new())
+	s.turns = TurnSequencer.new(s.victory).register_start_step(AbilityCooldownStep.new()).register_start_step(EnergyRegenStep.new()) \
+		.register_battle_start_step(ObjectiveStartStep.new(s.objectives)) \
+		.register_round_end_step(ObjectiveRoundEndStep.new(s.objectives))
 	s.engine = BattleEngine.new(s.processor, s.turns, s.dispatcher)
 	return s

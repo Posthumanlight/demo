@@ -17,6 +17,7 @@ var _rows := PackedStringArray()
 var _placements: Array[UnitPlacement] = []
 var _commanders: Array[CommanderPlacement] = []
 var _alliances: Array[PackedInt32Array] = []
+var _objectives: ObjectiveSetup
 var _rules: RulesData
 var _seed := 1
 
@@ -54,6 +55,13 @@ func unit(side: int, anchor: Vector2i, size: int = 1, move: int = 5,
 		mode: StringName = UnitDef.MODE_GROUND, tags: Array[StringName] = []) -> BattleBuilder:
 	var stats := {StatIds.SIZE: size, StatIds.MOVEMENT: move}
 	var def := UnitDef.create(StringName("u%d" % (_placements.size() + 1)), stats, tags, mode)
+	_placements.append(UnitPlacement.create(def, side, anchor))
+	return self
+
+
+## Places a stack of the given unit def (e.g. a variant with a `parent`). Stacks placed with the same def share
+## its type (and with_stats on one changes the def for all of them).
+func typed_unit(def: UnitDef, side: int, anchor: Vector2i) -> BattleBuilder:
 	_placements.append(UnitPlacement.create(def, side, anchor))
 	return self
 
@@ -96,10 +104,46 @@ func alliance(sides: Array) -> BattleBuilder:
 	return self
 
 
+## Adds an objective site (creates the objective setup on first use).
+func site(id: StringName, cell: Vector2i, display_name: String = "") -> BattleBuilder:
+	_setup().sites.append(ObjectiveSite.create(id, cell, display_name))
+	return self
+
+
+func primary(side: int, def: ObjectiveDef) -> BattleBuilder:
+	_setup().primaries.append(PrimaryAssignment.create(side, def))
+	return self
+
+
+func secondaries(pool: Array, hand_size: int = 2) -> BattleBuilder:
+	var setup := _setup()
+	setup.secondary_pool.clear()
+	for def: ObjectiveDef in pool:
+		setup.secondary_pool.append(def)
+	setup.hand_size = hand_size
+	return self
+
+
+func vp_cap(n: int) -> BattleBuilder:
+	_setup().vp_cap = n
+	return self
+
+
+func round_limit(n: int) -> BattleBuilder:
+	_setup().round_limit = n
+	return self
+
+
+func _setup() -> ObjectiveSetup:
+	if _objectives == null:
+		_objectives = ObjectiveSetup.new()
+	return _objectives
+
+
 func scenario() -> BattleScenarioDef:
 	var parsed := AsciiMapParser.parse(_rows, legend())
 	assert(parsed.is_ok(), "BattleBuilder: bad map: %s" % [parsed.errors])
-	return BattleScenarioDef.create(parsed.value, _placements, _alliances, _commanders)
+	return BattleScenarioDef.create(parsed.value, _placements, _alliances, _commanders, _objectives)
 
 
 ## Builds the state; returns null (and the calling test should fail) if the setup is invalid.

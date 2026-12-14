@@ -13,12 +13,15 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 		return SimResult.fail(PackedStringArray(["no rules data"]))
 	var errors := scenario.map.validate()
 	errors.append_array(SideRelations.validate_alliances(scenario.alliances))
+	if scenario.objectives != null and errors.is_empty():
+		errors.append_array(scenario.objectives.validate(scenario.map, rules.tags, _collect_sides(scenario)))
 	if not errors.is_empty():
 		return SimResult.fail(errors)
 
 	var grid := BattleGrid.new(scenario.map)
 	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances), rules,
 		BattleRandom.new(random_seed))
+	state.objectives = BattleObjectives.from_setup(scenario.objectives, _collect_sides(scenario))
 	for i in scenario.placements.size():
 		var placement := scenario.placements[i]
 		var type_result := _unit_type(rules, placement, i)

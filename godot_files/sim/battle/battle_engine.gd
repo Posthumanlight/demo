@@ -7,7 +7,9 @@ extends RefCounted
 ##   2. the handler validates the order;
 ##   3. the active actor can still pay the order's turn cost;
 ##   4. apply it stage by stage (BattleOrderProcessor; a move-then-attack has two stages), each stage's
-##      events going through the trigger queue (TriggerDispatcher); then pay the full cost;
+##      events going through the trigger queue (TriggerDispatcher), then a victory check; a stage that decides
+##      the battle stops the order there. Then pay the full cost (also when the order was interrupted or
+##      stopped: the cost of an accepted order is always paid);
 ##   5. settle the flow: victory check and end of turn (the cost ended it, or the active actor left), whose
 ##      events go through the queue too, repeated until nothing more is due.
 ## A rejected order leaves the state untouched. The engine knows no order types.
@@ -52,13 +54,22 @@ func submit(state: BattleState, order: BattleOrder) -> OrderResult:
 		return check
 	var cost := _processor.turn_cost(state, order)
 	var result := _processor.process(state, order,
-		func(stage_events: Array[BattleEvent]) -> Array[BattleEvent]: return _dispatcher.process(state, stage_events))
+		func(stage_events: Array[BattleEvent]) -> Array[BattleEvent]: return _after_stage(state, stage_events))
 	if not result.is_ok():
 		return result
 	state.turns.pay(cost)
 	var events := result.events
 	events.append_array(_settle(state, []))
 	return OrderResult.ok(events)
+
+
+## After each stage of an order: the stage's events go through the trigger queue, then victory is checked
+## (TurnSequencer.check_victory), its battle_ended through the queue too. A decided battle stops the order's
+## remaining stages (BattleOrderProcessor stops when state.is_over()).
+func _after_stage(state: BattleState, stage_events: Array[BattleEvent]) -> Array[BattleEvent]:
+	var out := _dispatcher.process(state, stage_events)
+	out.append_array(_dispatcher.process(state, _sequencer.check_victory(state)))
+	return out
 
 
 ## Runs `events` through the trigger queue, then the turn flow (TurnSequencer.after_action) until it has

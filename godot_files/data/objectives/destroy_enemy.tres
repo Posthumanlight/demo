@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DestroyUnitsObjective" format=3]
+
+[ext_resource type="Script" path="res://sim/objectives/destroy_units_objective.gd" id="1_obj"]
+
+[resource]
+script = ExtResource("1_obj")
+id = &"destroy_enemy"
+display_name = "Destroy the enemy"
+category = 0
+vp = 10

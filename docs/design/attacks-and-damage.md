@@ -41,6 +41,9 @@ A unit that isn't in range yet can **move and attack in one order**: the attack 
   illegal (the attacker or the target died, the target is no longer in range), the attack is **interrupted**:
   an `order_interrupted` event records why, no attack is made, and the order's full cost is still paid, so the
   turn ends (as walking into a trap would).
+- Victory is checked after each stage ([objectives-and-victory.md](objectives-and-victory.md) §1). If the move
+  ends the battle (e.g. its site capture takes an alliance over the VP cap), `battle_ended` is the order's last
+  event and no attack is made (the cost is still paid, as above).
 
 ---
 

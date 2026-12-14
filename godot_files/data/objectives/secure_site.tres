@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TakeSiteObjective" format=3]
+
+[ext_resource type="Script" path="res://sim/objectives/take_site_objective.gd" id="1_obj"]
+
+[resource]
+script = ExtResource("1_obj")
+id = &"secure_site"
+display_name = "Secure {site}"
+category = 1
+vp = 15

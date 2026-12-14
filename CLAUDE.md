@@ -9,9 +9,9 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 **asynchronous multiplayer** through an authoritative server.
 
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
-damage, turns, triggers) with a playable sandbox (`client/battle/battle_sandbox.tscn`, the main scene's first
-stop). The adventure map, server, AI and multiplayer below are the **target design**; create missing
-directories following it. No export presets yet.
+damage, turns, triggers, abilities, objectives and victory points) with a playable sandbox
+(`client/battle/battle_sandbox.tscn`, the main scene's first stop). The adventure map, server, AI and
+multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
 **Game rules and specs live in `docs/design/`** (one doc per feature; start with its README). Read the
 relevant doc before changing rules, and update it in the same change as the code and tests.
@@ -78,16 +78,19 @@ Target layout under `godot_files/`:
   - **Multi-stage orders** (move-then-attack = `AttackOrder` with a `path`) are one order: the handler
     validates the whole order up front and splits it with `BattleOrderHandler.stages()`. The processor owns
     the one stage loop: later stages are re-validated after the earlier stages' triggers, and a stage that
-    became illegal yields `order_interrupted` (the full cost is still paid). Handlers' `apply` only sees
-    single-stage orders.
+    became illegal yields `order_interrupted` (the full cost is still paid). After each stage the engine's
+    callback runs the triggers, then `TurnSequencer.check_victory`; once `state.is_over()` the loop stops
+    (`battle_ended` is the last event; the cost is still paid). Handlers' `apply` only sees single-stage orders.
   - Each handler declares what an order uses up with `turn_cost()` (`TurnCost`: move / action / ends turn).
     The attack's flags come from `AttackProfile` (`BasicAttack`).
   - `TurnState` (`state.turns`) is the only turn bookkeeping; `TurnSequencer` is the only code that advances
     rounds and turns. `TurnOrder` sorts `TurnEntry`s (speed, rotated side order, commander first, id;
     `TurnEntry.is_commander`).
   - New start-of-turn behaviour (effect durations, cooldowns, triggers) is a `TurnStartStep`
-    (`run(state, actor: BattleActor)`) registered on the
-    sequencer; new ways to end a battle are `VictoryCondition`s registered on `VictoryRules`.
+    (`run(state, actor: BattleActor)`) registered on the sequencer. Once-per-battle setup is a `BattleStartStep`
+    (after `battle_started`, before round 1) and end-of-round work a `RoundEndStep` (after `round_ended`, with
+    `turns.round_over` true, before the victory check). New ways to end a battle are `VictoryCondition`s
+    registered on `VictoryRules`.
     `state.outcome` is set once the battle is decided.
 - **Dead stacks are corpses.** `DamageService` moves a wiped-out unit to `state.corpse(id)` and off the
   occupancy map; `state.unit()`, `sorted_units()` and occupancy see living units only, so readers never filter.
@@ -147,7 +150,8 @@ Target layout under `godot_files/`:
   `data/tags/tag_catalog.tres` (`TagDef`, with `grants`). Units, abilities and conditions may only use defined
   tags (the compiler and `test_data_integrity.gd` check). Rules ask `has_tag()` or a `TagQuery` on any tag
   carrier (`BattleUnit` answers from its effective set: type tags expanded through `grants` plus runtime
-  grants), never a unit-type id. `RulesData.tags` is the `TagRegistry`.
+  grants), never a unit-type id. `RulesData.tags` is the `TagRegistry`. The one exception: an objective may
+  name an exact unit type as content identity (`DestroyUnitTypeObjective`, objectives-and-victory.md §3.3).
 - **Conditions** (`sim/conditions/`): `Condition` Resources are data and evaluator at once (stateless, never
   change state), evaluated against a `ConditionContext` (roles self, source, target, ability, event + state).
   Stat modifiers (`StatModifierDef.condition`), triggers and damage hooks all use them.
@@ -188,6 +192,29 @@ Target layout under `godot_files/`:
   - Every damage application records a `ValueTrace` (each step and contribution with its source),
     carried by `damage_dealt`. The stat pipeline fills it (`StatCalculator` takes an optional trace).
   - Client previews use `services.damage.preview(state, request)`, not `DamageCalculator` directly.
+- **Objectives and VP** (`sim/objectives/`, `data/objectives/<id>.tres`, spec in
+  `docs/design/objectives-and-victory.md`):
+  - A scenario's `ObjectiveSetup` (`BattleScenarioDef.objectives`, null = no VP play) holds the sites (one tile
+    each), each side's primary (`PrimaryAssignment`), the secondary pool, the hand size, the VP cap and the
+    round limit. `BattleFactory` validates it and builds `state.objectives` (`BattleObjectives`: plain,
+    versioned data — site owners, VP per side, primaries, hands of `Mission`s).
+  - **`ObjectiveService` (`BattleServices.objectives`) is the only code that changes `state.objectives`**:
+    `capture_under`, `score` (the only VP path; emits `victory_points_scored`), `on_event` (primaries, then
+    the hands, over a snapshot; a secondary that scores is completed), `on_round_end` (primaries only),
+    `deal` (the battle's `state.random`, one roll per mission, none without candidates). A side no longer in
+    the battle (`state.side_in_battle`) scores nothing. Readers (victory conditions, HUD) use `BattleObjectives`
+    queries; `VictoryPointCap` and `RoundLimit` share `BattleObjectives.top_alliances` (only alliances with a
+    side still in the battle).
+  - Objective kinds are `ObjectiveDef` Resources, data and evaluator at once (`reacts_to`, `on_event`,
+    `on_round_end`, `candidates`, `is_possible`, `describe`), with `ObjectiveContext` holding the shared
+    helpers (kill credit `credited_victim`, hostile units). **New objectives are data; a new kind is one class.**
+  - Hooks: `ObjectiveTriggerProvider` (a `TriggerProvider`: global capture listener, then the mission listener)
+    for events; `ObjectiveStartStep` (`BattleStartStep`: capture, then deal) and `ObjectiveRoundEndStep`
+    (`RoundEndStep`: primaries, discard, refill) on `TurnSequencer`. VP endings are the `VictoryPointCap` and
+    `RoundLimit` victory conditions (after `LastAllianceStanding`).
+  - Events: `site_captured`, `victory_points_scored`, `mission_dealt`, `mission_completed`,
+    `mission_discarded` (registered in `BattleEventCodec`). Client: `SitesView` markers; the HUD's VP panel
+    follows `victory_points_scored` totals during playback.
 - **Actors** (`sim/actors/`, specs in `docs/design/units-and-stats.md` and `commanders-in-battle.md`): the
   things that take turns come in two sibling kinds, **units** (stacks on the grid) and **commanders** (one per
   side at most, off the grid).

@@ -43,3 +43,20 @@ func test_validate_rejects_side_in_two_alliances() -> void:
 func test_validate_accepts_disjoint_alliances() -> void:
 	var errors := SideRelations.validate_alliances([PackedInt32Array([1, 2]), PackedInt32Array([3, 4])])
 	assert_eq(errors.size(), 0)
+
+
+func test_alliance_helpers_for_one_plus_two_versus_three() -> void:
+	var r := SideRelations.new(PackedInt32Array([1, 2, 3]), [PackedInt32Array([2, 1])])
+	assert_eq(r.alliance_sides(1), PackedInt32Array([1, 2]))
+	assert_eq(r.alliance_sides(2), PackedInt32Array([1, 2]))
+	assert_eq(r.alliance_sides(3), PackedInt32Array([3]))
+	var groups := r.alliances()
+	assert_eq(groups.size(), 2)
+	assert_eq(groups[0], PackedInt32Array([1, 2]))
+	assert_eq(groups[1], PackedInt32Array([3]))
+
+
+func test_alliances_are_ordered_by_smallest_side() -> void:
+	var r := SideRelations.new(PackedInt32Array([1, 2, 3, 4]), [PackedInt32Array([4, 2])])
+	var groups := r.alliances()
+	assert_eq(groups, [PackedInt32Array([1]), PackedInt32Array([2, 4]), PackedInt32Array([3])])

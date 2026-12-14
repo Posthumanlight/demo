@@ -24,4 +24,9 @@ static func create_default() -> SimTypeCodec:
 		.register(OrderInterruptedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return OrderInterruptedEvent.from_dict(d)) \
 		.register(AbilityUsedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return AbilityUsedEvent.from_dict(d)) \
 		.register(ExtraTurnGrantedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return ExtraTurnGrantedEvent.from_dict(d)) \
-		.register(UnitRevivedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitRevivedEvent.from_dict(d))
+		.register(UnitRevivedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return UnitRevivedEvent.from_dict(d)) \
+		.register(SiteCapturedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return SiteCapturedEvent.from_dict(d)) \
+		.register(VictoryPointsScoredEvent.TYPE, func(d: Dictionary) -> BattleEvent: return VictoryPointsScoredEvent.from_dict(d)) \
+		.register(MissionDealtEvent.TYPE, func(d: Dictionary) -> BattleEvent: return MissionDealtEvent.from_dict(d)) \
+		.register(MissionCompletedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return MissionCompletedEvent.from_dict(d)) \
+		.register(MissionDiscardedEvent.TYPE, func(d: Dictionary) -> BattleEvent: return MissionDiscardedEvent.from_dict(d))

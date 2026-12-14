@@ -21,6 +21,7 @@ var state: BattleState
 @onready var _units: UnitsView = $UnitsView
 @onready var _controller: SandboxController = $SandboxController
 @onready var _hud: SandboxHud = $SandboxHud
+var _sites: SitesView
 
 
 func _ready() -> void:
@@ -35,10 +36,16 @@ func _ready() -> void:
 	var palette := side_palette if side_palette else SidePalette.new()
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
 	_units.build(state, palette)
+	_sites = SitesView.new()
+	_sites.name = "SitesView"
+	add_child(_sites)
+	_sites.build(state, palette)
 	_frame_camera(state.grid)
 
 	var events := BattleEventPlayer.new()
 	_units.register_animations(events)
+	_sites.register_animations(events)
+	_hud.register_animations(events, state)
 	_controller.setup(state, services, events, _highlights, _camera)
 	_controller.selection_changed.connect(_hud.show_unit)
 	_controller.commander_active.connect(_hud.show_commander)
@@ -51,9 +58,11 @@ func _ready() -> void:
 	_controller.ability_previewed.connect(func(ability: AbilityDef, preview: AbilityPreview) -> void:
 		_hud.show_ability_preview(ability, preview, state))
 	_hud.ability_pressed.connect(_controller.select_ability)
-	_controller.battle_ended.connect(_hud.show_outcome)
+	_controller.turn_changed.connect(_hud.show_objectives)
+	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: _hud.show_outcome(outcome, state))
 	_hud.set_side_palette(palette)
 	_hud.show_seed(random_seed)
+	_hud.show_objectives(state)
 	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
 	_hud.deselect_pressed.connect(_controller.deselect)
 	_hud.end_turn_pressed.connect(_controller.end_turn)

@@ -7,6 +7,8 @@ extends RefCounted
 
 var _victory: VictoryRules
 var _start_steps: Array[TurnStartStep] = []
+var _battle_start_steps: Array[BattleStartStep] = []
+var _round_end_steps: Array[RoundEndStep] = []
 
 
 func _init(victory: VictoryRules) -> void:
@@ -19,9 +21,24 @@ func register_start_step(step: TurnStartStep) -> TurnSequencer:
 	return self
 
 
-## battle_started, then (unless the scenario is already decided) round 1 and its first turn.
+## Battle-start steps run in registration order, after battle_started.
+func register_battle_start_step(step: BattleStartStep) -> TurnSequencer:
+	_battle_start_steps.append(step)
+	return self
+
+
+## Round-end steps run in registration order, after round_ended.
+func register_round_end_step(step: RoundEndStep) -> TurnSequencer:
+	_round_end_steps.append(step)
+	return self
+
+
+## battle_started, the battle-start steps, then (unless the scenario is already decided) round 1 and its
+## first turn.
 func start_battle(state: BattleState) -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = [BattleStartedEvent.new()]
+	for step in _battle_start_steps:
+		events.append_array(step.run(state))
 	if not _decide(state, events):
 		_start_round(state, 1, events)
 	return events
@@ -41,6 +58,19 @@ func after_action(state: BattleState) -> Array[BattleEvent]:
 		return events
 	if not _decide(state, events) and state.turns.ended:
 		_finish_turn(state, events)
+	return events
+
+
+## The victory check between the stages of a multi-stage order (objectives-and-victory.md §1: e.g. the move of
+## a move-then-attack crosses the VP cap). Returns battle_ended if this check decided the battle, else [].
+## Nothing while the active actor is out of the battle: after_action ends its turn first (§4.1), then decides.
+func check_victory(state: BattleState) -> Array[BattleEvent]:
+	var events: Array[BattleEvent] = []
+	if not state.turns.has_started() or state.outcome != null:
+		return events
+	if state.actor(state.turns.active_id()) == null:
+		return events
+	_decide(state, events)
 	return events
 
 
@@ -83,6 +113,9 @@ func _advance(state: BattleState, events: Array[BattleEvent]) -> void:
 		_start_turn(state, next, events)
 		return
 	events.append(RoundEndedEvent.new(turns.round_number))
+	turns.round_over = true
+	for step in _round_end_steps:
+		events.append_array(step.run(state))
 	if not _decide(state, events):
 		_start_round(state, turns.round_number + 1, events)
 

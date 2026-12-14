@@ -100,6 +100,9 @@ ability, an effect or the terrain under a unit ([conditions-and-events.md](condi
 ## 5. Rules for data authors
 
 - Prefer a tag over a unit-type check. "Bonus vs [Dragon]" works for every future dragon.
+  The one exception: an **objective** may name an exact unit type as content identity ("Destroy an enemy
+  Titan", [objectives-and-victory.md](objectives-and-victory.md) §3.3). Rules (bonuses, targeting, movement)
+  never do.
 - Use `grants` for families: faction tags grant shared faction tags, specific creature tags grant their
   type and race.
 - Don't encode numbers in tags (`armor_3`). Numbers belong in stats ([units-and-stats.md](units-and-stats.md)).
@@ -110,4 +113,4 @@ ability, an effect or the terrain under a unit ([conditions-and-events.md](condi
 
 ## 6. Open questions
 
-- Should objectives and points of interest carry tags (e.g. a [Relic] point only [Human] units can capture)?
+- Should objective sites carry tags (e.g. a [Relic] site only [Human] units can capture)?

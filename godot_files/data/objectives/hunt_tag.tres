@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DestroyTaggedObjective" format=3]
+
+[ext_resource type="Script" path="res://sim/objectives/destroy_tagged_objective.gd" id="1_obj"]
+
+[resource]
+script = ExtResource("1_obj")
+id = &"hunt_tag"
+display_name = "Destroy an enemy [{tag}]"
+category = 1
+vp = 15
+candidate_tags = Array[StringName]([&"infantry", &"vehicle", &"aircraft"])

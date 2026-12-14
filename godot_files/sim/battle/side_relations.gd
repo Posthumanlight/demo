@@ -33,6 +33,33 @@ func side_ids() -> PackedInt32Array:
 	return _sides.duplicate()
 
 
+## The sorted sides of `side`'s alliance, itself included (a singleton for a side in no alliance).
+func alliance_sides(side: int) -> PackedInt32Array:
+	var out := PackedInt32Array([side])
+	var group: int = _alliance_of.get(side, NO_ALLIANCE)
+	if group != NO_ALLIANCE:
+		for other in _sides:
+			if other != side and _alliance_of.get(other, NO_ALLIANCE) == group:
+				out.append(other)
+	out.sort()
+	return out
+
+
+## Every alliance as a sorted group of sides; a side in no alliance is a group of its own. Ordered by each
+## group's smallest side.
+func alliances() -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	var seen: Dictionary[int, bool] = {}
+	for side in _sides:  # ascending, so groups come out ordered by smallest side
+		if seen.has(side):
+			continue
+		var group := alliance_sides(side)
+		for member in group:
+			seen[member] = true
+		out.append(group)
+	return out
+
+
 func is_friendly(a: int, b: int) -> bool:
 	if a == b:
 		return true

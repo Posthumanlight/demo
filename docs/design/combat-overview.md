@@ -21,7 +21,7 @@ which document owns which rule.
 | [effects.md](effects.md) | Buffs and debuffs: durations, stacking, dispels, immunities. |
 | [abilities.md](abilities.md) | Active, passive, triggered, aura and reaction abilities; targeting; costs; operations. |
 | [commanders-in-battle.md](commanders-in-battle.md) | The off-grid commander: its turn, stats, Tactics Points, its skills, its army-wide bonuses. |
-| [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objectives, points of interest, how a battle ends. |
+| [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objective sites, primary and secondary objectives, how a battle ends. |
 
 ---
 
@@ -56,7 +56,9 @@ which document owns which rule.
 | **Effect** | A buff or debuff attached to a unit, with a duration and stacking rule. |
 | **Operation** | A building block an ability or trigger performs: deal damage, heal, apply an effect, move a unit… |
 | **Condition** | A yes/no test used to filter targets, gate bonuses, fire triggers, score objectives. |
-| **VP** | Victory points, earned by alliances through objectives. |
+| **VP** | Victory points, scored by sides through their objectives; an alliance's total is the sum of its sides'. |
+| **Objective site** | A marked tile; a side captures it by ending a move on it and keeps it until another side captures it. |
+| **Primary / secondary** | A side's one primary objective (chosen for the army) and its hand of random secondary missions. |
 
 ---
 
@@ -65,6 +67,7 @@ which document owns which rule.
 ```
 Battle start
   ├─ place armies (scenario deployment), apply battle-start passives and commander bonuses
+  ├─ capture the sites under starting units, deal each side's secondary missions
   ├─ fire BattleStarted triggers
   └─ Round 1
 Round N
@@ -75,9 +78,10 @@ Round N
   │    ├─ The actor's owner submits orders (move, actions, abilities) — or the AI does
   │    ├─ Each order resolves immediately, producing events; triggers and reactions fire
   │    ├─ End of turn: end-of-turn triggers
-  │    └─ Check instant victory (last alliance standing, VP cap)
-  ├─ End of round: score objectives (control points), fire RoundEnded triggers
-  └─ Check victory (VP cap, round limit) → next round or battle end
+  │    └─ Check instant victory (last alliance standing, VP cap); captures and kills score at once
+  ├─ End of round: announce RoundEnded, score objectives (owned sites), refresh secondary missions
+  │    (RoundEnded triggers run after the scoring; turn-order-and-actions.md §5)
+  └─ Check victory (last alliance standing, VP cap, round limit) → next round or battle end
 Battle end
   └─ results: winner (or draw), surviving stack counts, retreated armies → adventure map
 ```

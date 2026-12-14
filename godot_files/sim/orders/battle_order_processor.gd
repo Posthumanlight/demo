@@ -5,7 +5,9 @@ extends RefCounted
 ## New order types are added by registering a handler.
 ## It owns the one stage loop: an order a handler splits into stages (move, then attack) is applied stage by
 ## stage; later stages are re-validated first, and one that became illegal (e.g. the attacker died on the way)
-## stops the order with an order_interrupted event instead of failing it.
+## stops the order with an order_interrupted event instead of failing it. A stage after which the battle is
+## over (state.is_over(), decided by the after-stage callback's victory check) stops the order silently: the
+## battle_ended is the last event.
 
 var _handlers: Dictionary[StringName, BattleOrderHandler] = {}
 
@@ -45,6 +47,8 @@ func process(state: BattleState, order: BattleOrder, after_stage: Callable = Cal
 			push_error("stage %d of a validated '%s' order failed: %s" % [i, order.order_type(), result.message])
 			return result
 		events.append_array(_after(after_stage, result.events))
+		if state.is_over():
+			break
 	return OrderResult.ok(events)
 
 

@@ -212,3 +212,45 @@ func test_commander_actions_per_turn_from_its_catalog() -> void:
 	assert_eq(state.turns.actions_allowed, 2)
 	_end_turn()
 	assert_eq(state.turns.actions_allowed, 1, "the default")
+
+
+class _RecordingBattleStart:
+	extends BattleStartStep
+
+	var log: Array = []
+
+	func run(state: BattleState) -> Array[BattleEvent]:
+		log.append(state.turns.round_number)
+		return [TriggerSkippedEvent.new(&"probe", 0)]
+
+
+class _RecordingRoundEnd:
+	extends RoundEndStep
+
+	var log: Array = []
+
+	func run(state: BattleState) -> Array[BattleEvent]:
+		log.append(state.turns.round_over)
+		return [TriggerSkippedEvent.new(&"probe", 0)]
+
+
+func test_battle_start_step_runs_once_before_round_one() -> void:
+	var step := _RecordingBattleStart.new()
+	services.turns.register_battle_start_step(step)
+	var events := services.turns.start_battle(state)
+	assert_eq(_types(events), [BattleStartedEvent.TYPE, TriggerSkippedEvent.TYPE,
+		RoundStartedEvent.TYPE, TurnStartedEvent.TYPE])
+	assert_eq(step.log, [0], "ran before round 1 began")
+
+
+func test_round_end_step_runs_between_round_ended_and_round_started() -> void:
+	var step := _RecordingRoundEnd.new()
+	services.turns.register_round_end_step(step)
+	services.turns.start_battle(state)
+	_end_turn()
+	_end_turn()
+	var events := _end_turn()
+	assert_eq(_types(events), [TurnEndedEvent.TYPE, RoundEndedEvent.TYPE, TriggerSkippedEvent.TYPE,
+		RoundStartedEvent.TYPE, TurnStartedEvent.TYPE])
+	assert_eq(step.log, [true], "round_over is true while the steps run")
+	assert_false(state.turns.round_over, "reset by the next round")

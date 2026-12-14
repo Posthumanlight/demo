@@ -4,6 +4,7 @@ extends GutTest
 const UNITS_DIR := "res://data/units/"
 const ABILITIES_DIR := "res://data/abilities/"
 const COMMANDERS_DIR := "res://data/commanders/"
+const OBJECTIVES_DIR := "res://data/objectives/"
 
 
 func test_every_unit_definition_compiles() -> void:
@@ -81,3 +82,14 @@ func test_shipped_actives_are_wired_to_their_owners() -> void:
 			.map(func(a: AbilityDef) -> String: return String(a.id))
 		actives.sort()
 		assert_eq(actives, ["bombard", "rally", "resurrect", "strike"], commander_file)
+
+
+func test_every_objective_validates() -> void:
+	var rules := RulesData.load_default()
+	var files := Array(DirAccess.get_files_at(OBJECTIVES_DIR)).filter(func(f: String) -> bool: return f.ends_with(".tres"))
+	assert_gt(files.size(), 0, "no objectives found")
+	for file: String in files:
+		var def: ObjectiveDef = load(OBJECTIVES_DIR + file)
+		assert_not_null(def, file)
+		assert_eq(def.validate(rules.tags), PackedStringArray(), file)
+		assert_eq(String(def.id) + ".tres", file, "file name must match the objective id")

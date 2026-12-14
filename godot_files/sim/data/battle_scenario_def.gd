@@ -9,14 +9,17 @@ extends Resource
 @export var commanders: Array[CommanderPlacement] = []
 ## Each entry is a group of allied side ids. Sides not listed are allied with nobody.
 @export var alliances: Array[PackedInt32Array] = []
+## Sites, primaries and secondaries (docs/design/objectives-and-victory.md). Null = no objective play.
+@export var objectives: ObjectiveSetup
 
 
 static func create(p_map: BattleMapDef, p_placements: Array[UnitPlacement],
 		p_alliances: Array[PackedInt32Array] = [],
-		p_commanders: Array[CommanderPlacement] = []) -> BattleScenarioDef:
+		p_commanders: Array[CommanderPlacement] = [], p_objectives: ObjectiveSetup = null) -> BattleScenarioDef:
 	var s := BattleScenarioDef.new()
 	s.map = p_map
 	s.placements = p_placements.duplicate()
 	s.alliances = p_alliances.duplicate()
 	s.commanders = p_commanders.duplicate()
+	s.objectives = p_objectives
 	return s

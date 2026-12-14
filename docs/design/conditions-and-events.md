@@ -52,7 +52,7 @@ All conditions are data: a type plus parameters. **Proposed** base set:
 | `is_turn_of` | role | It is currently that role's turn. |
 | `round` | comparison, value | The current round number. |
 | `line_of_sight` | role A, role B | A has line of sight to B ([attacks-and-damage.md](attacks-and-damage.md) §3). |
-| `on_objective` | role, objective id *or* tag query | The role controls or stands on the objective area ([objectives-and-victory.md](objectives-and-victory.md)). |
+| `on_objective` | role, site id *or* tag query | The role stands on the objective site, or its side owns it ([objectives-and-victory.md](objectives-and-victory.md) §3.1). |
 | `chance` | percent | A roll on the battle's random generator succeeds. Use sparingly; the roll is consumed on evaluation. |
 | `all` / `any` / `not` | list of conditions / one condition | Logical combinations. |
 
@@ -85,14 +85,17 @@ and all have an **after** phase (it happened: triggers react).
 | `extra_turn_granted` | after | unit (the unit takes an extra turn after the current one) |
 | `unit_died` | after | unit, killer (if any) |
 | `effect_applied` / `effect_removed` | after | bearer, effect, source, reason (expired, dispelled, replaced) |
-| `objective_control_changed` | after | objective, old/new alliance |
-| `victory_points_scored` | after | alliance, amount, reason |
+| `site_captured` | after | site, side (new owner), previous side (0 = nobody), capturing unit ([objectives-and-victory.md](objectives-and-victory.md) §3.1) |
+| `victory_points_scored` | after | side, amount, objective, mission, the side's new total, its alliance's new total |
+| `mission_dealt` | after | side, mission (id, objective, parameters) ([objectives-and-victory.md](objectives-and-victory.md) §3.3) |
+| `mission_completed` / `mission_discarded` | after | side, mission id |
 | `side_retreated` | after | side |
 | `battle_ended` | after | outcome |
 
 Implemented as `BattleEvent` types so far: `battle_started`, `round_started`, `round_ended`, `turn_started`,
 `turn_ended`, `unit_moved`, `attack`, `damage_dealt`, `unit_died`, `battle_ended`, `ability_used` (after phase only),
-`extra_turn_granted`, `unit_revived`, plus state-sync events the
+`extra_turn_granted`, `unit_revived`, `site_captured`, `victory_points_scored`, `mission_dealt`,
+`mission_completed`, `mission_discarded`, plus state-sync events the
 client uses (`unit_stats_changed`, `unit_health_changed`, `unit_pool_changed`), `trigger_skipped` (§4.2
 chain limit) and `order_interrupted` (a later stage of an order became illegal, e.g. a move-then-attack whose
 attacker died on the way; [attacks-and-damage.md](attacks-and-damage.md) §1.1). After-phase triggers can listen to any of them (§4). The before phase exists so far only for

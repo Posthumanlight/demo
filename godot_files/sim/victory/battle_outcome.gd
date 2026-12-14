@@ -3,6 +3,8 @@ extends RefCounted
 ## How a battle ended (docs/design/objectives-and-victory.md §1). Stored in BattleState.outcome.
 
 const REASON_LAST_ALLIANCE := &"last_alliance_standing"
+const REASON_VP_CAP := &"vp_cap"
+const REASON_ROUND_LIMIT := &"round_limit"
 
 ## The winning alliance's sides, ascending; empty for a draw.
 var winner_sides := PackedInt32Array()

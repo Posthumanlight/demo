@@ -5,8 +5,8 @@ resurrected stacks (§1.2), ability flags (§3.1), end of turn and round (§4, �
 and battle end by last alliance standing. Start of turn (§2) runs energy regeneration and `turn_started`
 triggers; an actor that dies during its turn ends it at once (§4.1). Move-then-attack is one order (§3.2).
 Commanders take their place in the order (§1.1) and use skills on their turn. Cooldowns count down at the start
-of the owner's turn (§2). *Future*: effect durations, stun skips, objective scoring at round end and
-turn deadlines (a server rule).
+of the owner's turn (§2). Objectives are scored at the end of the round, before the VP checks (§5).
+*Future*: effect durations, stun skips and turn deadlines (a server rule).
 
 ---
 
@@ -106,7 +106,9 @@ turn has ended.
 - **Move then attack is one order**: an attack order with a path ([attacks-and-damage.md](attacks-and-damage.md)
   §1.1). It is validated whole before anything changes, so a rejected attack never leaves a move behind. If a
   trigger during the move makes the attack illegal, the attack is interrupted (`order_interrupted`) and the
-  order's full cost is paid: the turn ends.
+  order's full cost is paid: the turn ends. Victory is checked after each stage: if the move decides the
+  battle (e.g. by the VP cap), the order stops there with `battle_ended`
+  ([objectives-and-victory.md](objectives-and-victory.md) §1).
 
 ---
 
@@ -126,10 +128,18 @@ fires for it, victory is checked, and the next actor starts. The battle never wa
 
 ## 5. End of round
 
-1. Objectives are scored: control points, round-based tasks ([objectives-and-victory.md](objectives-and-victory.md)).
-2. `round_ended` triggers fire.
-3. Victory checks: VP cap, round limit.
+1. `round_ended` is announced.
+2. Objectives are scored ([objectives-and-victory.md](objectives-and-victory.md) §3): "Take and hold" scores
+   each owned site, in ascending side order (a side out of the battle scores nothing); then impossible
+   secondary missions are discarded and every hand is filled up again.
+3. Victory checks: last alliance standing, VP cap, round limit.
 4. If the battle continues, the next round's order is built.
+
+Before the first round, the battle start does the same kind of setup: sites under starting units are captured
+and the secondary hands are dealt; then victory is checked and round 1 starts.
+
+`round_ended` is announced before the scoring, but its triggers run later. *Known limitation*: today they run
+after the next round's opening events; nothing relies on `round_ended` triggers yet.
 
 ---
 

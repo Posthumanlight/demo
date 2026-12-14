@@ -49,6 +49,25 @@ const COMMANDERS := [
 	[&"tactician", 2],
 ]
 
+## [site id, display name, cell]. Keep in sync with docs/design/combat-map.md §14.
+const SITES := [
+	[&"A", "Site A", Vector2i(2, 3)],
+	[&"B", "Site B", Vector2i(9, 6)],
+	[&"C", "Site C", Vector2i(14, 10)],
+]
+
+## [side, objective id]. Objective defs live in data/objectives and are only referenced.
+const PRIMARIES := [
+	[1, &"take_sites"],
+	[2, &"destroy_enemy"],
+	[3, &"take_sites"],
+]
+
+const SECONDARY_POOL: Array[StringName] = [&"secure_site", &"hunt_type", &"hunt_tag"]
+const HAND_SIZE := 2
+const VP_CAP := 60
+const ROUND_LIMIT := 8
+
 
 func _init() -> void:
 	var errors := _generate()
@@ -80,7 +99,17 @@ func _generate() -> PackedStringArray:
 	var commanders: Array[CommanderPlacement] = []
 	for c: Array in COMMANDERS:
 		commanders.append(CommanderPlacement.create(c[1], load("res://data/commanders/%s.tres" % c[0])))
-	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])], commanders)
+	var sites: Array[ObjectiveSite] = []
+	for site: Array in SITES:
+		sites.append(ObjectiveSite.create(site[0], site[2], site[1]))
+	var primaries: Array[PrimaryAssignment] = []
+	for p: Array in PRIMARIES:
+		primaries.append(PrimaryAssignment.create(p[0], load("res://data/objectives/%s.tres" % p[1])))
+	var pool: Array[ObjectiveDef] = []
+	for id: StringName in SECONDARY_POOL:
+		pool.append(load("res://data/objectives/%s.tres" % id))
+	var objectives := ObjectiveSetup.create(sites, primaries, pool, HAND_SIZE, VP_CAP, ROUND_LIMIT)
+	var scenario := BattleScenarioDef.create(map, placements, [PackedInt32Array([1, 2])], commanders, objectives)
 	var check := BattleFactory.from_scenario(scenario, RulesData.load_default(), 1)
 	if not check.is_ok():
 		return check.errors

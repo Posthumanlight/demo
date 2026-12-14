@@ -22,6 +22,8 @@ var outcome: BattleOutcome
 ## The battle's trigger rules, as data (conditions-and-events.md §4.6); add them via
 ## BattleServices.trigger_kinds.install.
 var triggers := BattleTriggers.new()
+## Objective sites, missions and VP (empty without a setup); changed only by ObjectiveService.
+var objectives := BattleObjectives.new()
 var occupancy := OccupancyMap.new()
 var _units: Dictionary[int, BattleUnit] = {}
 var _corpses: Dictionary[int, BattleUnit] = {}
@@ -164,6 +166,15 @@ func side_in_battle(side: int) -> bool:
 	return _living_by_side.get(side, 0) > 0
 
 
+## The sides with at least one living unit, ascending.
+func sides_in_battle() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for side in relations.side_ids():
+		if side_in_battle(side):
+			out.append(side)
+	return out
+
+
 ## The living unit with this id, or the commander with this id if its side is still in the battle.
 func actor(id: int) -> BattleActor:
 	var u: BattleUnit = _units.get(id)
@@ -173,6 +184,18 @@ func actor(id: int) -> BattleActor:
 	if c != null and side_in_battle(c.side):
 		return c
 	return null
+
+
+## The side of the living unit, corpse or commander (in the battle or not) with this id; 0 if there is none
+## (real sides are 1 and up).
+func side_of(actor_id: int) -> int:
+	var u: BattleUnit = _units.get(actor_id)
+	if u == null:
+		u = _corpses.get(actor_id)
+	if u != null:
+		return u.side
+	var c: BattleCommander = _commanders.get(actor_id)
+	return c.side if c != null else 0
 
 
 ## Every actor that actor() would return, by id.

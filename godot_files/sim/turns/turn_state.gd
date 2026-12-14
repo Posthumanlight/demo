@@ -19,6 +19,8 @@ var moved := false
 var actions_used := 0
 var actions_allowed := 1
 var ended := false
+## True from round_ended until the next round starts (while the round-end steps and victory check run).
+var round_over := false
 ## Extra turns granted during the current turn; the next one goes after them (FIFO). Reset by begin_turn.
 var _extra_this_turn := 0
 ## Side order of round 1; later rounds rotate it (TurnOrder.side_order_for_round).
@@ -77,6 +79,7 @@ func start_round(p_round: int, p_order: Array[int]) -> void:
 	round_number = p_round
 	order = p_order.duplicate()
 	index = -1
+	round_over = false
 
 
 ## Inserts a full extra turn for `actor_id` right after the current turn, after any extra turns already

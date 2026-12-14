@@ -72,3 +72,28 @@ func test_each_side_has_one_commander_and_side_two_has_full_tactics_points() -> 
 	assert_null(state.commander_of(3))
 	assert_eq(state.side_pool(2, &"tactics_points").current, 15)
 	assert_eq(state.side_pool(1, &"tactics_points").current, 10)
+
+
+func test_objectives_three_sites_primaries_cap_and_limit() -> void:
+	var obj := state.objectives
+	var sites := obj.sorted_sites()
+	assert_eq(sites.size(), 3)
+	var cells := {}
+	for s in sites:
+		cells[String(s.id)] = s.cell
+		assert_eq(s.owner_side, 0, "no site is owned at the start")
+	assert_eq(cells, {"A": Vector2i(2, 3), "B": Vector2i(9, 6), "C": Vector2i(14, 10)})
+	assert_eq(obj.primary(1).def_id, &"take_sites")
+	assert_eq(obj.primary(2).def_id, &"destroy_enemy")
+	assert_eq(obj.primary(3).def_id, &"take_sites")
+	assert_eq(obj.vp_cap(), 60)
+	assert_eq(obj.round_limit(), 8)
+	assert_eq(obj.hand_size(), 2)
+
+
+func test_each_side_is_dealt_two_secondaries_at_the_start() -> void:
+	services.engine.start_battle(state)
+	for side: int in [1, 2, 3]:
+		assert_eq(state.objectives.hand(side).size(), 2, "side %d" % side)
+	for s in state.objectives.sorted_sites():
+		assert_eq(s.owner_side, 0)

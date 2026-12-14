@@ -10,13 +10,13 @@ Game-design specifications for Metawars, one file per feature.
 | [combat-map.md](combat-map.md) | Tactical battle grid, terrain, units on the grid, movement | Implemented (ZoC rule: Future) |
 | [units-and-stats.md](units-and-stats.md) | Stacks, open stat system, stat modifiers | Implemented (conditions: Future) |
 | [tags.md](tags.md) | Tags, tags granting tags, tag queries | Implemented (effect/terrain tags: Future) |
-| [conditions-and-events.md](conditions-and-events.md) | Conditions, battle events, trigger resolution order | Implemented (tags condition, queue, damage hooks, per-battle trigger rules, ability events; other conditions, reactions: Future) |
+| [conditions-and-events.md](conditions-and-events.md) | Conditions, battle events, trigger resolution order | Implemented (tags condition, queue, damage hooks, per-battle trigger rules, ability and objective events; other conditions, reactions: Future) |
 | [turn-order-and-actions.md](turn-order-and-actions.md) | Rounds, speed order, move + `actions_per_turn` actions (default 1) | Implemented (incl. death of the active actor, commanders in the order, `actions_per_turn`, extra turns, cooldowns; effects, stun skips: Future) |
 | [attacks-and-damage.md](attacks-and-damage.md) | Range, line of sight, damage formula, crits, death | Implemented (incl. move-then-attack as one order, ability damage, area damage) |
 | [effects.md](effects.md) | Buffs and debuffs: duration, stacking, restrictions, dispels | Agreed |
 | [abilities.md](abilities.md) | Active, passive, trigger, aura and reaction abilities; costs; operations | Passive and active abilities implemented (targeting, pool and cooldown costs, turn flags, `deal_damage`, `resurrect`, `grant_extra_turn`); charges, triggers, auras, reactions: Future |
 | [commanders-in-battle.md](commanders-in-battle.md) | Off-grid commander in the turn order, stats, Tactics Points, passives, skills, army bonuses | Implemented (core, stats, TP, own passives, battle skills; army bonuses, TP regeneration: Future) |
-| [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objectives, points of interest, battle end | Last alliance standing implemented; rest Future |
+| [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objective sites, primary and secondary objectives, battle end | Implemented (last alliance standing, VP cap, round limit, sticky sites, primaries, secondary missions; retreat, battle results: Future) |
 
 Decisions marked **Proposed** inside a doc are defaults chosen while writing; each is listed in that doc's
 *Open questions* until confirmed.

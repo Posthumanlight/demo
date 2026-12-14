@@ -28,6 +28,14 @@ var _turn_status: Label
 var _order_list: VBoxContainer
 var _ability_row: VBoxContainer
 var _ability_ids: Array[StringName] = []
+var _vp_button: Button
+var _vp_breakdown: Label
+## Side -> VP as shown now (the state's totals at the last refresh, then each scoring event's own total).
+var _shown_vp: Dictionary = {}
+var _toast: Label
+var _toast_tween: Tween
+var _missions_box: VBoxContainer
+var _missions_list: VBoxContainer
 var _end_turn: Button
 var _result: Label
 var _palette := SidePalette.new()
@@ -86,6 +94,23 @@ func _build_turn_panel() -> void:
 	box.add_child(_round)
 	_turn_status = Label.new()
 	box.add_child(_turn_status)
+	_vp_button = Button.new()
+	_vp_button.custom_minimum_size = Vector2(0, 52)
+	_vp_button.visible = false
+	_vp_button.pressed.connect(func() -> void: _vp_breakdown.visible = not _vp_breakdown.visible)
+	box.add_child(_vp_button)
+	_vp_breakdown = Label.new()
+	_vp_breakdown.visible = false
+	box.add_child(_vp_breakdown)
+	_toast = Label.new()
+	_toast.modulate = Color(1.0, 0.85, 0.2)
+	_toast.visible = false
+	box.add_child(_toast)
+	_missions_box = VBoxContainer.new()
+	_missions_box.visible = false
+	box.add_child(_missions_box)
+	_missions_list = VBoxContainer.new()
+	_missions_box.add_child(_missions_list)
 	_ability_row = VBoxContainer.new()
 	box.add_child(_ability_row)
 	_order_list = VBoxContainer.new()
@@ -216,23 +241,148 @@ static func describe_actor(actor: BattleActor) -> String:
 
 
 ## The battle is over: winner banner, no more turns.
-func show_outcome(outcome: BattleOutcome) -> void:
+func show_outcome(outcome: BattleOutcome, state: BattleState = null) -> void:
 	_end_turn.disabled = true
 	_result.visible = true
-	_result.text = describe_outcome(outcome)
+	_result.text = describe_outcome(outcome, state)
 	_status.text = "Battle over."
 
 
-## "Side 1 wins", "Sides 1 + 2 win" or "Draw". Static so tests can check the wording.
-static func describe_outcome(outcome: BattleOutcome) -> String:
-	if outcome.is_draw():
-		return "Draw"
-	var sides := PackedStringArray()
-	for side in outcome.winner_sides:
-		sides.append(str(side))
-	if sides.size() == 1:
-		return "Side %s wins" % sides[0]
-	return "Sides %s win" % " + ".join(sides)
+## "Side 1 wins", "Sides 1 + 2 win" or "Draw". With a state that has VP play it adds how it ended (a win
+## "by VP cap", "at the round limit", ", last alliance standing"; a draw "at the round limit",
+## ", no alliance left standing") and a line with the final alliance VP. Static so tests can check the wording.
+static func describe_outcome(outcome: BattleOutcome, state: BattleState = null) -> String:
+	var text := "Draw"
+	if not outcome.is_draw():
+		var sides := PackedStringArray()
+		for side in outcome.winner_sides:
+			sides.append(str(side))
+		text = "Side %s wins" % sides[0] if sides.size() == 1 else "Sides %s win" % " + ".join(sides)
+	if state == null or not state.objectives.has_vp_play():
+		return text
+	match outcome.reason:
+		BattleOutcome.REASON_VP_CAP:
+			text += " by VP cap"
+		BattleOutcome.REASON_ROUND_LIMIT:
+			text += " at the round limit"
+		BattleOutcome.REASON_LAST_ALLIANCE:
+			text += ", no alliance left standing" if outcome.is_draw() else ", last alliance standing"
+	return "%s\nVP: %s" % [text, _alliance_totals_text(state)]
+
+
+## "10 · 0": one VP total per alliance (the alliance's sides summed), in alliance order.
+static func _alliance_totals_text(state: BattleState, vp: Dictionary = {}) -> String:
+	var totals := PackedStringArray()
+	if vp.is_empty():
+		for entry: Dictionary in state.objectives.alliance_totals(state.relations):
+			totals.append(str(entry["vp"]))
+	else:
+		for group in state.relations.alliances():
+			var sum := 0
+			for side in group:
+				sum += int(vp.get(side, 0))
+			totals.append(str(sum))
+	return " · ".join(totals)
+
+
+## "VP 15 · 5 (cap 60, round 2/8)": the alliance totals, then the cap and the round when the scenario has them.
+## `vp` (side -> VP) overrides the state's totals: the HUD passes the totals shown so far during playback.
+static func describe_vp(state: BattleState, vp: Dictionary = {}) -> String:
+	var objectives := state.objectives
+	var extras := PackedStringArray()
+	if objectives.vp_cap() > 0:
+		extras.append("cap %d" % objectives.vp_cap())
+	if objectives.round_limit() > 0 and state.turns.has_started():
+		extras.append("round %d/%d" % [state.turns.round_number, objectives.round_limit()])
+	var text := "VP " + _alliance_totals_text(state, vp)
+	return text if extras.is_empty() else "%s (%s)" % [text, ", ".join(extras)]
+
+
+## One line per side: "Side 1: 10 VP".
+static func describe_vp_breakdown(state: BattleState, vp: Dictionary = {}) -> String:
+	var lines := PackedStringArray()
+	for side in state.relations.side_ids():
+		lines.append("Side %d: %d VP" % [side, int(vp[side]) if vp.has(side) else state.objectives.side_vp(side)])
+	return "\n".join(lines)
+
+
+## The side's missions, one line each: its primary ("Primary: Take and hold (5 each)") then its hand
+## ("Secure B (+15)"). Public information.
+static func describe_missions(state: BattleState, side: int) -> PackedStringArray:
+	var objectives := state.objectives
+	var lines := PackedStringArray()
+	var primary := objectives.primary(side)
+	if primary != null:
+		var def := objectives.def(primary.def_id)
+		if def != null:
+			lines.append("Primary: %s (%d each)" % [def.describe(primary.params), def.vp])
+	for mission in objectives.hand(side):
+		var def := objectives.def(mission.def_id)
+		if def != null:
+			lines.append("%s (+%d)" % [def.describe(mission.params), def.vp])
+	return lines
+
+
+## Refreshes the VP panel (alliance totals, per-side breakdown) and the active side's mission list. Hidden when
+## the scenario has no objective play.
+func show_objectives(state: BattleState) -> void:
+	var on := state.objectives.has_vp_play()
+	_vp_button.visible = on
+	_missions_box.visible = on
+	if not on:
+		_vp_breakdown.visible = false
+		return
+	_shown_vp.clear()
+	for side in state.relations.side_ids():
+		_shown_vp[side] = state.objectives.side_vp(side)
+	_render_vp(state)
+	for child in _missions_list.get_children():
+		child.queue_free()
+	var side := _mission_side(state)
+	for text in describe_missions(state, side):
+		var line := Label.new()
+		line.text = text
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size = Vector2(220, 0)
+		line.modulate = _palette.color_for(side)
+		_missions_list.add_child(line)
+
+
+func _render_vp(state: BattleState) -> void:
+	_vp_button.text = describe_vp(state, _shown_vp)
+	_vp_breakdown.text = describe_vp_breakdown(state, _shown_vp)
+
+
+## The side whose missions are listed: the active actor's, else the lowest side.
+func _mission_side(state: BattleState) -> int:
+	if state.turns.has_started():
+		var actor := state.actor(state.turns.active_id())
+		if actor != null:
+			return actor.side
+	var sides := state.relations.side_ids()
+	return sides[0] if not sides.is_empty() else 0
+
+
+## Hooks the HUD's reactions to the objective events. Playback runs after the state is final, so the VP panel
+## follows each event's own totals (a per-side map seeded by show_objectives); the mission list is not re-read
+## mid-playback: the refresh after the play (turn_changed) shows it.
+func register_animations(player: BattleEventPlayer, state: BattleState) -> void:
+	player.register(VictoryPointsScoredEvent.TYPE, func(event: VictoryPointsScoredEvent) -> void:
+			_shown_vp[event.side] = event.side_total
+			_render_vp(state)
+			show_vp_toast(event))
+
+
+## A short "+10 VP (side 1)" line that fades out.
+func show_vp_toast(event: VictoryPointsScoredEvent) -> void:
+	_toast.text = "+%d VP (side %d)" % [event.amount, event.side]
+	_toast.modulate = Color(_palette.color_for(event.side), 1.0)
+	_toast.visible = true
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.2)
+	_toast_tween.tween_callback(func() -> void: _toast.visible = false)
 
 
 func show_unit(unit: BattleUnit) -> void:

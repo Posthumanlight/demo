@@ -57,3 +57,13 @@ func test_side_pool_is_the_commanders_tactics_points() -> void:
 	assert_eq(state.side_pool(1, TP).current, 10)
 	assert_null(state.side_pool(3, TP))
 	assert_null(state.side_pool(1, &"nope"))
+
+
+func test_side_of_unit_corpse_and_commander() -> void:
+	var state := _state()
+	assert_eq(state.side_of(1), 1)
+	assert_eq(state.side_of(2), 2)
+	assert_eq(state.side_of(state.commander_of(2).id), 2)
+	state.kill_unit(state.unit(2))
+	assert_eq(state.side_of(2), 2, "a corpse keeps its side")
+	assert_eq(state.side_of(999), 0)
