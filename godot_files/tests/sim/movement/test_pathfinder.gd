@@ -130,3 +130,43 @@ func test_best_stop_covering_picks_cheapest_anchor_containing_cell() -> void:
 func test_best_stop_covering_returns_no_anchor_when_none() -> void:
 	var state := BattleBuilder.new().map([".W"]).unit(1, Vector2i(0, 0)).build()
 	assert_eq(_reach(state).best_stop_covering(Vector2i(1, 0)), Reachability.NO_ANCHOR)
+
+
+func _search(state: BattleState, sources: Array[Vector2i], budget: int = Pathfinder.UNLIMITED) -> Reachability:
+	return pathfinder.search(state, state.unit(1), sources, budget)
+
+
+func test_search_from_two_sources_takes_the_nearer() -> void:
+	var state := BattleBuilder.new().map(["......."]).unit(1, Vector2i(0, 0)).build()
+	var r := _search(state, [Vector2i(0, 0), Vector2i(6, 0)])
+	assert_eq(r.cost_to(Vector2i(2, 0)), 4)
+	assert_eq(r.cost_to(Vector2i(5, 0)), 2)
+
+
+func test_unlimited_budget_reaches_the_far_end() -> void:
+	var state := BattleBuilder.new().map([".".repeat(30)]).unit(1, Vector2i(0, 0)).build()
+	assert_eq(_search(state, [Vector2i(0, 0)]).cost_to(Vector2i(29, 0)), 58)
+
+
+func test_a_source_reachable_from_another_source_keeps_cost_zero() -> void:
+	var state := BattleBuilder.new().map(["......."]).unit(1, Vector2i(0, 0)).build()
+	var r := _search(state, [Vector2i(0, 0), Vector2i(2, 0)])
+	assert_eq(r.cost_to(Vector2i(2, 0)), 0)
+	assert_eq(r.cost_to(Vector2i(1, 0)), 2)
+	assert_false(r.reachable_anchors().has(Vector2i(2, 0)), "sources are not moves")
+	assert_false(r.can_stop_at(Vector2i(2, 0)))
+
+
+func test_multi_source_path_ends_at_the_nearest_source() -> void:
+	var state := BattleBuilder.new().map(["......."]).unit(1, Vector2i(0, 0)).build()
+	var r := _search(state, [Vector2i(0, 0), Vector2i(6, 0)])
+	assert_eq(r.path_to(Vector2i(5, 0)), [Vector2i(5, 0)])
+	assert_eq(r.path_to(Vector2i(4, 0)), [Vector2i(5, 0), Vector2i(4, 0)])
+	assert_eq(r.path_to(Vector2i(6, 0)), [])
+
+
+func test_search_budget_limits_when_given() -> void:
+	var state := BattleBuilder.new().map(["......."]).unit(1, Vector2i(0, 0)).build()
+	var r := _search(state, [Vector2i(0, 0)], 4)
+	assert_eq(r.cost_to(Vector2i(2, 0)), 4)
+	assert_eq(r.cost_to(Vector2i(3, 0)), -1)

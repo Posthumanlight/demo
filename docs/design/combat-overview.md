@@ -34,9 +34,7 @@ which document owns which rule.
    targets, aura recipients, dispels, immunities, trigger filters and objective requirements.
 3. **Deterministic.** Integer math only, one seeded random generator per battle, fixed resolution orders.
    The server, every client and every replay compute the same result (see CLAUDE.md, *Determinism*).
-4. **Async-friendly.** No rule may require a player to answer during someone else's turn. Reactions fire
-   automatically according to their rules; the player configures them on their own turn.
-5. **Readable outcomes.** Damage is deterministic except for critical hits, so the UI can always preview
+4. **Readable outcomes.** Damage is deterministic except for critical hits, so the UI can always preview
    "kills 3–5 creatures" before the player commits.
 
 ---
@@ -66,6 +64,7 @@ which document owns which rule.
 
 ```
 Battle start
+   ├─ Get a notification of battle mode (Destruction (destroy all enemy units) or Conquest (using Victory Points)
   ├─ place armies (scenario deployment), apply battle-start passives and commander bonuses
   ├─ capture the sites under starting units, deal each side's secondary missions
   ├─ fire BattleStarted triggers
@@ -104,3 +103,4 @@ and waits for their orders. AI actors act immediately on the server.
 - The outcome: winning alliance or draw, how it ended (annihilation, VP cap, round limit, retreat).
 - Per side: surviving stacks with their counts, whether the commander retreated. The adventure-map rules decide
   what happens next (experience, captured objectives, etc.).
+

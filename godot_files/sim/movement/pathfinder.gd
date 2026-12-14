@@ -11,22 +11,31 @@ func _init(rules_factory: MovementRulesFactory) -> void:
 	_rules_factory = rules_factory
 
 
+const UNLIMITED := -1  ## `budget` value meaning "no budget check"
+
+
 func reachable(state: BattleState, unit: BattleUnit) -> Reachability:
-	var result := Reachability.new(unit.anchor, unit.size())
+	return search(state, unit, [unit.anchor], unit.move_budget())
+
+
+## Multi-source Dijkstra: every source starts at cost 0 (sources are not moves, so
+## `ends_movement` is skipped for them). `budget` UNLIMITED = explore everything legal.
+func search(state: BattleState, unit: BattleUnit, sources: Array[Vector2i], budget: int = UNLIMITED) -> Reachability:
+	var result := Reachability.new(sources, unit.size())
 	var rules := _rules_factory.for_unit(unit)
 	if rules == null:
 		return result
 	var ctx := MoveContext.new(state, unit)
-	var budget := unit.move_budget()
 	var frontier := MinHeap.new()
-	frontier.push(0, unit.anchor)
+	for source in sources:
+		frontier.push(0, source)
 
 	while not frontier.is_empty():
 		var cost := frontier.peek_priority()
 		var anchor: Vector2i = frontier.pop()
 		if cost > result.cost_to(anchor):
 			continue  # stale entry: a cheaper way was found after this was queued
-		if anchor != unit.anchor and rules.ends_movement(ctx, anchor):
+		if not result.is_source(anchor) and rules.ends_movement(ctx, anchor):
 			continue
 		for dir in GridMath.DIRECTIONS:
 			var next := anchor + dir
@@ -34,7 +43,7 @@ func reachable(state: BattleState, unit: BattleUnit) -> Reachability:
 			if step == MovementRule.BLOCKED:
 				continue
 			var total := cost + step
-			if total > budget:
+			if budget != UNLIMITED and total > budget:
 				continue
 			if not result.is_reachable(next) or total < result.cost_to(next):
 				result.record(next, total, anchor)

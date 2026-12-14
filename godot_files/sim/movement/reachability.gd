@@ -12,10 +12,17 @@ var _parent: Dictionary[Vector2i, Vector2i] = {}
 var _stoppable: Dictionary[Vector2i, bool] = {}
 
 
-func _init(p_origin: Vector2i, p_size: int) -> void:
-	origin = p_origin
+## Every source starts at cost 0 with no parent; `origin` is the first source.
+func _init(p_sources: Array[Vector2i], p_size: int) -> void:
+	origin = p_sources[0] if not p_sources.is_empty() else NO_ANCHOR
 	footprint_size = p_size
-	_cost[origin] = 0
+	for source in p_sources:
+		_cost[source] = 0
+
+
+## True for a search source (a start anchor, not a move).
+func is_source(anchor: Vector2i) -> bool:
+	return _cost.get(anchor, -1) == 0 and not _parent.has(anchor)
 
 
 ## Records a (cheaper) way to reach `anchor` via `parent`. Used by Pathfinder.
@@ -45,10 +52,10 @@ func can_stop_at(anchor: Vector2i) -> bool:
 ## Anchors stepped through to reach `anchor`, excluding the origin. Empty if unreachable or origin.
 func path_to(anchor: Vector2i) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
-	if anchor == origin or not is_reachable(anchor):
+	if is_source(anchor) or not is_reachable(anchor):
 		return path
 	var current := anchor
-	while current != origin:
+	while not is_source(current):
 		path.append(current)
 		current = _parent[current]
 	path.reverse()
@@ -59,7 +66,7 @@ func path_to(anchor: Vector2i) -> Array[Vector2i]:
 func reachable_anchors() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for anchor in _cost.keys():
-		if anchor != origin:
+		if not is_source(anchor):
 			out.append(anchor)
 	return _sorted(out)
 

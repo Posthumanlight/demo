@@ -83,7 +83,10 @@ deliberate: the loop guard has no exceptions. No shipped trigger chain gets that
 ### 3.1 Objective sites
 
 An **objective site** is **one tile** of the grid, marked in the scenario (not in the map, so a map can be reused
-with other objectives). Sites have an `id` and a `display_name`. A site's tile must be in bounds and passable.
+with other objectives). Sites have an `id` and a `display_name`. A site's tile must be in bounds and passable. On
+generated maps the generator places the site tiles by its slot rules (centre, flank pair, one per lane) and keeps a
+reserved area around each clear ([procedural-battle-maps.md](procedural-battle-maps.md) §5.2); they are named `A`,
+`B`, `C`… in row-major order.
 
 - **Capture on entering.** A unit captures a site when its footprint **covers the site's tile**:
   - at the **end of a move** (where the unit stands once `unit_moved` resolves; passing through on the way doesn't
