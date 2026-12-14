@@ -386,7 +386,7 @@ The rest of the combat system is specified in the other combat docs ([combat-ove
   shooter's and target's heights ([attacks-and-damage.md](attacks-and-damage.md) §3). Cover is not part of the design.
 - **ZoC movement rule** (§8) and the `ignores_zoc` tag.
 - **Partial moves** (move, act, continue).
-- **Map editor**; procedural battle maps from adventure-map terrain.
+- **Map editor**; procedural battle maps ([procedural-battle-maps.md](procedural-battle-maps.md), Draft).
 - **Reuse for the adventure map** where the rules fit.
 
 ---
