@@ -144,3 +144,29 @@ func test_resurrect_and_extra_turn_validate() -> void:
 	resurrect.amount = null
 	assert_true(_has_error(ability.validate(rules.commander_stats, rules.tags),
 		"ability 'x': resurrect needs an amount"))
+
+
+func test_resurrect_must_add_hp() -> void:
+	var rules := _rules()
+	var resurrect := ResurrectOperation.new()
+	resurrect.amount = AbilityFixtures.formula(0, [AbilityFixtures.term(CommanderStatIds.MAGIC, 1000)])
+	var ops: Array[AbilityOperation] = [resurrect]
+	var ability := AbilityFixtures.active(&"x", AbilityFixtures.unit_targeting(R.OWN_SIDE, -1, false, true), ops)
+	var errors := ability.validate(rules.commander_stats, rules.tags)
+	assert_true(_has_error(errors, "ability 'x': resurrect flat amount must be at least 1"), str(errors))
+	resurrect.amount = AbilityFixtures.formula(5, [AbilityFixtures.term(CommanderStatIds.MAGIC, -100)])
+	errors = ability.validate(rules.commander_stats, rules.tags)
+	assert_true(_has_error(errors, "ability 'x': resurrect term percent must not be negative"), str(errors))
+
+
+func test_two_costs_on_the_same_pool_and_scope_are_rejected() -> void:
+	var rules := _rules()
+	var ops: Array[AbilityOperation] = [AbilityFixtures.attack_damage(75)]
+	var costs: Array[AbilityCost] = [AbilityFixtures.pool_cost(&"energy", 5), AbilityFixtures.pool_cost(&"energy", 10)]
+	var ability := AbilityFixtures.active(&"x", AbilityFixtures.cell_targeting(AbilityFixtures.line(6)), ops, costs)
+	var errors := ability.validate(rules.stats, rules.tags)
+	assert_true(_has_error(errors, "ability 'x': two costs on pool 'energy' (own)"), str(errors))
+	costs = [AbilityFixtures.pool_cost(&"energy", 5),
+		AbilityFixtures.pool_cost(CommanderStatIds.TACTICS_POINTS, 5, PoolCost.Scope.SIDE)]
+	ability.costs = costs
+	assert_eq(ability.validate(rules.stats, rules.tags), PackedStringArray(), "different pools are fine")

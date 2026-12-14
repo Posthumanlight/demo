@@ -63,7 +63,8 @@ func submit(state: BattleState, order: BattleOrder) -> OrderResult:
 
 ## Runs `events` through the trigger queue, then the turn flow (TurnSequencer.after_action) until it has
 ## nothing more to do; every flow event goes through the queue too. Terminates: each pass either returns
-## nothing or advances the turn, and the dead never come back.
+## nothing or advances the turn. A dead stack comes back only inside an order (Resurrect), never in this
+## loop, and TurnState.drop_pending keeps a revived stack out of the current round, so the round runs out.
 func _settle(state: BattleState, events: Array[BattleEvent]) -> Array[BattleEvent]:
 	var out := _dispatcher.process(state, events)
 	var flow := _sequencer.after_action(state)

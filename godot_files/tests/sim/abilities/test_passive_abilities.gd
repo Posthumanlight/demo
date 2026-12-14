@@ -22,7 +22,7 @@ func _ctx(holder: BattleUnit, target: Object) -> ConditionContext:
 
 func test_gunship_has_anti_infantry() -> void:
 	var gunship := _unit(load("res://data/units/gunship.tres"))
-	assert_eq(gunship.type.abilities.size(), 1)
+	assert_eq(gunship.type.abilities.size(), 2, "anti_infantry and line_shot")
 	assert_eq(gunship.type.abilities[0].id, &"anti_infantry")
 	assert_eq(gunship.stats.modifiers_of(StatIds.ATTACK)[0].source, &"ability:anti_infantry")
 

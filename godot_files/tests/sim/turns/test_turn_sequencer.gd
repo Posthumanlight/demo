@@ -162,7 +162,10 @@ func test_commander_of_a_wiped_side_is_skipped() -> void:
 ## A side with only a commander is out from the start: its commander never enters the round's order, and the
 ## other sides decide the battle. Sides 1 and 2 have units, side 3 only a commander.
 func test_commander_only_side_never_acts_and_does_not_block_victory() -> void:
-	state = BattleBuilder.new().map(["........"]) 		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 5}) 		.unit(2, Vector2i(6, 0)).with_stats({StatIds.SPEED: 4}) 		.commander(3, {CommanderStatIds.SPEED: 20}).build()
+	state = BattleBuilder.new().map(["........"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 5}) \
+		.unit(2, Vector2i(6, 0)).with_stats({StatIds.SPEED: 4}) \
+		.commander(3, {CommanderStatIds.SPEED: 20}).build()
 	var cid := state.commander_of(3).id
 	var events := services.turns.start_battle(state)
 	var round_one: RoundStartedEvent = null

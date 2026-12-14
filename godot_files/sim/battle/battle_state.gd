@@ -14,6 +14,9 @@ var rules: RulesData
 var random: BattleRandom
 ## Rounds, order and the active unit's turn (changed only by TurnSequencer / BattleEngine).
 var turns: TurnState
+
+## How far (GridMath.distance of the anchor offset) a returning corpse may be moved to find free cells.
+const CORPSE_RETURN_DISTANCE := 3
 ## How the battle ended; null while it is running.
 var outcome: BattleOutcome
 ## The battle's trigger rules, as data (conditions-and-events.md §4.6); add them via
@@ -60,6 +63,54 @@ func kill_unit(dead: BattleUnit) -> void:
 	_units.erase(dead.id)
 	_living_by_side[dead.side] = _living_by_side.get(dead.side, 0) - 1
 	_corpses[dead.id] = dead
+
+
+## Where `corpse` would come back to the grid (abilities.md §6): its own anchor if its cells are free, else
+## the nearest free anchor within CORPSE_RETURN_DISTANCE (free_anchor_near); Reachability.NO_ANCHOR if there
+## is none (then it can't be targeted).
+func return_anchor(corpse: BattleUnit) -> Vector2i:
+	return free_anchor_near(corpse, CORPSE_RETURN_DISTANCE)
+
+
+## Brings a corpse back to the grid at `anchor` (abilities.md §6, resurrect): it becomes a living unit again
+## with the same id, on the occupancy map and counted for its side. The caller has checked that `anchor` is
+## free (free_anchor_near) and restores its health; the corpse record is all this changes.
+func revive_unit(dead: BattleUnit, anchor: Vector2i) -> void:
+	if not _corpses.has(dead.id):
+		return
+	_corpses.erase(dead.id)
+	dead.anchor = anchor
+	add_unit(dead)
+
+
+## The anchor nearest `placed`'s anchor where its footprint is in bounds, passable and free of other units:
+## the smallest GridMath.distance offset (its own anchor first), ties by smaller y, then smaller x; only
+## offsets up to `max_distance` count. Reachability.NO_ANCHOR if there is none.
+func free_anchor_near(placed: BattleUnit, max_distance: int) -> Vector2i:
+	var best := Reachability.NO_ANCHOR
+	var best_distance := max_distance + 1
+	var size := placed.size()
+	# Row-major over the offsets, so a strictly smaller distance wins and ties keep the smaller y, then x.
+	for dy in range(-max_distance, max_distance + 1):
+		for dx in range(-max_distance, max_distance + 1):
+			var distance := GridMath.distance(Vector2i(dx, dy))
+			if distance >= best_distance:
+				continue
+			var anchor := placed.anchor + Vector2i(dx, dy)
+			if _can_place(anchor, size, placed.id):
+				best = anchor
+				best_distance = distance
+	return best
+
+
+func _can_place(anchor: Vector2i, size: int, ignore_id: int) -> bool:
+	if not grid.footprint_in_bounds(anchor, size):
+		return false
+	var cells := Footprint.cells(anchor, size)
+	for cell in cells:
+		if not grid.is_passable(cell):
+			return false
+	return occupancy.are_free(cells, ignore_id)
 
 
 ## The corpse of the dead unit with this id, or null.

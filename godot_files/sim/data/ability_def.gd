@@ -46,6 +46,11 @@ func source_id() -> StringName:
 	return StringName("ability:%s" % id)
 
 
+## Tag carrier (the `ability` role of conditions and damage): the ability's own tags.
+func has_tag(tag: StringName) -> bool:
+	return tags.has(tag)
+
+
 func is_active() -> bool:
 	return kind == Kind.ACTIVE
 
@@ -92,11 +97,20 @@ func _validate_active(stats: StatRegistry, tag_registry: TagRegistry) -> PackedS
 		errors.append("active ability needs targeting")
 	else:
 		errors.append_array(targeting.validate(stats, tag_registry))
+	# Two costs on one resource (e.g. one pool) would each pass its check but be paid one after the other, so
+	# the second could fail after the first was paid (a half-paid ability): one cost per resource.
+	var resources_seen: Dictionary[String, bool] = {}
 	for cost in costs:
 		if cost == null:
 			errors.append("null cost")
-		else:
-			errors.append_array(cost.validate(stats, tag_registry))
+			continue
+		errors.append_array(cost.validate(stats, tag_registry))
+		var resource := cost.resource_key()
+		if resource == "":
+			continue
+		if resources_seen.has(resource):
+			errors.append("two costs on %s; merge them into one" % resource)
+		resources_seen[resource] = true
 	if operations.is_empty():
 		errors.append("active ability needs at least one operation")
 	for op in operations:

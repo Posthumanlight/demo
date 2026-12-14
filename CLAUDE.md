@@ -120,8 +120,8 @@ Target layout under `godot_files/`:
     modifiers with their own `source`. The one exception is actor construction: `ActorParts.build` (units
     and commanders) installs the type's passive abilities (`PassiveAbilities`, source `ability:<id>`) before
     HP and pools are built.
-  - `StatChangeService` and `DamageRequest` are still typed to `BattleUnit`: commander stat changes and
-    commander-sourced damage need them generalised first.
+  - `StatChangeService` is still typed to `BattleUnit`: commander stat changes need it generalised first.
+    (`DamageRequest` already takes any `BattleActor` source.)
   - `StatCalculator` is the only implementation of the modifier formula, including the stack-scaled
     damage variant.
   - New consequences of a stat change: `StatChangeService.register_handler` (keyed by stat id).
@@ -151,8 +151,28 @@ Target layout under `godot_files/`:
 - **Conditions** (`sim/conditions/`): `Condition` Resources are data and evaluator at once (stateless, never
   change state), evaluated against a `ConditionContext` (roles self, source, target, ability, event + state).
   Stat modifiers (`StatModifierDef.condition`), triggers and damage hooks all use them.
-- **Abilities** (`data/abilities/<id>.tres`, `AbilityDef`): only passives so far (modifiers + granted tags).
-  Unit types list them (`abilities` / `abilities_removed`, inherited like tags).
+- **Abilities** (`sim/abilities/`, `data/abilities/<id>.tres`, `AbilityDef`, spec in
+  `docs/design/abilities.md`): passives (modifiers + granted tags) and active abilities. Unit types list
+  them (`abilities` / `abilities_removed`, inherited like tags).
+  - An active ability is **data built from block Resources** (stateless, data and evaluator at once, like
+    `Condition`): targeting (`UnitTargeting` / `CellTargeting` + `TargetFilter` + `AreaShape`: single,
+    square, line), costs (`PoolCost` OWN/SIDE, `CooldownCost`; `check` / `pay` take the ability id) and
+    operations (`DealDamageOperation` with `FormulaDamage` / `AttackDamage`, `ResurrectOperation`,
+    `GrantExtraTurnOperation`) with `AmountFormula` / `AmountTerm` for amounts. **New abilities are data;
+    a new block kind is one class.**
+  - `AbilityService` (`BattleServices.abilities`) is the one find / validate / turn_cost / resolve / preview
+    path, used by `UseAbilityHandler` and by client previews (`AbilityPreview`). Validation is atomic: all
+    costs are checked before any is paid. The order is `UseAbilityOrder` with an `AbilityTarget`
+    (`unit(id)` or `at_cell(cell)`).
+  - `actions_per_turn` is a stat in both catalogs; `TurnState` counts `actions_used` against
+    `actions_allowed`.
+  - `ActorAbilityState` (`BattleActor.abilities_state`) holds cooldowns; `AbilityCooldownStep` (a
+    `TurnStartStep`) ticks them (cooldown N = unusable on the owner's next N turns).
+  - Extra turns: `TurnState.grant_extra_turn` (FIFO, runs right after the current turn). Revive:
+    `BattleState.return_anchor` / `revive_unit` plus `turns.drop_pending`, so the stack acts next round.
+  - `DamageRequest` takes any `BattleActor` source and a `flat_amount` (`from_formula`); non-flat damage
+    needs a unit source.
+  - Events: `ability_used`, `extra_turn_granted`, `unit_revived` (registered in `BattleEventCodec`).
 - **Triggers and damage hooks** (`sim/triggers/`, conditions-and-events.md §4):
   - Events from orders and the turn flow go through `TriggerDispatcher` (inside `BattleEngine`): FIFO queue,
     listeners ordered by owner (acting actor, turn order, global last) then registration, chain limit 8
@@ -205,12 +225,16 @@ Target layout under `godot_files/`:
   (`UnitsView.register_animations`); controllers `await player.play(result.events)`.
 - **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
-  unqualified, or keep self-constructors like `X.new()` in static functions), and don't build typed arrays of
+  unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
+  `new(...)`, never `OwnClass.new(...)` (Godot 4.7.2 load-order leak). Don't build typed arrays of
   sim classes in Node scripts (`var orders: Array[BattleOrder] = []` + `append`); use an untyped `Array` there.
   Also keep script references acyclic where cheap (e.g. `Condition.validate` takes the registries, not
   `RulesData`; `DamageService` depends on `DamageHookSource`, not the trigger registry; `PassiveAbilities`
-  works on a stat block and tag set, not `BattleUnit`).
-  After a change, check the full GUT run and `--verbose --quit-after` boot for leak warnings.
+  works on a stat block and tag set, not `BattleUnit`). Bases referenced by data defs (`AbilityDef` →
+  targeting/cost/operation) take `RefCounted` state/actor params and cast in the leaves, to keep the script
+  graph acyclic.
+  After a change, check the full GUT run, single test files with `-gselect` too (a leak can show only in
+  isolation), and the `--verbose --quit-after` boot for leak warnings.
 
 ### Determinism rules (needed for server authority and replays)
 

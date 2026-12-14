@@ -19,6 +19,8 @@ var moved := false
 var actions_used := 0
 var actions_allowed := 1
 var ended := false
+## Extra turns granted during the current turn; the next one goes after them (FIFO). Reset by begin_turn.
+var _extra_this_turn := 0
 ## Side order of round 1; later rounds rotate it (TurnOrder.side_order_for_round).
 var base_side_order := PackedInt32Array()
 
@@ -77,6 +79,30 @@ func start_round(p_round: int, p_order: Array[int]) -> void:
 	index = -1
 
 
+## Inserts a full extra turn for `actor_id` right after the current turn, after any extra turns already
+## granted this turn (so they run in the order granted). The order bar (remaining()) shows it.
+func grant_extra_turn(actor_id: int) -> void:
+	order.insert(index + 1 + _extra_this_turn, actor_id)
+	_extra_this_turn += 1
+
+
+## How many extra turns were granted during the current turn and not dropped since (read-only; snapshots).
+func extra_turns_granted() -> int:
+	return _extra_this_turn
+
+
+## Removes every turn of `actor_id` still to come this round (after the active one), including extra turns
+## granted to it; slots already taken stay. A stack revived from its corpse acts from the next round
+## (turn-order-and-actions.md §1.2).
+func drop_pending(actor_id: int) -> void:
+	for i in range(order.size() - 1, index, -1):
+		if order[i] != actor_id:
+			continue
+		order.remove_at(i)
+		if i <= index + _extra_this_turn:  # one of this turn's extra turns: later grants still go after the rest
+			_extra_this_turn -= 1
+
+
 ## Makes the actor at `p_index` active with a fresh turn.
 func begin_turn(p_index: int, p_actions_allowed := 1) -> void:
 	index = p_index
@@ -84,3 +110,4 @@ func begin_turn(p_index: int, p_actions_allowed := 1) -> void:
 	actions_used = 0
 	actions_allowed = p_actions_allowed
 	ended = false
+	_extra_this_turn = 0

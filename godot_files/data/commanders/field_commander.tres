@@ -1,6 +1,11 @@
 [gd_resource type="Resource" script_class="CommanderDef" format=3]
 
 [ext_resource type="Script" path="res://sim/data/commander_def.gd" id="1_commander"]
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://data/abilities/rally.tres" id="3_rally"]
+[ext_resource type="Resource" path="res://data/abilities/strike.tres" id="4_strike"]
+[ext_resource type="Resource" path="res://data/abilities/bombard.tres" id="5_bombard"]
+[ext_resource type="Resource" path="res://data/abilities/resurrect.tres" id="6_resurrect"]
 
 [resource]
 script = ExtResource("1_commander")
@@ -13,3 +18,4 @@ stats = Dictionary[StringName, int]({
 &"max_tactics_points": 10,
 &"speed": 6
 })
+abilities = Array[ExtResource("2_ability")]([ExtResource("3_rally"), ExtResource("4_strike"), ExtResource("5_bombard"), ExtResource("6_resurrect")])

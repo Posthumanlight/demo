@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://sim/data/unit_def.gd" id="1_unit"]
 [ext_resource type="Script" path="res://sim/data/ability_def.gd" id="2_ability"]
 [ext_resource type="Resource" path="res://data/abilities/anti_infantry.tres" id="3_anti_infantry"]
+[ext_resource type="Resource" path="res://data/abilities/line_shot.tres" id="4_line_shot"]
 
 [resource]
 script = ExtResource("1_unit")
@@ -20,5 +21,5 @@ stats = Dictionary[StringName, int]({
 &"speed": 9
 })
 tags = Array[StringName]([&"aircraft"])
-abilities = Array[ExtResource("2_ability")]([ExtResource("3_anti_infantry")])
+abilities = Array[ExtResource("2_ability")]([ExtResource("3_anti_infantry"), ExtResource("4_line_shot")])
 movement_mode = &"flying"

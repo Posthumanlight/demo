@@ -64,3 +64,20 @@ func test_shipped_commander_catalog_is_valid() -> void:
 	var catalog: StatCatalog = load(RulesData.DEFAULT_COMMANDER_CATALOG)
 	assert_not_null(catalog)
 	assert_eq(catalog.validate(CommanderStatIds.REQUIRED, CommanderStatIds.REQUIRED_POOLS), PackedStringArray())
+
+
+func test_shipped_actives_are_wired_to_their_owners() -> void:
+	var rules := RulesData.load_default()
+	var gunship := rules.unit_types.get_type(load(UNITS_DIR + "gunship.tres"))
+	assert_true(gunship.is_ok(), str(gunship.errors))
+	var unit_abilities: Array = (gunship.value as UnitType).abilities.map(func(a: AbilityDef) -> StringName: return a.id)
+	assert_true(unit_abilities.has(&"line_shot"))
+	assert_true(unit_abilities.has(&"anti_infantry"), "the passive is kept")
+	for commander_file: String in ["field_commander.tres", "tactician.tres"]:
+		var r := rules.commander_types.get_type(load(COMMANDERS_DIR + commander_file))
+		assert_true(r.is_ok(), str(r.errors))
+		var actives: Array = (r.value as CommanderType).abilities \
+			.filter(func(a: AbilityDef) -> bool: return a.kind == AbilityDef.Kind.ACTIVE) \
+			.map(func(a: AbilityDef) -> String: return String(a.id))
+		actives.sort()
+		assert_eq(actives, ["bombard", "rally", "resurrect", "strike"], commander_file)

@@ -9,6 +9,15 @@ extends Resource
 @export var percent: int = 100
 
 
+## floor(stat(role) × percent / 100). Both roles are the ability's user in an active ability, read through
+## its own registry (a stat missing from it reads 0).
+func evaluate(ctx: AbilityContext) -> int:
+	var holder := ctx.user
+	if holder == null or not holder.stats.registry().has(stat):
+		return 0
+	return StatCalculator.floor_div(holder.stats.value(stat) * percent, 100)
+
+
 func validate(stats: StatRegistry, _tags: TagRegistry) -> PackedStringArray:
 	var errors := PackedStringArray()
 	if role != ConditionContext.SELF and role != ConditionContext.SOURCE:

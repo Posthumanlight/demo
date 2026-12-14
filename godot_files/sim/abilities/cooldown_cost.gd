@@ -11,6 +11,11 @@ func validate(_stats: StatRegistry, _tags: TagRegistry) -> PackedStringArray:
 	return PackedStringArray()
 
 
+## One cooldown per ability (a second would only overwrite the first).
+func resource_key() -> String:
+	return "the cooldown"
+
+
 func check(_state: RefCounted, user: RefCounted, ability_id: StringName) -> OrderResult:
 	var left := (user as BattleActor).abilities_state.cooldown(ability_id)
 	if left > 0:

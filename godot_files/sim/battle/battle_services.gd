@@ -3,6 +3,7 @@ extends RefCounted
 ## The stateless battle services, wired together once. Composition roots (client
 ## scenes, server, tests) create this instead of assembling the pieces themselves.
 ## Orders go through `engine` (turn rules and triggers included); `processor` is the bare dispatcher behind it.
+## Active abilities are validated, resolved and previewed by `abilities` (AbilityService).
 ## Trigger rules belong to each battle (state.triggers); what each rule kind does is registered on
 ## `trigger_kinds`, and rules are added with `trigger_kinds.install(state, spec)`.
 
@@ -12,6 +13,7 @@ var pathfinder: Pathfinder
 var processor: BattleOrderProcessor
 var stat_changes: StatChangeService
 var damage: DamageService
+var abilities: AbilityService
 var victory: VictoryRules
 var turns: TurnSequencer
 var triggers: TriggerRegistry
@@ -30,12 +32,14 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 	s.trigger_kinds = TriggerRuleKinds.new()
 	s.triggers = TriggerRegistry.new().register_provider(StateTriggerProvider.new(s.trigger_kinds))
 	s.damage = DamageService.new(s.triggers)
-	s.dispatcher = TriggerDispatcher.new(s.triggers, TriggerServices.new(s.damage, s.stat_changes))
+	s.abilities = AbilityService.new(s.damage, s.stat_changes)
+	s.dispatcher = TriggerDispatcher.new(s.triggers, TriggerServices.new(s.damage, s.stat_changes, s.abilities))
 	var moves := MoveOrderHandler.new(s.rules_factory)
 	s.processor = BattleOrderProcessor.new() \
 		.register(MoveOrder.TYPE, moves) \
 		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage, moves)) \
-		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new())
+		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new()) \
+		.register(UseAbilityOrder.TYPE, UseAbilityHandler.new(s.abilities))
 	s.victory = VictoryRules.new().register(LastAllianceStanding.new())
 	s.turns = TurnSequencer.new(s.victory).register_start_step(AbilityCooldownStep.new()).register_start_step(EnergyRegenStep.new())
 	s.engine = BattleEngine.new(s.processor, s.turns, s.dispatcher)

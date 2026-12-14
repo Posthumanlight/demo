@@ -6,6 +6,14 @@ extends Resource
 @export var terms: Array[AmountTerm] = []
 
 
+## The amount for this use of the ability: flat + Σ each term, every term rounded down.
+func evaluate(ctx: AbilityContext) -> int:
+	var total := flat
+	for t in terms:
+		total += t.evaluate(ctx)
+	return total
+
+
 func validate(stats: StatRegistry, tags: TagRegistry) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for t in terms:

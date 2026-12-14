@@ -178,7 +178,7 @@ fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers
 |-----------|-----------|------|
 | `deal_damage` | amount formula, `ignores_defence` | The damage pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4). The source may be a unit or a commander. Per affected stack, one result; area abilities resolve each stack separately. |
 | `heal` | amount formula | Restores the top creature's HP, up to `hp` ([units-and-stats.md](units-and-stats.md) §1). |
-| `resurrect` | amount formula (HP), `can_target_corpses` | Adds HP that can revive dead creatures, up to `starting_count`. Can restore a dead stack from its corpse (below). |
+| `resurrect` | amount formula (HP); the unit targeting's `allow_corpses` | Adds HP that can revive dead creatures, up to `starting_count`. Can restore a dead stack from its corpse (below). |
 | `grant_extra_turn` | — | The target (a living friendly unit) gets a full extra turn right after the current turn (below). |
 | `apply_effect` | effect, duration override, stacks | [effects.md](effects.md) §2. |
 | `remove_effects` | tag query, max count | Dispel ([effects.md](effects.md) §6). |
@@ -191,12 +191,16 @@ fail) and a **subject** (`targets`, `self`, `source`, or event roles in triggers
 **`resurrect`** (implemented):
 - On a **living, damaged stack** of the caster's own side, the HP revives dead creatures: `count` rises, never
   above `starting_count`, and the stack's `top_hp` follows the stack math
-  ([units-and-stats.md](units-and-stats.md) §1).
+  ([units-and-stats.md](units-and-stats.md) §1). A living stack at **full health** (`count` = `starting_count`
+  and `top_hp` = `hp`) is **not a valid target**: the ability is rejected and nothing is spent. (Operations
+  can reject an affected unit this way during validation, `AbilityOperation.check_target`.)
+- Its amount must be positive: the data is rejected if the flat part is below 1 or a term's percent is
+  negative.
 - On a **destroyed stack** (a corpse) of the caster's own side, the stack comes back with the HP given. It
   returns to its old cells if they are free, **otherwise to the nearest free cells**: the free anchor with the
   smallest `GridMath.distance` offset from the corpse's anchor (ties: smaller y, then smaller x), searched up
   to distance 3. The footprint must be in bounds, passable and free. **If there is no spot, the ability can't
-  target that corpse.**
+  target that corpse.** (Implemented in `BattleState.return_anchor`.)
 - It targets the caster's **own side only**, not allies, so a wiped-out allied side can't come back with its
   commander.
 - A revived stack acts from the **next round** ([turn-order-and-actions.md](turn-order-and-actions.md) §1.2).
@@ -215,13 +219,17 @@ Amounts are a shared, data-driven formula: a sum of terms, each one of
 - `count(role) × value`;
 - an event value (e.g. "damage dealt in the triggering event × 50 %").
 
-All integer math, rounded down at the end.
+All integer math; **each term is rounded down** on its own, then the terms are added.
 
-**Implemented:** `amount = flat + Σ stat(role) × percent / 100`, rounded down. Example: `strike` is
-`15 + stat(source, magic) × 300 %`, so a commander with `magic` 4 deals 27 before the target's defence.
-Roles are `source` (the caster) and `target`. A second form, **attack-scaled**, runs the basic attack's own
-pipeline ([attacks-and-damage.md](attacks-and-damage.md) §4.1: `attack × count`, then the stat modifiers) at a
-percent, e.g. `line_shot` at 75 %. Event values, `count(role)` terms and stack scaling of other stats are *Future*.
+**Implemented:** `amount = flat + Σ floor(stat(role) × percent / 100)`. Example: `strike` is
+`15 + stat(self, magic) × 300 %`, so a commander with `magic` 4 deals 27 before the target's defence.
+A term's role is `self` or `source`; in an active ability both mean the user (the caster), whose stat is read
+through its own catalog. A second form, **attack-scaled**, runs the basic attack's own pipeline
+([attacks-and-damage.md](attacks-and-damage.md) §4.1: `attack × count`, then the stat modifiers) at a percent,
+e.g. `line_shot` at 75 %. A **commander** using an attack-scaled amount has no stack, so it deals
+`floor(stat × percent / 100)` of its own (effective) stat as a flat amount, with no stack scaling; the
+target's defence still applies. Event values, `count(role)` terms, `target` roles and stack scaling of other
+stats are *Future*.
 
 ---
 

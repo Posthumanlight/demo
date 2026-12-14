@@ -164,7 +164,11 @@ func test_commander_turn_events_resolve_the_commander() -> void:
 
 ## Once its side has no living unit the commander has left the battle, and its rule stops firing.
 func test_commander_rule_stops_firing_after_its_side_is_wiped() -> void:
-	state = BattleBuilder.new().map(["......"]) 		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 9}) 		.unit(2, Vector2i(3, 0)).with_stats({StatIds.SPEED: 5}) 		.unit(3, Vector2i(5, 0)).with_stats({StatIds.SPEED: 3}) 		.commander(1, {CommanderStatIds.SPEED: 20}).build()
+	state = BattleBuilder.new().map(["......"]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.SPEED: 9}) \
+		.unit(2, Vector2i(3, 0)).with_stats({StatIds.SPEED: 5}) \
+		.unit(3, Vector2i(5, 0)).with_stats({StatIds.SPEED: 3}) \
+		.commander(1, {CommanderStatIds.SPEED: 20}).build()
 	var cid := state.commander_of(1).id
 	_listen(&"commander_any_turn", TurnStartedEvent.TYPE, cid)
 	services.engine.start_battle(state)

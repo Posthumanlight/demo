@@ -8,6 +8,8 @@ extends CanvasLayer
 signal zoc_toggled(enabled: bool)
 signal deselect_pressed
 signal end_turn_pressed
+## An ability button was pressed (the controller starts or cancels its targeting).
+signal ability_pressed(ability_id: StringName)
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
@@ -24,6 +26,8 @@ var _seed: Label
 var _round: Label
 var _turn_status: Label
 var _order_list: VBoxContainer
+var _ability_row: VBoxContainer
+var _ability_ids: Array[StringName] = []
 var _end_turn: Button
 var _result: Label
 var _palette := SidePalette.new()
@@ -82,6 +86,8 @@ func _build_turn_panel() -> void:
 	box.add_child(_round)
 	_turn_status = Label.new()
 	box.add_child(_turn_status)
+	_ability_row = VBoxContainer.new()
+	box.add_child(_ability_row)
 	_order_list = VBoxContainer.new()
 	box.add_child(_order_list)
 
@@ -126,6 +132,69 @@ func show_turns(state: BattleState) -> void:
 	var running := turns.has_started() and not state.is_over()
 	_end_turn.disabled = not running
 	_turn_status.text = _turn_status_text(state) if running else ""
+
+
+## The active actor's active abilities as buttons "<Name> (<cost>)", each at least 52 px tall for touch.
+## A button is disabled when the ability can't be used now whatever it is aimed at: the sim's own checks
+## (AbilityService.check_usable for the costs, TurnState.check_affordable for the action).
+func show_abilities(actor: BattleActor, state: BattleState, services: BattleServices) -> void:
+	var abilities: Array[AbilityDef] = []
+	if actor != null and not state.is_over() and state.turns.has_started():
+		for ability in actor.actor_type().abilities:
+			if ability.is_active():
+				abilities.append(ability)
+	# The buttons are only rebuilt when the actor's abilities differ (a button may be mid-press).
+	var ids: Array[StringName] = []
+	for ability in abilities:
+		ids.append(ability.id)
+	if ids != _ability_ids:
+		for child in _ability_row.get_children():
+			_ability_row.remove_child(child)
+			child.queue_free()
+		_ability_ids = ids
+		for ability in abilities:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(0, 52)
+			button.tooltip_text = ability.description
+			var id := ability.id
+			button.pressed.connect(func() -> void: ability_pressed.emit(id))
+			_ability_row.add_child(button)
+	for i in abilities.size():
+		var button := _ability_row.get_child(i) as Button
+		button.text = "%s (%s)" % [abilities[i].display_name, describe_ability_cost(abilities[i])]
+		button.disabled = not _usable_now(actor, abilities[i], state, services)
+
+
+func _usable_now(actor: BattleActor, ability: AbilityDef, state: BattleState, services: BattleServices) -> bool:
+	return services.abilities.check_usable(state, actor, ability).is_ok() \
+		and state.turns.check_affordable(services.abilities.turn_cost(ability)).is_ok()
+
+
+## What aiming an ability shows in the status line (touch has no tooltips): its name, description and how to
+## aim. Static so tests can check the wording.
+static func describe_aiming(ability: AbilityDef) -> String:
+	var head := ability.display_name
+	if ability.description != "":
+		head += ": " + ability.description
+	return "%s\nTap a target (tap the ability again to cancel)." % head
+
+
+func show_ability_aiming(ability: AbilityDef) -> void:
+	_status.text = describe_aiming(ability)
+
+
+## "5 TP", "15 energy, cd 2" or "free" (no cost at all). Static so tests can check the wording.
+static func describe_ability_cost(ability: AbilityDef) -> String:
+	var parts := PackedStringArray()
+	for cost in ability.costs:
+		var pool := cost as PoolCost
+		var cooldown := cost as CooldownCost
+		if pool != null:
+			var unit := "TP" if pool.pool == CommanderStatIds.TACTICS_POINTS else String(pool.pool)
+			parts.append("%d %s" % [pool.amount, unit])
+		elif cooldown != null:
+			parts.append("cd %d" % cooldown.turns)
+	return ", ".join(parts) if not parts.is_empty() else "free"
 
 
 func _turn_status_text(state: BattleState) -> String:
@@ -262,6 +331,22 @@ static func source_name(source: StringName, attacker: BattleUnit) -> String:
 			if ability.id == ability_id:
 				return ability.display_name
 	return text
+
+
+## Preview of a pending ability: one line per affected unit (damage preview when it deals damage).
+func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> void:
+	var lines := PackedStringArray(["%s:" % ability.display_name])
+	for id in preview.affected_ids:
+		var unit := state.unit(id)
+		if unit == null:
+			unit = state.corpse(id)
+		var who := "%s #%d" % [unit.display_name(), id] if unit != null else "#%d" % id
+		var damage: DamagePreview = preview.damage.get(id)
+		lines.append("%s: %s" % [who, describe_preview(damage) if damage != null else ability.display_name])
+	if preview.affected_ids.is_empty():
+		lines.append("No units affected.")
+	lines.append("Tap again to confirm, or press the ability to cancel.")
+	_status.text = "\n".join(lines)
 
 
 func show_seed(random_seed: int) -> void:

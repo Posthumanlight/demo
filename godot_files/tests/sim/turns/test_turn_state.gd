@@ -80,6 +80,15 @@ func test_two_actions_allow_two_action_orders() -> void:
 	assert_eq(turns.check_affordable(action).code, Code.ACTION_USED)
 
 
+func test_extra_turns_run_in_the_order_granted() -> void:
+	turns.grant_extra_turn(9)
+	turns.grant_extra_turn(8)
+	assert_eq(turns.order, [4, 9, 8, 7, 2] as Array[int])
+	assert_eq(turns.extra_turns_granted(), 2)
+	turns.begin_turn(1)
+	assert_eq(turns.extra_turns_granted(), 0, "a new turn starts with none granted")
+
+
 func test_default_is_one_action() -> void:
 	assert_eq(turns.actions_allowed, 1)
 	turns.pay(TurnCost.new(false, true, false))

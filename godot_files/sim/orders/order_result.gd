@@ -30,6 +30,8 @@ enum Code {
 	NOT_ENOUGH_RESOURCE = 21,
 	## The ability's cooldown is still running.
 	ON_COOLDOWN = 22,
+	## The actor has no active ability with that id.
+	UNKNOWN_ABILITY = 23,
 }
 
 var code: Code = Code.OK

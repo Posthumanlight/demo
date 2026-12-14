@@ -18,8 +18,11 @@ signal attack_previewed(preview: DamagePreview, attacker: BattleUnit)
 ## The active unit or round changed (after every played order).
 signal turn_changed(state: BattleState)
 signal battle_ended(outcome: BattleOutcome)
+## An ability's target was tapped: what it would do (AbilityService.preview).
+signal ability_aiming(ability: AbilityDef)
+signal ability_previewed(ability: AbilityDef, preview: AbilityPreview)
 
-enum Mode { IDLE, SELECTED, PREVIEW, ATTACK_PREVIEW, ANIMATING, OVER }
+enum Mode { IDLE, SELECTED, PREVIEW, ATTACK_PREVIEW, ANIMATING, OVER, ABILITY_TARGET, ABILITY_PREVIEW }
 
 const TAP_SLOP_PX := 10.0
 const NO_TARGET := -1
@@ -43,6 +46,10 @@ var _reach: Reachability
 var _preview_anchor := Reachability.NO_ANCHOR
 var _attack_target_id := NO_TARGET
 var _attack_plan: AttackPlanner.Plan
+## The ability being aimed (ABILITY_TARGET / ABILITY_PREVIEW), its previewed target and preview.
+var _ability: AbilityDef
+var _ability_target: AbilityTarget
+var _ability_preview: AbilityPreview
 var _press_position := Vector2.ZERO
 var _pressing := false
 
@@ -69,6 +76,25 @@ func end_turn() -> void:
 	if _mode == Mode.ANIMATING or _mode == Mode.OVER or _state == null:
 		return
 	_confirm([EndTurnOrder.new(_state.turns.active_id())])
+
+
+## The HUD's ability button: starts aiming the active actor's ability, or cancels if it is already being aimed.
+func select_ability(ability_id: StringName) -> void:
+	if _mode == Mode.ANIMATING or _mode == Mode.OVER or _state == null or not _state.turns.has_started():
+		return
+	if _ability != null and _ability.id == ability_id:
+		_sync_to_turn()
+		return
+	var actor := _state.actor(_state.turns.active_id())
+	var ability := _services.abilities.find(actor, ability_id)
+	if ability == null:
+		order_rejected.emit("%s has no ability '%s'" % [actor.display_name() if actor != null else "Nobody", ability_id])
+		return
+	_clear_previews()
+	_ability = ability
+	_mode = Mode.ABILITY_TARGET
+	_refresh_highlights()
+	ability_aiming.emit(ability)
 
 
 ## Goes back to the active unit (drops previews and inspection).
@@ -99,6 +125,9 @@ func _on_tap(screen_position: Vector2) -> void:
 	if cell == CellPicker.NO_CELL:
 		_sync_to_turn()
 		return
+	if _ability != null:
+		_on_ability_tapped(cell)
+		return
 	var unit_id := _state.occupancy.unit_at(cell)
 	if unit_id != OccupancyMap.EMPTY:
 		_on_unit_tapped(_state.unit(unit_id))
@@ -112,6 +141,63 @@ func _on_tap(screen_position: Vector2) -> void:
 				_preview_move(anchor)
 			return
 	_sync_to_turn()
+
+
+## What an ability aims at in this cell: the cell itself for cell targeting; for unit targeting the living unit
+## there, or (when the ability allows corpses) a corpse lying there, the first that is a valid target (the
+## living unit first, then corpses by id). If none is valid, the first candidate, so the rejection names it;
+## null if there is nothing to aim at.
+func _ability_target_at(cell: Vector2i) -> AbilityTarget:
+	if _ability.targeting is CellTargeting:
+		return AbilityTarget.at_cell(cell)
+	var candidates: Array[int] = []
+	var unit_id := _state.occupancy.unit_at(cell)
+	if unit_id != OccupancyMap.EMPTY:
+		candidates.append(unit_id)
+	var targeting := _ability.targeting as UnitTargeting
+	if targeting != null and targeting.allow_corpses:
+		for corpse in _state.sorted_corpses():
+			if corpse.cells().has(cell):
+				candidates.append(corpse.id)
+	if candidates.is_empty():
+		return null
+	for id in candidates:
+		var target := AbilityTarget.unit(id)
+		if _validate_ability(target).is_ok():
+			return target
+	return AbilityTarget.unit(candidates[0])
+
+
+## The engine's own check of using the aimed ability on `target` (turn, costs, action, target).
+func _validate_ability(target: AbilityTarget) -> OrderResult:
+	return _services.engine.validate(_state, UseAbilityOrder.new(_state.turns.active_id(), _ability.id, target))
+
+
+func _on_ability_tapped(cell: Vector2i) -> void:
+	var target := _ability_target_at(cell)
+	if target == null:
+		order_rejected.emit("Tap a target for %s." % _ability.display_name)
+		return
+	var actor_id := _state.turns.active_id()
+	if _mode == Mode.ABILITY_PREVIEW and _same_target(target, _ability_target):
+		_confirm([UseAbilityOrder.new(actor_id, _ability.id, target)])
+		return
+	var check := _validate_ability(target)
+	if not check.is_ok():
+		order_rejected.emit(check.message)
+		return
+	var preview := _services.abilities.preview(_state, UseAbilityOrder.new(actor_id, _ability.id, target))
+	_ability_target = target
+	_ability_preview = preview
+	_mode = Mode.ABILITY_PREVIEW
+	_refresh_highlights()
+	ability_previewed.emit(_ability, preview)
+
+
+static func _same_target(a: AbilityTarget, b: AbilityTarget) -> bool:
+	if a == null or b == null or a.is_unit() != b.is_unit():
+		return false
+	return a.unit_id == b.unit_id if a.is_unit() else a.cell == b.cell
 
 
 func _on_unit_tapped(tapped: BattleUnit) -> void:
@@ -233,6 +319,9 @@ func _show_commander_turn(commander: BattleCommander) -> void:
 
 
 func _clear_previews() -> void:
+	_ability = null
+	_ability_target = null
+	_ability_preview = null
 	_preview_anchor = Reachability.NO_ANCHOR
 	_attack_target_id = NO_TARGET
 	_attack_plan = null
@@ -245,6 +334,9 @@ func _refresh_highlights() -> void:
 	var active := _state.unit(_state.turns.active_id()) if _state != null and _mode != Mode.OVER else null
 	if active != null:
 		_highlights.show_cells(HighlightView.LAYER_ACTIVE, active.cells())
+	if _ability != null:
+		_show_ability_highlights()
+		return
 	if _selected == null:
 		return
 	var size := _selected.size()
@@ -274,6 +366,28 @@ func _refresh_highlights() -> void:
 			_highlights.show_cells(HighlightView.LAYER_PATH, _footprint_union(_attack_plan.path, size))
 			marked.append_array(Footprint.cells(_attack_plan.path.back(), size))
 		_highlights.show_cells(HighlightView.LAYER_TARGET, marked)
+
+
+## While aiming an ability: its valid targets (every cell for cell targeting), and the previewed area.
+func _show_ability_highlights() -> void:
+	var cells: Array[Vector2i] = []
+	if _ability.targeting is CellTargeting:
+		for y in _state.grid.height:
+			for x in _state.grid.width:
+				cells.append(Vector2i(x, y))
+		_highlights.show_cells(HighlightView.LAYER_REACH, cells)
+	else:
+		var candidates: Array = _state.sorted_units().duplicate()
+		candidates.append_array(_state.sorted_corpses())
+		for unit: BattleUnit in candidates:
+			if _validate_ability(AbilityTarget.unit(unit.id)).is_ok():
+				cells.append_array(unit.cells())
+		_highlights.show_cells(HighlightView.LAYER_ATTACK_TARGET, cells)
+	if _mode == Mode.ABILITY_PREVIEW:
+		_highlights.show_cells(HighlightView.LAYER_ABILITY_AREA, _ability_preview.area_cells)
+		if not _ability_target.is_unit():
+			var aimed: Array[Vector2i] = [_ability_target.cell]
+			_highlights.show_cells(HighlightView.LAYER_TARGET, aimed)
 
 
 ## Cells of the enemies the selected unit can attack from where it stands.

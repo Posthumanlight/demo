@@ -120,3 +120,30 @@ static func attack_damage(percent: int) -> DealDamageOperation:
 	var op := DealDamageOperation.new()
 	op.amount = amount
 	return op
+
+
+static func grant_extra_turn() -> GrantExtraTurnOperation:
+	return GrantExtraTurnOperation.new()
+
+
+static func resurrect_op(amount_formula: AmountFormula) -> ResurrectOperation:
+	var op := ResurrectOperation.new()
+	op.amount = amount_formula
+	return op
+
+
+## Commander Resurrect: an own-side unit or corpse gets `flat + magic × magic_percent %` HP that revives
+## creatures, TP `tp` from the side, one action, ends the turn.
+static func resurrect(flat: int = 20, magic_percent: int = 1000, tp: int = 10) -> AbilityDef:
+	var targeting := unit_targeting(TargetFilter.Relation.OWN_SIDE, -1, false, true)
+	var ops: Array[AbilityOperation] = [resurrect_op(formula(flat, [term(CommanderStatIds.MAGIC, magic_percent)]))]
+	var costs: Array[AbilityCost] = [pool_cost(CommanderStatIds.TACTICS_POINTS, tp, PoolCost.Scope.SIDE)]
+	return active(&"resurrect", targeting, ops, costs, true, true)
+
+
+## Commander Rally: a friendly unit takes a full extra turn after the current turn, TP `tp` from the side, one action.
+static func rally(tp: int = 8) -> AbilityDef:
+	var targeting := unit_targeting(TargetFilter.Relation.FRIENDLY)
+	var ops: Array[AbilityOperation] = [grant_extra_turn()]
+	var costs: Array[AbilityCost] = [pool_cost(CommanderStatIds.TACTICS_POINTS, tp, PoolCost.Scope.SIDE)]
+	return active(&"rally", targeting, ops, costs)

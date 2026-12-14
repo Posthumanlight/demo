@@ -28,6 +28,7 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 	var b := DamageBreakdown.new()
 	var trace := b.trace
 
+	var origin := _ability_source(request)
 	var scaled := request.flat_amount
 	if scaled < 0:
 		if source is BattleUnit:
@@ -36,10 +37,10 @@ static func compute(request: DamageRequest, critical: bool, hooks: Array[DamageH
 			push_error("non-flat damage needs a unit source")
 			scaled = 0
 	else:
-		trace.add(&"flat", &"", &"", scaled, 0, scaled)
+		trace.add(&"flat", &"", origin, scaled, 0, scaled)
 	b.base = maxi(0, StatCalculator.floor_div(scaled * request.percent, 100))
 	if request.percent != 100:
-		trace.add(&"ability_percent", &"", &"", request.percent, scaled, b.base)
+		trace.add(&"ability_percent", &"", origin, request.percent, scaled, b.base)
 	var dmg := b.base
 
 	b.critical = critical
@@ -88,6 +89,13 @@ static func crit_chance(request: DamageRequest) -> int:
 	if not _has_stat(request.source, StatIds.CRIT_CHANCE):
 		return 0
 	return clampi(request.source.stats.value_in(StatIds.CRIT_CHANCE, ctx), 0, 100)
+
+
+## The trace source of an ability's own steps (flat base, percent): `ability:<id>` for an AbilityDef, empty
+## for the basic attack (its base comes from stat entries that name their own sources).
+static func _ability_source(request: DamageRequest) -> StringName:
+	var ability := request.ability as AbilityDef
+	return ability.source_id() if ability != null else &""
 
 
 ## Commanders (and sourceless damage) lack some unit stats; those read as 0 (no crit, no penetration).

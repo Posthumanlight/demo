@@ -27,6 +27,10 @@ func validate_side_pools(side_stats: StatRegistry) -> PackedStringArray:
 	return PackedStringArray()
 
 
+func resource_key() -> String:
+	return "pool '%s' (%s)" % [pool, "own" if scope == Scope.OWN else "side"]
+
+
 func _has_pool(stats: StatRegistry) -> bool:
 	return stats.pools().any(func(p: PoolDef) -> bool: return p.id == pool)
 

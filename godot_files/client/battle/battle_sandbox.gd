@@ -45,6 +45,12 @@ func _ready() -> void:
 	_controller.order_rejected.connect(_hud.show_message)
 	_controller.attack_previewed.connect(_hud.show_attack_preview)
 	_controller.turn_changed.connect(_hud.show_turns)
+	_controller.turn_changed.connect(func(current: BattleState) -> void:
+		_hud.show_abilities(current.actor(current.turns.active_id()), current, services))
+	_controller.ability_aiming.connect(_hud.show_ability_aiming)
+	_controller.ability_previewed.connect(func(ability: AbilityDef, preview: AbilityPreview) -> void:
+		_hud.show_ability_preview(ability, preview, state))
+	_hud.ability_pressed.connect(_controller.select_ability)
 	_controller.battle_ended.connect(_hud.show_outcome)
 	_hud.set_side_palette(palette)
 	_hud.show_seed(random_seed)

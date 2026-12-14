@@ -3,7 +3,9 @@ extends AbilityTargeting
 ## Aims at one unit (or, with `allow_corpses`, a destroyed stack) that passes `filter` (abilities.md §5).
 ## Commanders ignore range and line of sight (commanders-in-battle.md §4). Unit users measure range with
 ## Footprint.distance and line of sight with LineOfSight, like attacks (attacks-and-damage.md §2–§3).
-## Corpse targets arrive with Resurrect; until then only living units are targets.
+## With `allow_corpses`, a unit id with no living unit resolves to that stack's corpse; the filter applies to it
+## as to a living unit, and it is a target only if it has somewhere to come back (BattleState.return_anchor,
+## else NO_FREE_SPACE). Range and line of sight to a corpse are measured from where it lay.
 
 ## Which units are valid targets.
 @export var filter: TargetFilter
@@ -19,11 +21,15 @@ func check(state: RefCounted, user: RefCounted, target: AbilityTarget) -> OrderR
 	var actor := user as BattleActor
 	if target == null or not target.is_unit():
 		return OrderResult.fail(Code.INVALID_TARGET, "this ability is aimed at a unit")
-	var unit := battle.unit(target.unit_id)
+	var unit := _target_unit(battle, target)
 	if unit == null:
-		return OrderResult.fail(Code.UNKNOWN_TARGET, "unit %d is not a living unit" % target.unit_id)
+		var what := "a living unit or a corpse" if allow_corpses else "a living unit"
+		return OrderResult.fail(Code.UNKNOWN_TARGET, "unit %d is not %s" % [target.unit_id, what])
 	if not filter.accepts(battle, actor, unit):
 		return OrderResult.fail(Code.INVALID_TARGET, "unit %d is not a valid target for this ability" % unit.id)
+	if battle.corpse(unit.id) == unit and battle.return_anchor(unit) == Reachability.NO_ANCHOR:
+		var message := "no free cells within %d tiles of unit %d's corpse" % [BattleState.CORPSE_RETURN_DISTANCE, unit.id]
+		return OrderResult.fail(Code.NO_FREE_SPACE, message)
 	if actor.is_commander():
 		return OrderResult.ok()
 	var user_unit := actor as BattleUnit
@@ -36,16 +42,23 @@ func check(state: RefCounted, user: RefCounted, target: AbilityTarget) -> OrderR
 	return OrderResult.ok()
 
 
-## Just the target.
+## Just the target (a living unit, or with `allow_corpses` a corpse).
 func affected(state: RefCounted, _user: RefCounted, target: AbilityTarget) -> Array:
-	var unit := _living_target(state as BattleState, target)
+	var unit := _target_unit(state as BattleState, target)
 	return [] if unit == null else [unit]
 
 
+## The target's cells; for a corpse, the cells it would come back to.
 func area_cells(state: RefCounted, _user: RefCounted, target: AbilityTarget) -> Array[Vector2i]:
-	var unit := _living_target(state as BattleState, target)
+	var battle := state as BattleState
+	var unit := _target_unit(battle, target)
 	if unit == null:
 		return []
+	if battle.corpse(unit.id) == unit:
+		var anchor := battle.return_anchor(unit)
+		if anchor == Reachability.NO_ANCHOR:
+			return []
+		return Footprint.cells(anchor, unit.size())
 	return unit.cells()
 
 
@@ -60,7 +73,11 @@ func validate(stats: StatRegistry, tags: TagRegistry) -> PackedStringArray:
 	return errors
 
 
-static func _living_target(battle: BattleState, target: AbilityTarget) -> BattleUnit:
+## The living unit with the target's id; else, with `allow_corpses`, its corpse; else null.
+func _target_unit(battle: BattleState, target: AbilityTarget) -> BattleUnit:
 	if target == null or not target.is_unit():
 		return null
-	return battle.unit(target.unit_id)
+	var unit := battle.unit(target.unit_id)
+	if unit == null and allow_corpses:
+		unit = battle.corpse(target.unit_id)
+	return unit
