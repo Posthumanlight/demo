@@ -13,12 +13,20 @@ var draws: int:
 	get:
 		return _draws
 
+## The generator's seed (`seed_for(seed, attempt)`). Steps that need a hash of their own (noise) derive it from
+## this without drawing.
+var base_seed: int:
+	get:
+		return _base_seed
+
 var _rng := RandomNumberGenerator.new()
 var _draws := 0
+var _base_seed := 0
 
 
 func _init(p_seed: int = 0, p_attempt: int = 0) -> void:
-	_rng.seed = seed_for(p_seed, p_attempt)
+	_base_seed = seed_for(p_seed, p_attempt)
+	_rng.seed = _base_seed
 
 
 ## Seed of one generation attempt. Different attempts of one seed give unrelated generator seeds.

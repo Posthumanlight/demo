@@ -32,6 +32,13 @@ var show_zoc := false:
 		show_zoc = value
 		_refresh_highlights()
 
+## Show both alliances' deploy zones (a map-generator aid). Cells come from `deploy_cells`.
+var show_deploy := false:
+	set(value):
+		show_deploy = value
+		_refresh_highlights()
+var deploy_cells: Array[Vector2i] = []
+
 var _state: BattleState
 var _services: BattleServices
 var _events: BattleEventPlayer
@@ -95,6 +102,11 @@ func select_ability(ability_id: StringName) -> void:
 	_mode = Mode.ABILITY_TARGET
 	_refresh_highlights()
 	ability_aiming.emit(ability)
+
+
+## True while events are playing (a restart must wait for them).
+func is_busy() -> bool:
+	return _mode == Mode.ANIMATING
 
 
 ## Goes back to the active unit (drops previews and inspection).
@@ -331,6 +343,8 @@ func _refresh_highlights() -> void:
 	if _highlights == null:
 		return
 	_highlights.clear_all()
+	if show_deploy:
+		_highlights.show_cells(HighlightView.LAYER_DEPLOY, deploy_cells)
 	var active := _state.unit(_state.turns.active_id()) if _state != null and _mode != Mode.OVER else null
 	if active != null:
 		_highlights.show_cells(HighlightView.LAYER_ACTIVE, active.cells())

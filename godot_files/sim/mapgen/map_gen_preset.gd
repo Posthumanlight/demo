@@ -74,8 +74,11 @@ func validate() -> PackedStringArray:
 		_prefixed(errors, "keep_open[%d]" % i, keep_open[i])
 	for i in barriers.size():
 		_prefixed(errors, "barriers[%d]" % i, barriers[i])
+	var never_lanes := lanes_or_default().count.y == 0
 	for i in objectives.size():
 		_prefixed(errors, "objectives[%d]" % i, objectives[i])
+		if never_lanes and objectives[i] != null and objectives[i].on_lane:
+			errors.append("objectives[%d]: an on_lane slot needs lanes, but lanes.count.y is 0" % i)
 	for i in features.size():
 		_prefixed(errors, "features[%d]" % i, features[i])
 	_validate_fill_weights(errors)

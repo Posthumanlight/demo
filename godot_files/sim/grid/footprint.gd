@@ -17,12 +17,21 @@ static func contains(anchor: Vector2i, size: int, cell: Vector2i) -> bool:
 		and cell.x < anchor.x + size and cell.y < anchor.y + size
 
 
-## Cells covered at `to` that were not covered at `from`.
+## Cells covered at `to` that were not covered at `from` (row-major). A movement hot path, so it is computed
+## directly rather than via cells() / contains().
 static func entered_cells(from: Vector2i, to: Vector2i, size: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for cell in cells(to, size):
-		if not contains(from, size, cell):
-			out.append(cell)
+	if size == 1:
+		if to != from:
+			out.append(to)
+		return out
+	var from_x_end := from.x + size
+	var from_y_end := from.y + size
+	for y in range(to.y, to.y + size):
+		var row_overlaps := y >= from.y and y < from_y_end
+		for x in range(to.x, to.x + size):
+			if not (row_overlaps and x >= from.x and x < from_x_end):
+				out.append(Vector2i(x, y))
 	return out
 
 

@@ -49,6 +49,18 @@ static func for_armies(p_preset: MapGenPreset, p_biome: MapGenBiome, p_alliances
 	return r
 
 
+## The request the preview tool and the golden / sweep tests share: alliances [1] and [2], each one stack of
+## `p_max_footprint` (deploy area `p_max_footprint²`), built by `for_armies`; the size class is then forced.
+static func simple(p_preset: MapGenPreset, p_biome: MapGenBiome, p_size_class: int, p_max_footprint: int,
+		p_seed: int) -> MapGenRequest:
+	var alliances: Array[PackedInt32Array] = [PackedInt32Array([1]), PackedInt32Array([2])]
+	var footprints: Dictionary[int, PackedInt32Array] = {1: PackedInt32Array([p_max_footprint]),
+			2: PackedInt32Array([p_max_footprint])}
+	var r := for_armies(p_preset, p_biome, alliances, footprints, p_seed)
+	r.size_class = p_size_class
+	return r
+
+
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if preset == null:

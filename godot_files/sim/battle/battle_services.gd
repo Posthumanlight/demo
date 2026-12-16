@@ -24,6 +24,8 @@ var triggers: TriggerRegistry
 var trigger_kinds: TriggerRuleKinds
 var dispatcher: TriggerDispatcher
 var engine: BattleEngine
+## The random combat map generator (procedural-battle-maps.md); it measures with `rules` and `pathfinder`.
+var mapgen: MapGenerator
 
 
 ## `p_rules` defaults to the shipped rules (RulesData.load_default()).
@@ -52,4 +54,5 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 		.register_battle_start_step(ObjectiveStartStep.new(s.objectives)) \
 		.register_round_end_step(ObjectiveRoundEndStep.new(s.objectives))
 	s.engine = BattleEngine.new(s.processor, s.turns, s.dispatcher)
+	s.mapgen = MapGenerator.new(s.rules, s.pathfinder)
 	return s

@@ -4,8 +4,10 @@ extends MovementRule
 
 
 func step_cost(ctx: MoveContext, _from: Vector2i, to: Vector2i, cost: int) -> int:
-	return cost if ctx.grid().footprint_in_bounds(to, ctx.size()) else BLOCKED
+	# BattleGrid.footprint_in_bounds via the context's cached max_anchor (hot path).
+	var limit := ctx.max_anchor
+	return cost if to.x >= 0 and to.y >= 0 and to.x <= limit.x and to.y <= limit.y else BLOCKED
 
 
 func can_stop(ctx: MoveContext, anchor: Vector2i) -> bool:
-	return ctx.grid().footprint_in_bounds(anchor, ctx.size())
+	return ctx.board.footprint_in_bounds(anchor, ctx.unit_size)

@@ -5,6 +5,9 @@ const UNITS_DIR := "res://data/units/"
 const ABILITIES_DIR := "res://data/abilities/"
 const COMMANDERS_DIR := "res://data/commanders/"
 const OBJECTIVES_DIR := "res://data/objectives/"
+const MAPGEN_PRESETS_DIR := "res://data/mapgen/presets/"
+const MAPGEN_BIOMES_DIR := "res://data/mapgen/biomes/"
+const MAPGEN_STAMPS_DIR := "res://data/mapgen/stamps/"
 
 
 func test_every_unit_definition_compiles() -> void:
@@ -93,3 +96,51 @@ func test_every_objective_validates() -> void:
 		assert_not_null(def, file)
 		assert_eq(def.validate(rules.tags), PackedStringArray(), file)
 		assert_eq(String(def.id) + ".tres", file, "file name must match the objective id")
+
+
+func test_every_mapgen_preset_validates() -> void:
+	var files := _tres_files(MAPGEN_PRESETS_DIR)
+	assert_eq(files, ["chokepoints.tres", "flanks.tres", "open.tres"], "the shipped presets")
+	for file: String in files:
+		var preset: MapGenPreset = load(MAPGEN_PRESETS_DIR + file)
+		assert_not_null(preset, file)
+		assert_eq(preset.validate(), PackedStringArray(), file)
+		assert_eq(String(preset.id) + ".tres", file, "file name must match the preset id")
+		assert_eq(preset.size_classes, [MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE], file)
+		for feature in preset.features:
+			assert_true(feature.stamp.resource_path.begins_with(MAPGEN_STAMPS_DIR),
+					"%s: stamps are referenced, not embedded" % file)
+
+
+func test_every_mapgen_biome_validates() -> void:
+	var files := _tres_files(MAPGEN_BIOMES_DIR)
+	assert_eq(files, ["plains.tres"], "the shipped biomes")
+	for file: String in files:
+		var biome: MapGenBiome = load(MAPGEN_BIOMES_DIR + file)
+		assert_not_null(biome, file)
+		assert_eq(biome.validate(), PackedStringArray(), file)
+		assert_eq(String(biome.id) + ".tres", file, "file name must match the biome id")
+		for role in [TerrainRole.OPEN, TerrainRole.ROUGH, TerrainRole.LOW_OBSTACLE, TerrainRole.HIGH_OBSTACLE,
+				TerrainRole.WATER]:
+			var terrain := biome.terrain_for(role)
+			assert_not_null(terrain, "%s: role %d" % [file, role])
+			if terrain != null:
+				assert_true(terrain.resource_path.begins_with("res://data/terrain/"),
+						"%s: role %d uses a shipped terrain" % [file, role])
+				assert_eq(terrain.validate(), PackedStringArray(), file)
+
+
+func test_every_mapgen_stamp_validates() -> void:
+	var files := _tres_files(MAPGEN_STAMPS_DIR)
+	assert_eq(files, ["bunker_line.tres", "crater_ring.tres", "ruined_chapel.tres"], "the shipped stamps")
+	for file: String in files:
+		var stamp: MapGenStamp = load(MAPGEN_STAMPS_DIR + file)
+		assert_not_null(stamp, file)
+		assert_eq(stamp.validate(), PackedStringArray(), file)
+		assert_eq(String(stamp.id) + ".tres", file, "file name must match the stamp id")
+
+
+func _tres_files(dir: String) -> Array:
+	var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".tres"))
+	files.sort()
+	return files

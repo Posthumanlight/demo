@@ -12,9 +12,11 @@ const LAYER_TARGET := &"target"
 const LAYER_SELECTION := &"selection"
 const LAYER_ACTIVE := &"active"
 const LAYER_ABILITY_AREA := &"ability_area"
+const LAYER_DEPLOY := &"deploy"
 
 ## Layer -> [colour, height above ground]. Later entries draw on top.
 const LAYERS := {
+	LAYER_DEPLOY: [Color(0.2, 0.85, 0.9, 0.3), 0.006],
 	LAYER_ACTIVE: [Color(1.0, 0.85, 0.2, 0.55), 0.008],
 	LAYER_REACH: [Color(0.3, 0.9, 0.4, 0.35), 0.01],
 	LAYER_PASS_ONLY: [Color(0.95, 0.85, 0.3, 0.3), 0.012],

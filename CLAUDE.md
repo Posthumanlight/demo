@@ -9,8 +9,8 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 **asynchronous multiplayer** through an authoritative server.
 
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
-damage, turns, triggers, abilities, objectives and victory points) with a playable sandbox
-(`client/battle/battle_sandbox.tscn`, the main scene's first stop). The adventure map, server, AI and
+damage, turns, triggers, abilities, objectives and victory points, random battle maps) with a playable sandbox
+(`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
 multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
 **Game rules and specs live in `docs/design/`** (one doc per feature; start with its README). Read the
@@ -99,6 +99,9 @@ Target layout under `godot_files/`:
   `Pathfinder` (which proposes paths) and `MoveOrderHandler` (which validates them authoritatively) both use it.
   Add rules or modes with `register_rule` / `register_mode`; don't add special cases to existing rules.
   The future zone-of-control rule hooks into `MovementRule.ends_movement`.
+  `Pathfinder.search(state, unit, sources, budget := UNLIMITED)` is the multi-source search (`reachable` delegates
+  to it). The rules are on a hot path: use **one `MoveContext` per search or validation on a state that doesn't
+  change meanwhile** (`NoCornerCuttingRule` memoises per context; the 1x1 entered-cells array is reused).
 - Orders carry the **full path**. The server validates it step by step rather than re-running pathfinding.
   New order types get a `BattleOrderHandler` registered on the processor.
 - Applying an order returns `BattleEvent`s, and the client animates only from those. Orders and events
@@ -215,6 +218,33 @@ Target layout under `godot_files/`:
   - Events: `site_captured`, `victory_points_scored`, `mission_dealt`, `mission_completed`,
     `mission_discarded` (registered in `BattleEventCodec`). Client: `SitesView` markers; the HUD's VP panel
     follows `victory_points_scored` totals during playback.
+- **Map generation** (`sim/mapgen/`, `data/mapgen/`, spec in `docs/design/procedural-battle-maps.md`):
+  - `MapGenerator` (`BattleServices.mapgen`, `GENERATOR_VERSION`) runs `MapGenStep`s (frame, blueprint, lanes,
+    fill, features, cleanup) over a `MapCanvas`. **Every canvas write is an orbit write** through a `MapSymmetry`
+    (`PointSymmetry`, `MirrorSymmetry`), so maps are exactly symmetric by construction; never write a single cell.
+  - Its own RNG `MapGenRandom` (seeded from seed + attempt) never touches `state.random`; noise is integer
+    `IntNoise` (no `FastNoiseLite`, no floats).
+  - Loop: `MapMeasurer` → `MapMetrics` → `MapChecks` (`MapCheck` → `MapIssue`) → `MapRepair`s (only the first
+    failing check per round; a repair reading the metrics acts once per measurement) → reroll → the preset's
+    skeleton fallback. Steps, checks and repairs are registered on the generator: **new presets are data; a new
+    step, check or repair is one class.**
+  - Reachability comes only from the movement rules: `ProbeBoard` (an empty `BattleState` + probe units) and
+    `AnchorGraph` (neighbours cached once per map and size from `cost_of_step`); `MinCut`, `RouteFinder`,
+    `DeployPacker` run on it.
+  - Read preset sub-resources only through `lanes_or_default()` / `chokes_or_default()` / `constraints_or_default()`
+    (null means defaults).
+  - Deploy slots belong to **alliances**. `BattleScenarioDef.deploy_zones` (`DeployZone`: sides + cells) is
+    validated by `BattleFactory`; `GeneratedScenarioBuilder` turns a template scenario + `GeneratedBattleMap` into a
+    scenario (auto-deploy with the same `DeployPacker` as the capacity check, template placement order, sites `A`…;
+    slot 1 packs as slot 0's image under the map's symmetry). `FrameStep.depth_for` sizes the zones from
+    `deploy_area` up front. Tools and golden/sweep tests build requests with `MapGenRequest.simple`.
+  - Objective sites come from `MapGenObjectiveSlot`s (count, `depth` / `lateral` ‰ bands, `on_lane`) placed by
+    `SitePlacer` (one routine for blueprint and lane slots): random picks in the representative half, always with
+    their mirror twins, spaced and kept clear of zones and walls; a map whose slots placed nothing gets the centre
+    (`SitePlacer.place_centre_fallback`, `metrics.centre_fallback_site`). Keep-open and barrier areas can vary per map
+    (`MapGenAreaRule.grow_x` / `grow_y`, `rough_depth` / `rough_pct`) through `AreaShaper`; lane rows via
+    `MapGenLanes.lateral`.
+  - Bump `GENERATOR_VERSION` (now 2) when the golden maps (`tests/sim/mapgen/test_map_presets.gd`) change.
 - **Actors** (`sim/actors/`, specs in `docs/design/units-and-stats.md` and `commanders-in-battle.md`): the
   things that take turns come in two sibling kinds, **units** (stacks on the grid) and **commanders** (one per
   side at most, off the grid).
@@ -315,6 +345,7 @@ Godot executable (4.7.2, console build, not on PATH):
 - Run the client: `godot --path godot_files` (opens the battle sandbox)
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
+- Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
 - Run a scene/server headless: `godot --headless --path godot_files res://path/to/scene.tscn`
 - Re-import assets / rebuild `.godot` cache headlessly: `godot --headless --path godot_files --import`.
   Run this after adding scripts with a new `class_name` or new assets, before running headless tests.

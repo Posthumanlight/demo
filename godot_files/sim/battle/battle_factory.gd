@@ -15,6 +15,8 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 	errors.append_array(SideRelations.validate_alliances(scenario.alliances))
 	if scenario.objectives != null and errors.is_empty():
 		errors.append_array(scenario.objectives.validate(scenario.map, rules.tags, _collect_sides(scenario)))
+	if errors.is_empty():
+		errors.append_array(_validate_zones(scenario))
 	if not errors.is_empty():
 		return SimResult.fail(errors)
 
@@ -30,6 +32,8 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 			continue
 		var type: UnitType = type_result.value
 		var placement_errors := _validate_placement(state, placement, type, i)
+		if placement_errors.is_empty() and not scenario.deploy_zones.is_empty():
+			placement_errors = _validate_in_zone(scenario, placement, type, i)
 		if not placement_errors.is_empty():
 			errors.append_array(placement_errors)
 			continue
@@ -88,6 +92,44 @@ static func _unit_type(rules: RulesData, placement: UnitPlacement, index: int) -
 	if placement == null or placement.unit == null:
 		return SimResult.fail(PackedStringArray(["placement %d has no unit" % index]))
 	return rules.unit_types.get_type(placement.unit)
+
+
+## Zone rule (only when the scenario has zones): cells in bounds and passable, a side in at most one zone.
+static func _validate_zones(scenario: BattleScenarioDef) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var zone_of: Dictionary[int, int] = {}
+	for i in scenario.deploy_zones.size():
+		var zone := scenario.deploy_zones[i]
+		if zone == null:
+			errors.append("deploy zone %d is null" % i)
+			continue
+		for cell in zone.cells:
+			if cell.x < 0 or cell.y < 0 or cell.x >= scenario.map.width or cell.y >= scenario.map.height:
+				errors.append("deploy zone %d has cell %s out of bounds" % [i, cell])
+			elif not scenario.map.terrain_at(cell).passable:
+				errors.append("deploy zone %d has impassable cell %s" % [i, cell])
+		for side in zone.sides:
+			if zone_of.has(side) and zone_of[side] != i:
+				errors.append("side %d is in more than one deploy zone" % side)
+			zone_of[side] = i
+	return errors
+
+
+## The whole footprint must lie in a zone listing the placement's side.
+static func _validate_in_zone(scenario: BattleScenarioDef, placement: UnitPlacement, type: UnitType,
+		index: int) -> PackedStringArray:
+	var cells := Footprint.cells(placement.anchor, type.size)
+	for zone in scenario.deploy_zones:
+		if zone == null or not zone.has_side(placement.side):
+			continue
+		var inside := true
+		for cell in cells:
+			if not zone.cells.has(cell):
+				inside = false
+				break
+		if inside:
+			return PackedStringArray()
+	return PackedStringArray(["placement %d is outside side %d's deploy zone" % [index, placement.side]])
 
 
 static func _validate_placement(state: BattleState, placement: UnitPlacement, type: UnitType,

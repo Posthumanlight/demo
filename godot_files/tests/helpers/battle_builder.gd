@@ -18,6 +18,7 @@ var _placements: Array[UnitPlacement] = []
 var _commanders: Array[CommanderPlacement] = []
 var _alliances: Array[PackedInt32Array] = []
 var _objectives: ObjectiveSetup
+var _zones: Array[DeployZone] = []
 var _rules: RulesData
 var _seed := 1
 
@@ -134,6 +135,15 @@ func round_limit(n: int) -> BattleBuilder:
 	return self
 
 
+## Adds a deploy zone for the given sides (any zone makes the factory enforce the zone rule).
+func deploy_zone(sides: Array, cells: Array) -> BattleBuilder:
+	var typed: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		typed.append(cell)
+	_zones.append(DeployZone.create(PackedInt32Array(sides), typed))
+	return self
+
+
 func _setup() -> ObjectiveSetup:
 	if _objectives == null:
 		_objectives = ObjectiveSetup.new()
@@ -143,7 +153,7 @@ func _setup() -> ObjectiveSetup:
 func scenario() -> BattleScenarioDef:
 	var parsed := AsciiMapParser.parse(_rows, legend())
 	assert(parsed.is_ok(), "BattleBuilder: bad map: %s" % [parsed.errors])
-	return BattleScenarioDef.create(parsed.value, _placements, _alliances, _commanders, _objectives)
+	return BattleScenarioDef.create(parsed.value, _placements, _alliances, _commanders, _objectives, _zones)
 
 
 ## Builds the state; returns null (and the calling test should fail) if the setup is invalid.

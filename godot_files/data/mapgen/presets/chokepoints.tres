@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="MapGenPreset" format=3]
+
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_lanes.gd" id="2_lanes"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_chokes.gd" id="3_chokes"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_area_rule.gd" id="4_area"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_objective_slot.gd" id="5_slot"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_feature.gd" id="6_feature"]
+[ext_resource type="Resource" path="res://data/mapgen/stamps/bunker_line.tres" id="7_bunker"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_constraints.gd" id="8_constraints"]
+
+[sub_resource type="Resource" id="lanes"]
+script = ExtResource("2_lanes")
+count = Vector2i(3, 3)
+wiggle = 1
+narrow_lanes_ok = true
+
+[sub_resource type="Resource" id="chokes"]
+script = ExtResource("3_chokes")
+width = Vector2i(1, 2)
+keep_big_route = true
+
+[sub_resource type="Resource" id="band_west"]
+script = ExtResource("4_area")
+rect_permille = Rect2i(250, 0, 100, 1000)
+
+[sub_resource type="Resource" id="band_east"]
+script = ExtResource("4_area")
+rect_permille = Rect2i(650, 0, 100, 1000)
+
+[sub_resource type="Resource" id="slot_centre"]
+script = ExtResource("5_slot")
+count = Vector2i(1, 1)
+depth = Vector2i(1000, 1000)
+lateral = Vector2i(500, 500)
+role = &"centre"
+
+[sub_resource type="Resource" id="slot_field"]
+script = ExtResource("5_slot")
+count = Vector2i(1, 1)
+depth = Vector2i(650, 950)
+lateral = Vector2i(100, 900)
+role = &"field"
+
+[sub_resource type="Resource" id="feature_bunker"]
+script = ExtResource("6_feature")
+stamp = ExtResource("7_bunker")
+count = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="constraints"]
+script = ExtResource("8_constraints")
+min_routes = 3
+min_routes_large = 1
+choke_width = Vector2i(1, 3)
+blocking_pct = Vector2i(12, 100)
+
+[resource]
+script = ExtResource("1_preset")
+id = &"chokepoints"
+display_name = "Chokepoints"
+description = "Two barrier lines with gaps where three lanes cross them. Infantry has three ways through, big units one."
+size_classes = Array[int]([0, 1, 2])
+lanes = SubResource("lanes")
+chokes = SubResource("chokes")
+barriers = Array[ExtResource("4_area")]([SubResource("band_west"), SubResource("band_east")])
+objectives = Array[ExtResource("5_slot")]([SubResource("slot_centre"), SubResource("slot_field")])
+fill_weights = Dictionary[int, int]({
+1: 6,
+3: 4
+})
+features = Array[ExtResource("6_feature")]([SubResource("feature_bunker")])
+constraints = SubResource("constraints")

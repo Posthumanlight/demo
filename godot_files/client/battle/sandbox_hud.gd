@@ -10,6 +10,10 @@ signal deselect_pressed
 signal end_turn_pressed
 ## An ability button was pressed (the controller starts or cancels its targeting).
 signal ability_pressed(ability_id: StringName)
+## The Zones toggle changed: show or hide both alliances' deploy zones.
+signal zones_toggled(enabled: bool)
+## The Generate button: a battle on a new random map.
+signal generate_requested(preset_id: StringName, seed: int)
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
@@ -19,6 +23,12 @@ const HINT := "The active unit (gold) is selected. Tap a green cell to preview a
 	+ "Tap other units to inspect them."
 ## How many upcoming actors the order bar lists.
 const ORDER_SHOWN := 8
+const PRESET_DIR := "res://data/mapgen/presets/"
+const BUTTON_HEIGHT := 52
+## Width of the scrolling left column (the panel plus its scroll bar).
+const LEFT_WIDTH := 290
+## Gap between the left column and the viewport edges.
+const MARGIN := 12
 
 var _info: Label
 var _status: Label
@@ -39,13 +49,37 @@ var _missions_list: VBoxContainer
 var _end_turn: Button
 var _result: Label
 var _palette := SidePalette.new()
+var _preset_button: Button
+var _seed_minus: Button
+var _seed_plus: Button
+var _seed_label: Label
+var _generate_button: Button
+var _zones_toggle: CheckButton
+var _zoc_toggle: CheckButton
+var _provenance: Label
+## Presets by file name order: ids and display names.
+var _preset_ids: Array[StringName] = []
+var _preset_names: Dictionary[StringName, String] = {}
+var _preset_index := 0
+var _map_seed := 1
+var _left_scroll: ScrollContainer
 
 
 func _ready() -> void:
+	# The left column scrolls vertically (touch drag or wheel), so every button stays reachable on a short
+	# phone-landscape viewport. It is only as tall as its content (at most the viewport minus the margins,
+	# _fit_left_column), so taps on the board below the panel are not swallowed by an empty scroll area.
+	_left_scroll = ScrollContainer.new()
+	_left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left_scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_left_scroll.offset_left = MARGIN
+	_left_scroll.offset_top = MARGIN
+	_left_scroll.offset_right = MARGIN + LEFT_WIDTH
+	add_child(_left_scroll)
 	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(12, 12)
-	add_child(panel)
+	_left_scroll.add_child(panel)
+	panel.minimum_size_changed.connect(_fit_left_column)
+	get_viewport().size_changed.connect(_fit_left_column)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
@@ -53,10 +87,10 @@ func _ready() -> void:
 	_info = Label.new()
 	box.add_child(_info)
 
-	var zoc := CheckButton.new()
-	zoc.text = "Show enemy ZoC"
-	zoc.toggled.connect(func(on: bool) -> void: zoc_toggled.emit(on))
-	box.add_child(zoc)
+	_zoc_toggle = CheckButton.new()
+	_zoc_toggle.text = "Show enemy ZoC"
+	_zoc_toggle.toggled.connect(func(on: bool) -> void: zoc_toggled.emit(on))
+	box.add_child(_zoc_toggle)
 
 	var deselect := Button.new()
 	deselect.text = "Active unit"
@@ -73,8 +107,119 @@ func _ready() -> void:
 	_seed.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(_seed)
 
+	_build_map_panel(box)
 	_build_turn_panel()
 	show_unit(null)
+	_fit_left_column()
+
+
+## Sizes the left column to its content's height, capped at the viewport height minus the top and bottom margins
+## (beyond that the column scrolls). Runs on viewport resizes and when the content's minimum size changes.
+func _fit_left_column() -> void:
+	if _left_scroll == null or _left_scroll.get_child_count() == 0:
+		return
+	var content := _left_scroll.get_child(0) as Control
+	var available := get_viewport().get_visible_rect().size.y - 2 * MARGIN
+	_left_scroll.offset_bottom = MARGIN + minf(content.get_combined_minimum_size().y, maxf(available, 0.0))
+
+
+## The map panel: preset cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
+func _build_map_panel(box: VBoxContainer) -> void:
+	_load_presets()
+	box.add_child(HSeparator.new())
+	_zones_toggle = CheckButton.new()
+	_zones_toggle.text = "Zones"
+	_zones_toggle.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_zones_toggle.toggled.connect(func(on: bool) -> void: zones_toggled.emit(on))
+	box.add_child(_zones_toggle)
+	_preset_button = Button.new()
+	_preset_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_preset_button.pressed.connect(func() -> void:
+		if not _preset_ids.is_empty():
+			select_preset(_preset_ids[(_preset_index + 1) % _preset_ids.size()]))
+	box.add_child(_preset_button)
+	var seed_row := HBoxContainer.new()
+	box.add_child(seed_row)
+	_seed_minus = _seed_button("-", -1, seed_row)
+	_seed_label = Label.new()
+	_seed_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seed_row.add_child(_seed_label)
+	_seed_plus = _seed_button("+", 1, seed_row)
+	_generate_button = Button.new()
+	_generate_button.text = "Generate"
+	_generate_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_generate_button.disabled = _preset_ids.is_empty()
+	_generate_button.pressed.connect(func() -> void:
+		if not _preset_ids.is_empty():
+			generate_requested.emit(_preset_ids[_preset_index], _map_seed))
+	box.add_child(_generate_button)
+	_provenance = Label.new()
+	_provenance.text = "Hand-made map"
+	_provenance.modulate = Color(1, 1, 1, 0.6)
+	box.add_child(_provenance)
+	_refresh_map_panel()
+
+
+func _seed_button(text: String, step: int, row: HBoxContainer) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(BUTTON_HEIGHT, BUTTON_HEIGHT)
+	button.pressed.connect(func() -> void: set_map_seed(_map_seed + step))
+	row.add_child(button)
+	return button
+
+
+## Presets in res://data/mapgen/presets/, sorted by file name.
+func _load_presets() -> void:
+	var files := PackedStringArray()
+	for file in DirAccess.get_files_at(PRESET_DIR):
+		files.append(file.trim_suffix(".remap"))
+	files.sort()
+	for file in files:
+		if not file.ends_with(".tres"):
+			continue
+		var preset := load(PRESET_DIR + file) as MapGenPreset
+		if preset != null:
+			_preset_ids.append(preset.id)
+			_preset_names[preset.id] = preset.display_name if preset.display_name != "" else String(preset.id)
+
+
+func preset_ids() -> Array[StringName]:
+	return _preset_ids
+
+
+func select_preset(id: StringName) -> void:
+	var index := _preset_ids.find(id)
+	if index >= 0:
+		_preset_index = index
+		_refresh_map_panel()
+
+
+func set_map_seed(value: int) -> void:
+	_map_seed = maxi(value, 0)
+	_refresh_map_panel()
+
+
+func _refresh_map_panel() -> void:
+	_seed_label.text = "Seed %d" % _map_seed
+	_preset_button.text = "Map: %s" % _preset_names[_preset_ids[_preset_index]] if not _preset_ids.is_empty() else "No presets"
+
+
+## "chokepoints · seed 5 · v1", plus " (fallback)" when the generator gave up and used its safe map. Static so tests can check it.
+static func describe_map(preset_id: StringName, seed_value: int, version: int, used_fallback: bool) -> String:
+	return "%s · seed %d · v%d%s" % [preset_id, seed_value, version, " (fallback)" if used_fallback else ""]
+
+
+func show_provenance(text: String) -> void:
+	_provenance.text = text
+
+
+## A restarted battle starts with the overlays off.
+func reset_toggles() -> void:
+	_zones_toggle.set_pressed_no_signal(false)
+	_zoc_toggle.set_pressed_no_signal(false)
+	_result.visible = false
 
 
 func _build_turn_panel() -> void:

@@ -4,4 +4,4 @@ extends MovementRule
 
 
 func step_cost(ctx: MoveContext, from: Vector2i, to: Vector2i, cost: int) -> int:
-	return cost if ctx.all_passable(ctx.entered_cells(from, to)) else BLOCKED
+	return cost if ctx.board.all_passable(ctx.entered_cells(from, to)) else BLOCKED

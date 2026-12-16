@@ -17,7 +17,14 @@ func add(rule: MovementRule) -> MovementRuleSet:
 
 ## Cost of a single step including the base cost (2 orthogonal / 3 diagonal), or BLOCKED.
 func cost_of_step(ctx: MoveContext, from: Vector2i, to: Vector2i) -> int:
-	return step_cost(ctx, from, to, GridMath.step_base_cost(to - from))
+	var dir := to - from
+	# GridMath.step_base_cost and step_cost, inlined (hot path).
+	var cost := GridMath.DIAG_COST if dir.x != 0 and dir.y != 0 else GridMath.ORTHO_COST
+	for rule in _rules:
+		cost = rule.step_cost(ctx, from, to, cost)
+		if cost == BLOCKED:
+			return BLOCKED
+	return cost
 
 
 func step_cost(ctx: MoveContext, from: Vector2i, to: Vector2i, cost: int) -> int:

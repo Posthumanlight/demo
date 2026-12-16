@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MapGenPreset" format=3]
+
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_lanes.gd" id="2_lanes"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_area_rule.gd" id="3_area"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_objective_slot.gd" id="4_slot"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_feature.gd" id="5_feature"]
+[ext_resource type="Resource" path="res://data/mapgen/stamps/ruined_chapel.tres" id="6_chapel"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_constraints.gd" id="7_constraints"]
+
+[sub_resource type="Resource" id="lanes"]
+script = ExtResource("2_lanes")
+count = Vector2i(2, 2)
+width_extra = 1
+wiggle = 0
+lateral = Vector2i(0, 1000)
+
+[sub_resource type="Resource" id="centre_block"]
+script = ExtResource("3_area")
+rect_permille = Rect2i(250, 310, 500, 380)
+grow_x = Vector2i(-100, 50)
+grow_y = Vector2i(-70, 0)
+rough_depth = 1
+rough_pct = 35
+
+[sub_resource type="Resource" id="slot_lane"]
+script = ExtResource("4_slot")
+count = Vector2i(1, 1)
+depth = Vector2i(400, 900)
+on_lane = true
+role = &"lane"
+
+[sub_resource type="Resource" id="feature_chapel"]
+script = ExtResource("5_feature")
+stamp = ExtResource("6_chapel")
+count = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="constraints"]
+script = ExtResource("7_constraints")
+min_routes = 2
+min_routes_large = 2
+max_routes = 2
+contact_turns = Vector2i(2, 5)
+
+[resource]
+script = ExtResource("1_preset")
+id = &"flanks"
+display_name = "Flanks"
+description = "A blocked centre and two lanes along the edges. Splitting the army is the decision."
+size_classes = Array[int]([0, 1, 2])
+lanes = SubResource("lanes")
+barriers = Array[ExtResource("3_area")]([SubResource("centre_block")])
+objectives = Array[ExtResource("4_slot")]([SubResource("slot_lane")])
+fill_weights = Dictionary[int, int]({
+1: 6,
+2: 3
+})
+features = Array[ExtResource("5_feature")]([SubResource("feature_chapel")])
+constraints = SubResource("constraints")

@@ -14,6 +14,12 @@ func _init(rules_factory: MovementRulesFactory) -> void:
 const UNLIMITED := -1  ## `budget` value meaning "no budget check"
 
 
+## The movement rules this pathfinder applies to `unit` (null if its mode is not registered). Lets analysis
+## code (e.g. the map generator's anchor graph) use exactly the rules the search uses.
+func rules_for(unit: BattleUnit) -> MovementRuleSet:
+	return _rules_factory.for_unit(unit)
+
+
 func reachable(state: BattleState, unit: BattleUnit) -> Reachability:
 	return search(state, unit, [unit.anchor], unit.move_budget())
 

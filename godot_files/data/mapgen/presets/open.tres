@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MapGenPreset" format=3]
+
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_lanes.gd" id="2_lanes"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_objective_slot.gd" id="3_slot"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_feature.gd" id="4_feature"]
+[ext_resource type="Resource" path="res://data/mapgen/stamps/crater_ring.tres" id="5_crater"]
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_constraints.gd" id="6_constraints"]
+
+[sub_resource type="Resource" id="lanes"]
+script = ExtResource("2_lanes")
+count = Vector2i(0, 0)
+
+[sub_resource type="Resource" id="slot_centre"]
+script = ExtResource("3_slot")
+count = Vector2i(1, 1)
+depth = Vector2i(1000, 1000)
+lateral = Vector2i(500, 500)
+role = &"centre"
+
+[sub_resource type="Resource" id="slot_field"]
+script = ExtResource("3_slot")
+count = Vector2i(1, 2)
+depth = Vector2i(450, 850)
+lateral = Vector2i(100, 900)
+role = &"field"
+
+[sub_resource type="Resource" id="feature_crater"]
+script = ExtResource("4_feature")
+stamp = ExtResource("5_crater")
+count = Vector2i(0, 1)
+
+[sub_resource type="Resource" id="constraints"]
+script = ExtResource("6_constraints")
+min_front_width = 8
+open_pct = Vector2i(80, 100)
+blocking_pct = Vector2i(0, 8)
+contact_turns = Vector2i(2, 5)
+
+[resource]
+script = ExtResource("1_preset")
+id = &"open"
+display_name = "Open field"
+description = "Few, scattered obstacles; a wide front and long sightlines. Favours shooters and fast units."
+size_classes = Array[int]([0, 1, 2])
+lanes = SubResource("lanes")
+objectives = Array[ExtResource("3_slot")]([SubResource("slot_centre"), SubResource("slot_field")])
+fill_weights = Dictionary[int, int]({
+1: 8,
+2: 4,
+3: 2
+})
+features = Array[ExtResource("4_feature")]([SubResource("feature_crater")])
+constraints = SubResource("constraints")

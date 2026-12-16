@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MapGenBiome" format=3]
+
+[ext_resource type="Script" path="res://sim/mapgen/map_gen_biome.gd" id="1_biome"]
+[ext_resource type="Resource" path="res://data/terrain/open.tres" id="2_open"]
+[ext_resource type="Resource" path="res://data/terrain/rough.tres" id="3_rough"]
+[ext_resource type="Resource" path="res://data/terrain/low_wall.tres" id="4_low"]
+[ext_resource type="Resource" path="res://data/terrain/high_wall.tres" id="5_high"]
+[ext_resource type="Resource" path="res://data/terrain/water.tres" id="6_water"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"plains"
+open = ExtResource("2_open")
+rough = ExtResource("3_rough")
+low_obstacle = ExtResource("4_low")
+high_obstacle = ExtResource("5_high")
+water = ExtResource("6_water")

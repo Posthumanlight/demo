@@ -89,6 +89,42 @@ func test_inverted_range() -> void:
 	assert_true(_has(p.validate(), "lanes.count"), str(p.validate()))
 
 
+## *Open* carves no lanes (LaneStep: lane_count 0 carves nothing).
+func test_zero_lanes_are_valid() -> void:
+	var p := _preset()
+	p.lanes.count = Vector2i(0, 0)
+	assert_eq(p.lanes.validate(), PackedStringArray())
+	assert_false(_has(p.validate(), "lanes.count"), str(p.validate()))
+
+
+## An `on_lane` slot needs lanes: a preset that never carves one could never place it.
+func test_on_lane_slot_needs_lanes() -> void:
+	var p := _preset()
+	p.lanes.count = Vector2i(0, 0)
+	p.objectives.append(MapGenObjectiveSlot.create(Vector2i(1, 1), Vector2i(0, 1000), Vector2i(0, 1000), true,
+			&"lane"))
+	assert_true(_has(p.validate(), "on_lane"), str(p.validate()))
+	p.lanes.count = Vector2i(0, 2)
+	assert_eq(p.validate(), PackedStringArray(), "a lane count that can be 0 is allowed")
+	p.lanes = null
+	assert_eq(p.validate(), PackedStringArray(), "the default lanes carve one")
+
+
+func test_negative_lane_count_is_invalid() -> void:
+	var p := _preset()
+	p.lanes.count = Vector2i(-1, 1)
+	assert_true(_has(p.validate(), "lanes.count"), str(p.validate()))
+
+
+func test_lane_lateral_validation() -> void:
+	var p := _preset()
+	p.lanes.lateral = Vector2i(100, 900)
+	assert_eq(p.validate(), PackedStringArray())
+	for bad in [Vector2i(100, 800), Vector2i(600, 400), Vector2i(-100, 1100)]:
+		p.lanes.lateral = bad
+		assert_true(_has(p.validate(), "lanes.lateral"), "%s: %s" % [bad, p.validate()])
+
+
 func test_unsupported_lane_target() -> void:
 	var p := _preset()
 	p.lanes.target = MapGenLanes.Target.CENTRE
@@ -223,6 +259,16 @@ func test_for_armies_size_class_and_clamp() -> void:
 	assert_eq(r.size_class, MapSizeClass.SMALL)
 
 
+func test_simple_request_is_one_stack_per_alliance_at_a_forced_size() -> void:
+	var r := MapGenRequest.simple(_preset(), _biome(), MapSizeClass.LARGE, 2, 9)
+	assert_eq(r.alliances, [PackedInt32Array([1]), PackedInt32Array([2])] as Array[PackedInt32Array])
+	assert_eq(r.deploy_area, [4, 4] as Array[int])
+	assert_eq(r.max_footprint, 2)
+	assert_eq(r.size_class, MapSizeClass.LARGE, "forced, not derived from the area")
+	assert_eq(r.seed, 9)
+	assert_eq(r.validate(), PackedStringArray())
+
+
 # --- Results ----------------------------------------------------------------------------------
 
 func test_metrics_to_dict_is_json_safe() -> void:
@@ -232,12 +278,15 @@ func test_metrics_to_dict_is_json_safe() -> void:
 	m.route_paths = [[Vector2i(0, 0), Vector2i(1, 0)]]
 	m.contact_cost = {10: [3, 4], 2: [5]}
 	m.site_reachable = {10: true, 2: false}
+	m.route_choke_cells = [[Vector2i(3, 4)]]
+	m.site_blocked_size = {2: 3}
 	m.repairs = ["carve"]
 	var expected := '{"connected":{"1":false,"2":true},"front_width":0,"min_cut_cells":[[1,2]],'
 	expected += '"routes_small":0,"routes_large":0,"route_choke_widths":[],"route_paths":[[[0,0],[1,0]]],'
+	expected += '"route_choke_cells":[[[3,4]]],'
 	expected += '"open_pct":0,"rough_pct":0,"blocking_pct":0,"max_sightline":0,'
 	expected += '"contact_cost":{"2":[5],"10":[3,4]},"contact_turns":0,"objective_costs":{},'
-	expected += '"site_reachable":{"2":false,"10":true},"exposure":[],"zone_capacity_ok":[],'
+	expected += '"site_reachable":{"2":false,"10":true},"site_blocked_size":{"2":3},"skipped_site_picks":0,"centre_fallback_site":false,"exposure":[],"zone_capacity_ok":[],'
 	expected += '"repairs":["carve"],"attempts":0,"used_fallback":false}'
 	# sort_keys off: pins the dictionary's own (numeric) key order.
 	assert_eq(JSON.stringify(m.to_dict(), "", false), expected)
@@ -286,4 +335,5 @@ func test_generated_battle_map_to_dict() -> void:
 	assert_eq(d["width"], 2)
 	assert_eq(d["terrain"], [&"open", &"open"].map(func(x): return String(x)))
 	assert_eq(int(JSON.parse_string(JSON.stringify(d))["seed"]), 5)
+	assert_eq(d["symmetry"], MapGenPreset.Symmetry.POINT)
 	assert_eq(d["sites"][0]["cell"], [1, 0])

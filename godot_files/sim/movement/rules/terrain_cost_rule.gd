@@ -5,7 +5,4 @@ extends MovementRule
 
 
 func step_cost(ctx: MoveContext, from: Vector2i, to: Vector2i, cost: int) -> int:
-	var multiplier := 1
-	for cell in ctx.entered_cells(from, to):
-		multiplier = maxi(multiplier, ctx.grid().terrain_at(cell).move_cost_multiplier)
-	return cost * multiplier
+	return cost * maxi(1, ctx.board.max_move_cost(ctx.entered_cells(from, to)))

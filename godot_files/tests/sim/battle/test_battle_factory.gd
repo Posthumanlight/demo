@@ -125,3 +125,62 @@ func test_invalid_commander_definition_is_rejected() -> void:
 func test_commander_side_is_a_battle_side() -> void:
 	var state := BattleBuilder.new().map(["..."]).unit(1, Vector2i(0, 0)).commander(3).build()
 	assert_true(state.relations.side_ids().has(3))
+
+
+# --- Deploy zones (combat-map.md §13) -----------------------------------------------------------------
+
+func _zone_cells(x0: int, x1: int, rows: int) -> Array:
+	var cells: Array = []
+	for y in rows:
+		for x in range(x0, x1 + 1):
+			cells.append(Vector2i(x, y))
+	return cells
+
+
+func _zoned(b: BattleBuilder) -> BattleBuilder:
+	return b.map(["......", "......"]).deploy_zone([1], _zone_cells(0, 1, 2)).deploy_zone([2], _zone_cells(4, 5, 2))
+
+
+func test_placements_inside_their_zone_are_accepted() -> void:
+	var state := _zoned(BattleBuilder.new()).unit(1, Vector2i(0, 0), 2).unit(2, Vector2i(5, 1)).build()
+	assert_not_null(state)
+
+
+func test_placement_outside_its_zone_is_rejected() -> void:
+	var b := _zoned(BattleBuilder.new()).unit(1, Vector2i(2, 0)).unit(2, Vector2i(5, 1))
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "placement 0 is outside side 1's deploy zone")
+
+
+func test_footprint_must_lie_wholly_inside_the_zone() -> void:
+	var b := _zoned(BattleBuilder.new()).unit(1, Vector2i(1, 0), 2).unit(2, Vector2i(5, 1))
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "outside side 1's deploy zone")
+
+
+func test_a_side_in_two_zones_is_rejected() -> void:
+	var b := _zoned(BattleBuilder.new()).deploy_zone([1], [Vector2i(2, 0)]).unit(1, Vector2i(0, 0))
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "side 1 is in more than one deploy zone")
+
+
+func test_zone_cells_must_be_in_bounds_and_passable() -> void:
+	var b := BattleBuilder.new().map(["..~.", "...."]).deploy_zone([1], [Vector2i(2, 0)]) \
+		.deploy_zone([2], [Vector2i(9, 9)]).unit(1, Vector2i(0, 0))
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_eq(r.errors.size(), 2)
+
+
+func test_a_side_without_a_zone_cannot_place_when_zones_exist() -> void:
+	var b := _zoned(BattleBuilder.new()).unit(3, Vector2i(0, 0))
+	var r := BattleFactory.from_scenario(b.scenario(), b.rules(), 1)
+	assert_false(r.is_ok())
+	assert_string_contains(r.errors[0], "outside side 3's deploy zone")
+
+
+func test_no_zones_means_no_rule() -> void:
+	assert_not_null(BattleBuilder.new().map(["...."]).unit(1, Vector2i(3, 0)).build())

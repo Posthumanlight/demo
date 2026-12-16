@@ -51,7 +51,8 @@ The generator only produces data the game already understands: a `BattleMapDef` 
 - **Integer-only.** Noise, thresholds and metrics are integers (hash-based value noise, §5.4), not
   `FastNoiseLite`: floats differ between x86 and ARM builds, and an engine noise change would silently change
   maps. A golden test pins the output of a few seeds per preset (like `test_battle_random.gd` does for the RNG).
-- `GENERATOR_VERSION` is stored with every generated map and bumped whenever output for the same input changes.
+- `GENERATOR_VERSION` is stored with every generated map and bumped whenever output for the same input changes
+  (version 2 since the varied sites and area rules of §5.2 / §8).
 
 ---
 
@@ -75,15 +76,18 @@ The generator only produces data the game already understands: a `BattleMapDef` 
 |-------|---------|
 | `map` | A `BattleMapDef`, validated (§3 of combat-map.md: passable terrain has height 0, etc.). |
 | `deploy_zones` | Per alliance slot: the sides of that alliance and the cells where they may place units. |
-| `objective_sites` | One-tile objective sites ([objectives-and-victory.md](objectives-and-victory.md) §3.1), each with a role (`centre`, `flank`, `lane`) and a **reserved area** around the tile, at least `max_footprint` + 2 wide, kept free of obstacles so every unit size can reach the tile and stand on it. Which objective scores there is up to the scenario. |
+| `objective_sites` | One-tile objective sites ([objectives-and-victory.md](objectives-and-victory.md) §3.1), each with the role name of the slot that placed it (e.g. `centre`, `field`, `lane`) and a **reserved area** around the tile, at least `max_footprint` + 2 wide, kept free of obstacles so every unit size can reach the tile and stand on it. Which objective scores there is up to the scenario. |
 | `metrics` | The measured report (§6), for logs, tuning and the debug view. |
 | `seed`, `attempt`, `generator_version`, `preset_id` | Provenance. |
+| `symmetry` | The preset's symmetry (`POINT` / `MIRROR`); automatic deployment packs the E zone as the W zone's image under it. |
 
 `BattleScenarioDef` has `deploy_zones` (one per alliance slot: its sides and cells). The scenario's objective sites
 are the generated tiles, named `A`, `B`, `C`… in row-major order. **Automatic deployment** places every army in its
 alliance's zone: largest stacks first, then placement order, the zone's front columns (facing the enemy) first, then
-row-major. The same packing decides whether a zone is big enough (§6.6). A deployment step for players is *Future*
-(§12).
+row-major. The E zone (slot 1) packs as the image of the W zone (slot 0): under `MIRROR` its columns go west to
+east with rows top to bottom; under `POINT` its rows also go **bottom to top**, so an army that mirrors the other
+lands on the point images of its anchors (no top/bottom skew between the sides). The same packing decides whether
+a zone is big enough (§6.6). A deployment step for players is *Future* (§12).
 
 ### 3.3 Map sizes
 
@@ -172,6 +176,12 @@ Pick the map size from the size class and preset, the symmetry group (§4.2), an
 Each slot gets a **deploy zone**: a band along its edge (or a corner block), at least `max_footprint` cells
 deep, sized so the army fits (§6.6). The zone's inner edge has evenly spaced **exits**, one per planned lane.
 
+The band's depth comes from the capacity check up front, so big armies don't depend on repair rounds:
+`depth = max(deploy_depth, max_footprint, ⌈150 × max(deploy_area) / (100 × H)⌉)` columns of the full height `H`.
+It is clamped to `(W − 1) / 2 − 1` (the *Deepen* repair's bound, §7), so the two zones never meet. An army still
+too big for that fails the capacity check on every attempt, the generator returns its fallback (which uses the
+same frame), and building the scenario reports that the army does not fit. The fallback inherits the depth.
+
 ### 5.2 Blueprint
 
 The blueprint is a per-cell layer of **roles**, written before any terrain:
@@ -185,34 +195,93 @@ The blueprint is a per-cell layer of **roles**, written before any terrain:
 | `barrier` | Preset-specific forced obstacles (the *flanks* block, the *chokepoints* bands, the river) | High obstacle (the biome's `high_obstacle`), except gaps where lanes cross (§5.3) |
 | `free` | Everything else | Anything (§5.4) |
 
-Objective sites are placed by rule (§8): `CENTRE` (the symmetry centre cell, its own image), `FLANK` (a pair on
-the centre column at ¼ and ¾ of the height, images of each other) and `PER_LANE` (each lane's midpoint, placed by
-the lane step). `ON_AXIS` is *Future*. A site is **one tile** (objectives-and-victory.md §3.1); the `objective`
-role covers a reserved square `max_footprint` + 2 wide around it, so every unit size can reach the tile and stand
-on it.
+Keep-open and barrier areas are rectangles in ‰ of the map (§8). A rule may vary per map: `grow_x` and `grow_y` are
+per mille ranges by which each pair of mirrored edges moves outward (negative values shrink); one value is drawn per
+range, so the area stays symmetric, and a single-value range uses no draw. Rules are shaped in order (keep-open
+rules, then barriers), each drawing `grow_x` then `grow_y`, before any objective slot draws. `rough_depth` /
+`rough_pct` then let the integer noise (no draws) flip cells near the outline in or out, so the shape is ragged; the
+roughening never reaches deeper than `rough_depth` (measured to the outline of the area as written, i.e. the
+rectangle joined with its mirror images; off-map cells don't count, so an edge on the map border is never eroded),
+and a rule is invalid unless `rough_depth` is less than half of
+its rectangle's smaller side (in cells), so a block can't be cut through. With the defaults (0) the area is the plain
+rectangle.
+
+Objective sites are placed by **slots** (§8). A slot is a region described relative to the armies, and the
+generator picks site tiles inside it from the seed:
+
+- `depth`: a per mille range from your own deploy edge (0) to the centre column (1000). It maps to columns of the
+  west (representative) half: `x = d0 + (cx − d0) · depth / 1000`, where `d0` is the first column after the west
+  zone and `cx = (W − 1)/2`.
+- `lateral`: a per mille range across the map, top (0) to bottom (1000), mapped to rows as
+  `y = (H − 1) · lateral / 1000`.
+- `count`: a range of picks (for a lane slot, picks per lane), so the number of sites varies per map.
+- `on_lane`: the candidates are that lane's path cells inside the depth range (`lateral` is ignored). Lane slots are
+  placed by the lane step, after carving (§5.3); other slots by the blueprint step, after the barriers. Picks are
+  made per **representative** lane only, and the twin lands on the image lane: under `POINT` with 2 lanes that is one
+  pick on lane 0 and its twin on lane 1; under `MIRROR` every lane is its own image, so each lane gets its own picks.
+  A preset whose `lanes.count.y` is 0 may not have `on_lane` slots (validation error); when a lane count of 0
+  is rolled, each lane slot's `count.y` picks are counted as skipped.
+
+**Every site comes with its mirror twin** (its orbit, §4.1), so each army has the same objectives at the same
+distance: under `POINT` the twin is diagonally opposite, under `MIRROR` it is on the same row at the other side (a
+pair "on one side" of the map). A site that is its own image (the centre cell, or any centre-column cell under `MIRROR`; depth 1000 lands on the
+centre column) is placed once, not as a pair. Fixed spots are just
+degenerate ranges: the centre is `depth 1000, lateral 500`; the old flank pair is `depth 1000, lateral 250`.
+
+Candidates are cells in the box whose role is free, keep-open or lane (never a barrier or a deploy zone, and whose
+whole reserved square, and its images', contains no barrier cell, so sites never punch holes in walls), in row-major order. **Spacing:** a tile is at least `max_footprint` + 3 cells
+(Chebyshev) from every other site, so their clear areas never touch, and at least `(max_footprint + 2)/2 + 2` cells from any deploy zone (so a clear area never touches a zone). Draw
+order per slot: the count, then the candidate index for each pick; a pick that breaks the spacing is drawn again (up
+to 20 tries) and then skipped, and `metrics.skipped_site_picks` counts it. A site is **one tile**
+(objectives-and-victory.md §3.1); the `objective` role covers a reserved square `max_footprint` + 2 wide around it, so
+every unit size can reach the tile and stand on it.
+
+**Every map has at least one site:** when no slot placed any (deep zones can leave every band without room), the
+lane step's last placement puts a site (role `centre`) on the centre cell, as milestone 9 did: no spacing or zone
+check and no draws, skipped only if the tile is in a deploy zone; its reserved square never overwrites deploy or
+barrier cells (only the tile itself becomes `objective`), and `metrics.centre_fallback_site` records it.
 
 ### 5.3 Lanes
 
 A lane is a carved, protected route from a deploy exit to its target (the opposite exit, or an objective site
-for converging presets):
+for converging presets, *Future*). Lane *i* runs from the W zone's exit *i* to the E zone's exit **on the same row**,
+so lanes never cross each other. Under `POINT`, lane *n−1−i* is lane *i*'s image and is not carved twice; the middle
+lane (and every lane under `MIRROR`) is carved to a cell the symmetry fixes on the centre column, and its image
+carves the other half.
 
 1. **Waypoints.** Pick 1–3 waypoints in the representative half, spread across the map's width (lane *i*
-   aims at height `(i + 0.5) / lane_count`), jittered by `lane_wiggle`.
-2. **Noisy path.** Join them with A* over a cost field: `1 + noise(cell) × wiggle + spread_penalty`, where
-   `spread_penalty` grows near already-carved lanes, so lanes stay apart instead of merging.
-3. **Orbit carve.** Stamp the path with a square brush `lane_width` wide (at least `max_footprint`), as orbit
-   writes. The lane set is closed under symmetry automatically: carving side 1's lane also carves its image.
+   aims at row `(2i + 1) · H / (2 · lane_count)`, or, when the preset sets `lanes.lateral`, lane 0 at
+   `(H − 1) · lateral.x / 1000` and the last lane at its mirror row, the others evenly spaced between), jittered by
+   ±`wiggle`. The deploy exits use the same rows.
+2. **Noisy path.** Join them with A* (8 directions) over an integer cost field: `10 + noise(cell) × wiggle / 1024
+   + spread_penalty` per orthogonal step (15 base for a diagonal). The lane noise is seeded from the request's
+   `seed` alone, so every attempt shares the same noise field (attempts differ through their `MapGenRandom`
+   draws: area grows, lane count, waypoints, jitter, gap widths, site picks; and through the area roughening
+   noise, which is seeded per attempt, §5.2). In the cost, `spread_penalty = 30 / (1 + d)` for a
+   Chebyshev distance `d ≤ 3` to already-carved lanes, so lanes stay apart instead of merging. `barrier` cells cost
+   +40, so a lane crosses a barrier band rather than going round it. Ties break deterministically.
+3. **Orbit carve.** Stamp the path with a square brush `max_footprint + width_extra` wide, as orbit writes; on a
+   diagonal step the brush also covers the two corner cells, so a unit as wide as the brush never has to cut a
+   corner. The lane set is closed under symmetry automatically: carving one lane also carves its image.
 4. **Chokes** (presets with chokepoints). **Chokes are designed, not emergent:** they sit where the preset wants
    them and have exactly the width it asked for (`chokes.width`, rolled per lane):
    - where a lane crosses a `barrier` area, the barrier stays except for a gap of the choke width centred on the
      lane's path (this is how *chokepoints* makes its gaps);
    - `chokes.per_lane` adds extra perpendicular choke lines across a lane's middle third, each with a gap;
    - with `chokes.keep_big_route`, the middle lane's gaps are at least `max_footprint` wide, so the largest unit
-     keeps exactly one way through.
+     keeps exactly one way through;
+   - **a gap centred on a cell the symmetry fixes** (the map centre under `POINT`) must be its own image, so an even
+     width becomes odd (+1) there. A barrier crossing through such a cell uses that odd width for the whole crossing,
+     so the openings line up across a thick band; a choke line widens only at its centre cell. Everywhere else a gap
+     has exactly the rolled width.
+   - Later lanes can still widen an earlier lane's gap, and a choke line can squeeze a looping lane: the measured
+     metrics (§6) and repairs (§7) own the final widths.
 
 A lane narrower than `max_footprint` is allowed only if the preset says so (`narrow_lanes_ok`) and at least one
 other route stays wide enough for the largest unit (§6.2). *Chokepoints* uses this: 1x1 infantry slips through
 narrow gaps while walkers and titans take the long way round.
+
+Lane objective slots (`on_lane`, §5.2) are placed once all lanes are carved, on each lane's path cells.
 
 ### 5.4 Terrain fill
 
@@ -222,9 +291,11 @@ lattice, bilinearly interpolated in fixed point (×1024), two octaves. Threshold
 choose the thresholds, so "10 % high obstacles" means 10 % of free cells, whatever the noise looks like
 (thresholds are chosen by sorting the noise values, so the percentages are exact).
 
-Then 1–2 rounds of a **cellular automaton** (a cell becomes blocking if ≥ 5 of its 8 neighbours are) clump
-obstacles into ruins and walls instead of salt-and-pepper noise. Protected roles (`deploy`, `lane`,
-`objective`, `keep_open`) never change.
+Then 1–2 rounds of a **cellular automaton** (a cell becomes blocking if ≥ 5 of its 8 neighbours are; a blocking
+cell with at most 1 blocking neighbour opens) clump obstacles into ruins and walls instead of salt-and-pepper noise.
+Off-map neighbours count as blocking, so free cells along the map edge lean towards walls. Protected roles
+(`deploy`, `lane`, `objective`, `keep_open`) never change. The fill draws no random numbers: its noise seed is
+derived from the request seed and the attempt.
 
 ### 5.5 Biomes
 
@@ -279,9 +350,11 @@ paths, but it is one route. So the generator measures two different things:
   Menger's theorem it equals the number of cells you must block to cut the armies apart, i.e. the width of the
   **narrowest cross-section** of the whole map. The min-cut cells are the map's tightest chokes.
 - **Distinct routes.** Iterative penalised shortest paths: take the cheapest path in `G_s`, add a penalty to
-  every anchor within `route_separation` cells of it (3 by default), repeat. Count the paths whose cost is
-  within `route_slack` (default +50 %) of the first. Each counted path is a separate, reasonable way to the
-  enemy.
+  every anchor within `route_separation` cells of it (3 by default), repeat. A candidate counts as a new route
+  only if at least half of its anchors are farther than `route_separation` from every route already counted, and
+  its real (unpenalised) cost is within `route_slack` (default +50 %) of the first; the search stops at the first
+  candidate that fails. Each counted path is a separate, reasonable way to the enemy. (Parallel lines far enough
+  apart on a wide open field still count as separate routes; *open* has no route constraint.)
 - **Choke width per route:** the min cut restricted to that route's corridor.
 
 The preset sets `min_routes` (for 1x1), `min_routes_large` (for `max_footprint`, usually ≥ 1), and the allowed
@@ -349,18 +422,21 @@ they keep symmetry. The checks run, and their repairs apply, in this fixed order
 | Failed check | Repair |
 |--------------|--------|
 | Connectivity for size `s` | **Carve**: cheapest path in a "carve graph" where obstacles are passable at a high cost; turn its obstacles into `open` with an `s`-wide brush. |
-| Deploy capacity | **Deepen** both zones by one column. |
+| Deploy capacity | **Deepen** both zones by one column (at most `(W − 1) / 2 − 1` deep). A safety net: the frame already sizes the zones from `deploy_area` (§5.1). |
 | Too few routes | **Add lane**: carve a new lane through the region farthest from existing routes. |
-| Too many routes (`max_routes`, e.g. *flanks*) | **Thicken** at the extra route's narrowest cut. |
-| Choke too narrow | **Widen**: open the min-cut cells (and their neighbours, to the needed width). |
-| Choke too wide / too few blockers | **Thicken**: grow obstacles from the min-cut cells' `free` neighbours. |
-| Front too narrow (`min_front_width`) | **Widen** the min-cut cells. |
+| Too many routes (`max_routes`, e.g. *flanks*) | **Thicken** at the extra route's narrowest cross-section (its `route_choke_cells`). |
+| Choke too narrow | **Widen**: open the route's narrowest cross-section (its `route_choke_cells`, and their neighbours, to the needed width). |
+| Choke too wide / too few blockers | **Thicken**: grow obstacles from the `free` neighbours of the route's narrowest cross-section (its `route_choke_cells`). |
+| Front too narrow (`min_front_width`) | **Widen** the min-cut cells (`min_cut_cells`, the whole map's narrowest cross-section). |
 | Shape ratio out of range | **Re-threshold** the noise for `free` cells. |
 | Objective not reachable by a size | **Carve** to it. |
 | Contact turns out of range | None: **reroll**. |
 | Fairness spread over tolerance | None in milestone 9 (exact symmetry makes it a guard): **reroll**. *Future* (3 FFA, asymmetry swaps): move the off-axis slot one step; undo the last swaps. |
 
-Each round runs the repairs of every failed check in the table's order, then measures again. After
+Each round repairs **only the first failed check** in the table's order (all of that check's issues), then
+measures again: a disconnected map also fails later checks that a carve would fix. A round rerolls when that first
+check asks for a reroll, or when none of its repairs changed anything. A repair that reads the measurement acts at
+most once per measurement. After
 `max_repair_rounds` (default 4) the generator **rerolls** with the next attempt number (`MapGenRandom` seed =
 hash(seed, attempt)). After `max_attempts` (default 8) it returns the preset's **fallback map**: the preset's own
 *skeleton* (frame, blueprint and lanes, every other cell open), which is connected and symmetric by construction.
@@ -376,20 +452,30 @@ MapGenPreset (Resource)            # data/mapgen/presets/<id>.tres; class in sim
   id, display_name, description
   size_classes: allowed size classes (§3.3)
   symmetry: POINT | MIRROR
-  deploy_depth: int                # raised to at least max_footprint
+  deploy_depth: int                # raised to at least max_footprint and the capacity depth (§5.1)
   lanes (MapGenLanes):
     count: Vector2i (min, max)
     width_extra: int               # added to max_footprint
     wiggle: int                    # 0 = straight
     target: OPPOSITE               # CENTRE | OBJECTIVES: Future
     rough_allowed, narrow_lanes_ok: bool
+    lateral: Vector2i              # ‰ rows of the outermost lanes (x + y = 1000); (0, 0) = default rows
   chokes (MapGenChokes):
     per_lane: int                  # extra choke lines per lane
     width: Vector2i (min, max)     # gap width, also for barrier crossings
     keep_big_route: bool           # the middle lane's gaps are ≥ max_footprint
-  keep_open: Array[MapGenAreaRule] # rectangles in ‰ of the map size
+  keep_open: Array[MapGenAreaRule] # rectangles in ‰ of the map size (MapGenAreaRule below)
   barriers: Array[MapGenAreaRule]
-  objectives: Array[MapGenObjectiveSlot] # CENTRE | FLANK | PER_LANE, role
+  objectives: Array[MapGenObjectiveSlot]:
+    count: Vector2i (min, max)     # picks; per lane when on_lane
+    depth, lateral: Vector2i       # per mille ranges (§5.2)
+    on_lane: bool
+    role: StringName
+  MapGenAreaRule:
+    rect_permille: Rect2i          # x, y, w, h in ‰
+    grow_x, grow_y: Vector2i       # ‰ ranges each mirrored edge pair moves outward (negative shrinks)
+    rough_depth: int               # cells near the outline that the noise may flip in or out
+    rough_pct: int                 # 0–100: how much of that band flips
   fill_weights: terrain role → percent of free cells (the rest is open)
   noise_lattice, smoothing_rounds: int
   features: Array[MapGenFeature]   # stamp + count range
@@ -416,8 +502,9 @@ Sketches are 20×12 (illustrations from before the odd sizes of §3.3), two side
 ### 9.1 Open
 
 Few, scattered obstacles; a wide front; long sightlines. Favours shooters and fast units.
-Lanes: none carved (the whole map is a lane). Objectives: `CENTRE` and a `FLANK` pair. Constraints: front width
-≥ 8, blocking ≤ 8 %.
+Lanes: none carved (the whole map is a lane). Objectives: the centre and 1–2 random pairs (depth 45–85 %, lateral
+10–90 %; a small map with large units often has room for the centre alone). Constraints: front width
+≥ 8, blocking ≤ 8 %, contact in 2–5 turns (large maps with shallow zones need 5).
 
 ```
 11................22
@@ -438,8 +525,11 @@ Lanes: none carved (the whole map is a lane). Objectives: `CENTRE` and a `FLANK`
 
 Barrier lines across the map (two full-height `barrier` bands) with 3 gaps per line where the 3 lanes cross them
 (§5.3): gaps 1–2 wide, the middle lane's at least `max_footprint`. 1x1 units have three ways through, big units
-one. Objectives: `CENTRE` and a `FLANK` pair. Constraints: routes ≥ 3 for 1x1, ≥ 1 for `max_footprint`, choke width
-1–2, blocking ≥ 12 %.
+one. Objectives: the centre and one random pair between the west wall and the centre
+(depth 65–95 %, lateral 10–90 %; on small and medium maps with units of size 2 or more the pair has no room beside
+the walls, and those maps keep only the centre site). Constraints: routes ≥ 3 for 1x1,
+≥ 1 for `max_footprint`, choke width
+1–3 (the big route's gap is up to `max_footprint` = 3), blocking ≥ 12 %. No extra choke lines (`per_lane` 0).
 
 ```
 11..,.WW....WW....22
@@ -522,7 +612,12 @@ terrain type (passable, ×1, height 0) so the client can draw a bridge; it plays
 ### 9.6 Flanks
 
 A blocked centre (high walls, `barrier`), two lanes along the edges. Splitting the army is the decision.
-Objectives: one per lane (`PER_LANE`). Constraints: exactly 2 routes, each ≥ `max_footprint` + 1 wide.
+The lanes run along the map's top and bottom edges (`lanes.lateral` (0, 1000), straight: `wiggle` 0), which leaves
+room between each lane and the block for a site's clear area. The middle differs per map: the centre block (base
+rectangle 250, 310, 500, 380 ‰) moves its edges by a random amount (`grow_x` −100..+50 ‰, `grow_y` −70..0 ‰, so it
+never reaches the lanes), and its outline is roughened by noise (`rough_depth` 1, `rough_pct` 35) without cutting it
+through. Objectives: one site per lane (`on_lane`) at a random depth between 40 % and 90 % of the way to the centre,
+with its twin on the other lane. Constraints: exactly 2 routes, each ≥ `max_footprint` + 1 wide.
 
 ```
 11................22
@@ -545,7 +640,7 @@ Objectives: one per lane (`PER_LANE`). Constraints: exactly 2 routes, each ≥ `
 |--------|------|
 | **Ruins** | Dense high obstacles, many narrow lanes, short sightlines: a brawler map. |
 | **Crossroads** | 4 FFA (`ROT4`): a central objective, four lanes, one per corner. |
-| **Three points** | Objectives on each lane's midpoint (`PER_LANE`): split control. |
+| **Three points** | Objectives on each lane's midpoint (an `on_lane` slot): split control. |
 | **Gauntlet** | One long lane with side pockets: for future attacker/defender scenarios. |
 
 ---
@@ -560,8 +655,8 @@ Tests (`godot_files/tests/sim/mapgen/`):
 
 | Test | Checks |
 |------|--------|
-| Golden seeds | 3 seeds per preset produce the exact pinned ASCII. A change here means bumping `GENERATOR_VERSION`. |
-| Property sweep | 200 seeds per preset × each side layout: every hard constraint holds (§6.1, routes, choke widths, capacity), the result validates and builds a `BattleState` with `BattleFactory`. |
+| Golden seeds | 3 seeds per preset produce the exact pinned ASCII (pinned at version 2). A change here means bumping `GENERATOR_VERSION`. |
+| Property sweep | Every preset × `max_footprint` 1–3 × small and large maps, **15 seeds per combination** in the suite (`test_map_sweep.gd`, kept under a minute): every hard constraint holds (§6.1, routes, choke widths, capacity) or the fallback was used, the result validates and builds a `BattleState` with `BattleFactory`, and the fallback rate stays under 5 %. The full **200 seeds per preset** run with `tools/mapgen_preview.gd --sweep`. Both build their requests with `MapGenRequest.simple` (one stack of `max_footprint` per alliance). |
 | Symmetry | For symmetric groups, `cell == image(cell)` for every cell's terrain, zones and sites. |
 | Determinism | Same request twice → identical map; different attempt numbers → different maps. |
 | Repairs | Hand-built broken blueprints (a sealed wall, a 1-wide gap with `max_footprint` 3) are repaired, not rerolled. |
@@ -574,9 +669,17 @@ scene shows a generated map in 3D with lanes, min-cut cells and objective sites 
 
 ## 11. Performance
 
-The largest map is 24×16 = 384 cells. Max-flow on that graph, a few Dijkstras per unit size, and the route
-search are expected to take a few milliseconds each in GDScript; a full attempt should stay under ~20 ms,
-so even 8 attempts stay far below a second. Generation runs once per battle, on the server.
+The largest map is 25×17 = 425 cells. Reachability uses the real movement rules (§6), so each unit size's anchor
+graph is built once per measurement from the rule set and every search (costs, min cut, routes) runs on that cached
+graph. Measured in milestone 9 (GDScript, headless): one 25×17 measurement for sizes 1–3 takes about 200 ms; a whole
+generation with `max_footprint` 3 takes about 0.2 s on a small map and 0.3 s on a medium one when the first attempt
+passes. A generation that needs repairs or rerolls can exceed a second on large maps. Generation runs once per
+battle, on the server.
+
+The sandbox's **Generate** button runs the generator synchronously on the main thread, which is fine for a debug
+sandbox (a short hitch). The server and the real client should run it off the main thread (a worker thread or
+the server's job queue): the generator is pure sim code with no shared state between calls, so that needs no
+changes to it.
 
 ---
 

@@ -11,6 +11,11 @@ func unit_at(cell: Vector2i) -> int:
 	return _cells.get(cell, EMPTY)
 
 
+## True if no cell is occupied.
+func is_empty() -> bool:
+	return _cells.is_empty()
+
+
 ## True if no unit other than `ignore_id` occupies any of the cells.
 func are_free(cells: Array[Vector2i], ignore_id: int = EMPTY) -> bool:
 	for cell in cells:

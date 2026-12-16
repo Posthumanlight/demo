@@ -8,6 +8,7 @@ const TILE_GAP := 0.04
 
 func build(grid: BattleGrid, palette: TerrainPalette) -> void:
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
 	var cells_by_terrain: Dictionary[TerrainDef, Array] = {}
 	for y in grid.height:
