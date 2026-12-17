@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="UnitDef" format=3]
 
 [ext_resource type="Script" path="res://sim/data/unit_def.gd" id="1_unit"]
-[ext_resource type="Resource" path="res://data/units/trooper.tres" id="2_parent"]
+[ext_resource type="Resource" path="res://data/units/demo/trooper/trooper.tres" id="2_parent"]
 
 [resource]
 script = ExtResource("1_unit")

@@ -154,7 +154,7 @@ shows the unconditional value and lists conditional bonuses separately.
 
 ## 4. Unit type definition
 
-A unit type is one data file (`godot_files/data/units/<id>.tres`) holding:
+A unit type is one data file (`godot_files/data/units/<faction>/<family>/<id>.tres`, §4.3) holding:
 
 - `id`, `display_name` (models and colours are mapped on the client by `id`).
 - `parent`: optional unit type this one is a **variant** of (§4.1).
@@ -190,6 +190,25 @@ veteran_trooper:  parent trooper, stats {hp: 14, attack: 4}                     
 When the game loads, each unit type is **compiled** once: the parent chain is resolved, defaults filled in,
 values validated (unknown stat ids and values outside a stat's min/max are data errors), and the result
 stored as a compact array indexed by stat. All stacks of the same type share the compiled type.
+
+### 4.3 Unit families
+
+A **family** is a base unit and its upgrades (HOMM3-style: *Magi Noviate* and its upgraded form). Upgrades
+are variants (§4.1) whose `parent` chain reaches the base. Each family has one folder, and families are
+grouped by faction:
+
+```
+data/units/<faction>/<family>/<id>.tres
+data/units/f0_empire/t2_magi_noviate/magi_noviate.tres        base (no parent)
+data/units/f0_empire/t2_magi_noviate/<upgrade id>.tres        parent: magi_noviate (or another upgrade)
+data/units/demo/trooper/{trooper, veteran_trooper}.tres       demo content
+```
+
+- Real factions are `f<N>_<name>`. Family folders are `t<tier>_<base id>`; the tier prefix is optional
+  (demo families have none). The unit id drops the tier (`magi_noviate`), and the file name is the id.
+- The folder name without its tier prefix is the base's id; the base has no `parent`, and every other unit in
+  the folder descends from it. `test_data_integrity.gd` checks this.
+- Client visuals and models mirror the same tree (`client/units/visuals/…`, `assets/units/…`), keyed by id.
 
 ---
 

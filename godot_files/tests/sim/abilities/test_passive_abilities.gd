@@ -21,24 +21,24 @@ func _ctx(holder: BattleUnit, target: Object) -> ConditionContext:
 
 
 func test_gunship_has_anti_infantry() -> void:
-	var gunship := _unit(load("res://data/units/gunship.tres"))
+	var gunship := _unit(TestContent.unit_def(&"gunship"))
 	assert_eq(gunship.type.abilities.size(), 2, "anti_infantry and line_shot")
 	assert_eq(gunship.type.abilities[0].id, &"anti_infantry")
 	assert_eq(gunship.stats.modifiers_of(StatIds.ATTACK)[0].source, &"ability:anti_infantry")
 
 
 func test_anti_infantry_is_conditional_on_the_target() -> void:
-	var gunship := _unit(load("res://data/units/gunship.tres"))
-	var trooper := _unit(load("res://data/units/trooper.tres"), 1, 2)
-	var walker := _unit(load("res://data/units/walker.tres"), 1, 3)
+	var gunship := _unit(TestContent.unit_def(&"gunship"))
+	var trooper := _unit(TestContent.unit_def(&"trooper"), 1, 2)
+	var walker := _unit(TestContent.unit_def(&"walker"), 1, 3)
 	assert_eq(gunship.stats.value(StatIds.ATTACK), 9, "no target: the conditional bonus doesn't count")
 	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, trooper)), 18, "+100 % vs [Infantry]")
 	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, walker)), 9, "no bonus vs a walker")
 
 
 func test_inherited_infantry_tag_counts() -> void:
-	var gunship := _unit(load("res://data/units/gunship.tres"))
-	var veteran := _unit(load("res://data/units/veteran_trooper.tres"), 1, 2)
+	var gunship := _unit(TestContent.unit_def(&"gunship"))
+	var veteran := _unit(TestContent.unit_def(&"veteran_trooper"), 1, 2)
 	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, veteran)), 18)
 
 

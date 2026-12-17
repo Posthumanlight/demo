@@ -37,9 +37,10 @@ func _end_turns_until(unit_id: int) -> void:
 
 
 func test_battle_starts_with_the_fastest_unit_selected() -> void:
-	# Demo speeds: gunship 9, veteran 7, troopers 6, walker 4, titan 2; commanders (ids 8, 9) join the order.
+	# Demo speeds: gunship 9, veteran 7, troopers 6, magi noviate 5 (id 8), walker 4, titan 2; commanders
+	# (ids 9, 10) join the order.
 	assert_eq(sandbox.state.turns.round_number, 1)
-	assert_eq(sandbox.state.turns.order, [4, 3, 8, 1, 9, 5, 6, 2, 7])
+	assert_eq(sandbox.state.turns.order, [4, 3, 9, 1, 10, 5, 6, 8, 2, 7])
 	assert_eq(sandbox.state.turns.active_id(), 4)
 	assert_eq(controller._selected, sandbox.state.unit(4))
 	var hud := sandbox.get_node("SandboxHud") as SandboxHud

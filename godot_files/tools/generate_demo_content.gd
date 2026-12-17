@@ -2,7 +2,7 @@ extends SceneTree
 ## Generates the sandbox demo map and scenario (docs/design/combat-map.md §14).
 ## Run from the repo root:
 ##   godot --headless --path godot_files -s res://tools/generate_demo_content.gd
-## Terrain and unit definitions (data/terrain, data/units) are hand-tuned and only referenced.
+## Terrain and unit definitions (data/terrain, data/units/<faction>/<family>/) are hand-tuned and only referenced.
 ## Re-running overwrites the map and scenario with the same content.
 
 const MAP_PATH := "res://data/maps/demo_battle_map.tres"
@@ -42,6 +42,7 @@ const PLACEMENTS := [
 	[&"trooper", 3, Vector2i(6, 1), 12],
 	[&"trooper", 3, Vector2i(8, 2), 8],
 	[&"titan", 3, Vector2i(12, 6), 1],
+	[&"magi_noviate", 1, Vector2i(0, 7), 6],  # last, so the earlier units keep their ids
 ]
 
 ## [commander id, side]. Side 3 has none, so it has no Tactics Points.
@@ -94,9 +95,15 @@ func _generate() -> PackedStringArray:
 		return PackedStringArray(["saving map failed: %s" % error_string(err)])
 	map.take_over_path(MAP_PATH)  # so the scenario references the map file instead of embedding a copy
 
+	var units := ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT)  # units are nested by faction and family
+	if not units.is_ok():
+		return units.errors
+	var unit_paths: Dictionary = units.value
 	var placements: Array[UnitPlacement] = []
 	for p: Array in PLACEMENTS:
-		placements.append(UnitPlacement.create(load("res://data/units/%s.tres" % p[0]), p[1], p[2], p[3]))
+		if not unit_paths.has(p[0]):
+			return PackedStringArray(["no unit '%s' under %s" % [p[0], ContentIndex.UNITS_ROOT]])
+		placements.append(UnitPlacement.create(load(unit_paths[p[0]]), p[1], p[2], p[3]))
 	var commanders: Array[CommanderPlacement] = []
 	for c: Array in COMMANDERS:
 		commanders.append(CommanderPlacement.create(c[1], load("res://data/commanders/%s.tres" % c[0])))

@@ -201,12 +201,16 @@ func test_resurrect_tap_falls_back_to_the_corpse_under_a_full_hp_stack() -> void
 func test_revive_view_follows_the_event() -> void:
 	await _load(_commander_scenario())
 	var units_view := sandbox.get_node("UnitsView") as UnitsView
-	await units_view.play_death(UnitDiedEvent.new(1, UnitDiedEvent.NO_KILLER))
+	var player := BattleEventPlayer.new()
+	UnitEventAnimations.register(player, units_view)
+	var died: Array[BattleEvent] = [UnitDiedEvent.new(1, UnitDiedEvent.NO_KILLER)]
+	await player.play(died)
 	assert_false(units_view.has_unit(1))
-	await units_view.play_revive(UnitRevivedEvent.new(1, Vector2i(3, 2), 2, 4))
+	var revived: Array[BattleEvent] = [UnitRevivedEvent.new(1, Vector2i(3, 2), 2, 4)]
+	await player.play(revived)
 	assert_true(units_view.has_unit(1))
-	assert_eq(units_view._nodes[1].position, units_view._position_for(1, Vector2i(3, 2)), "at the event's anchor")
-	assert_string_contains(units_view._labels[1].text, "x2", "with the event's count")
+	assert_eq(units_view.view(1).position, units_view.position_for(1, Vector2i(3, 2)), "at the event's anchor")
+	assert_string_contains(units_view.view(1).label_text(), "x2", "with the event's count")
 
 
 func test_describe_ability_cost_wording() -> void:

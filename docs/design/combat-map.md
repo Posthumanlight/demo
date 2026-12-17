@@ -381,6 +381,7 @@ y 0  ............^^^.
 | Trooper | 3 | 1x1 | 5 | ground | | (6, 1) |
 | Trooper | 3 | 1x1 | 5 | ground | | (8, 2) |
 | Titan | 3 | 3x3 | 3 | ground | `ignores_zoc`, [Towering] (from [Titan]) | (12, 6) |
+| Magi Noviate (Empire, ranged 4, first 3D model) | 1 | 1x1 | 4 | ground | | (0, 7) |
 
 Overlay colours: green = can stop here, yellow = can only pass through (allies), red = hostile ZoC (toggle),
 white = previewed path and destination, blue = selected unit.

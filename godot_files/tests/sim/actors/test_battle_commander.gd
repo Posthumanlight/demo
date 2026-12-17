@@ -46,7 +46,7 @@ func test_speed_and_tags() -> void:
 
 
 func test_unit_speed_is_its_speed_stat() -> void:
-	var type: UnitType = rules.unit_types.get_type(load("res://data/units/trooper.tres")).value
+	var type: UnitType = rules.unit_types.get_type(TestContent.unit_def(&"trooper")).value
 	var unit := BattleUnit.create(1, type, 1, Vector2i.ZERO, 5, rules.stats, rules.tags)
 	assert_eq(unit.speed(), unit.stats.value(StatIds.SPEED))
 	assert_false(unit.is_commander())

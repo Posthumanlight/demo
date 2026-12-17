@@ -118,3 +118,15 @@ func test_each_side_is_dealt_two_secondaries_at_the_start() -> void:
 		assert_eq(state.objectives.hand(side).size(), 2, "side %d" % side)
 	for s in state.objectives.sorted_sites():
 		assert_eq(s.owner_side, 0)
+
+
+func test_the_magi_noviate_is_in_the_sandbox() -> void:
+	var magi := _unit_of_type(&"magi_noviate")
+	assert_not_null(magi)
+	if magi == null:
+		return
+	assert_eq(magi.side, 1)
+	assert_eq(magi.size(), 1)
+	assert_eq(magi.stats.value(StatIds.ATTACK_RANGE), 4, "a ranged caster")
+	assert_true(magi.type.abilities.all(func(a: AbilityDef) -> bool: return a.kind != AbilityDef.Kind.ACTIVE),
+		"no active abilities")

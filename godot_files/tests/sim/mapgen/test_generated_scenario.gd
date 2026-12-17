@@ -151,7 +151,7 @@ func test_placements_keep_the_template_order() -> void:
 
 ## `n` titans (3x3) per side: deploy area 9n per alliance (72 for 8, so the request asks for LARGE).
 func _titan_template(n: int) -> BattleScenarioDef:
-	var titan: UnitDef = load("res://data/units/titan.tres")
+	var titan: UnitDef = TestContent.unit_def(&"titan")
 	var b := BattleBuilder.new().map(["...", "..."])
 	for side in [1, 2]:
 		for i in n:
@@ -193,8 +193,8 @@ func test_nine_titans_a_side_deploy_on_chokepoints() -> void:
 
 
 func test_auto_deploy_under_point_symmetry_mirrors_slot_0_through_the_centre() -> void:
-	var defs: Array[UnitDef] = [load("res://data/units/titan.tres"), load("res://data/units/trooper.tres"),
-			load("res://data/units/walker.tres"), load("res://data/units/trooper.tres")]
+	var defs: Array[UnitDef] = [TestContent.unit_def(&"titan"), TestContent.unit_def(&"trooper"),
+			TestContent.unit_def(&"walker"), TestContent.unit_def(&"trooper")]
 	var b := BattleBuilder.new().map(["...", "..."])
 	for side in [1, 2]:
 		for def in defs:

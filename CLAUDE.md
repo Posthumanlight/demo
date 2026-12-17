@@ -9,7 +9,8 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 **asynchronous multiplayer** through an authoritative server.
 
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
-damage, turns, triggers, abilities, objectives and victory points, random battle maps) with a playable sandbox
+damage, turns, triggers, abilities, objectives and victory points, random battle maps, animated 3D unit models)
+with a playable sandbox
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
 multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
@@ -49,14 +50,22 @@ Target layout under `godot_files/`:
   notifications, and database persistence. It runs sim resolution and is the only authority.
 - `ai/`: AI players. They read sim state and emit the **same order objects** a human would submit. AI runs on
   the server and takes its activations or map orders as soon as it is its turn.
-- `assets/`: models (`.glb`), textures, audio.
+- `assets/`: models (`.glb`), textures, audio. Unit models: `assets/units/<faction>/<family>/<id>.glb`
+  (+ the extracted texture), imported through the unit pipeline (see Assets).
 - `data/`: rules data as `.tres` Resources (terrain types, unit types, maps, scenarios). The definition classes
   live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
+  Units are nested by **faction and family**: `data/units/<faction>/<family>/<id>.tres` (a family = a base unit
+  and its upgrades via `parent`; folders `f<N>_<faction>/t<tier>_<base id>`; demo units in `demo/<family>/`;
+  units-and-stats.md §4.3). Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
+  one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
+  `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
 - `tools/`: headless authoring scripts (`extends SceneTree`), e.g. `generate_demo_content.gd`, which
-  regenerates the demo map and scenario from ASCII.
+  regenerates the demo map and scenario from ASCII. `tools/import/` holds the unit-model import
+  (`meshy_unit_import.gd`, a thin `EditorScenePostImport` over the testable `MeshyImportRules`).
 - `tests/`: GUT tests mirroring `sim/` and `client/` paths. `tests/helpers/battle_builder.gd` (`BattleBuilder`)
-  builds battle states from ASCII maps; use it instead of hand-assembling states. Exclude `tests/` and `tools/`
-  from exports.
+  builds battle states from ASCII maps; use it instead of hand-assembling states. `TestContent.unit_def(id)`
+  loads shipped units by id; `FakeModel.build(clips)` makes a stand-in animated model, `FakeFigure` /
+  `FakeFigureFactory` record what figures were asked to play. Exclude `tests/` and `tools/` from exports.
 
 ### Battle sim: how it fits together
 
@@ -277,7 +286,7 @@ Target layout under `godot_files/`:
     `CommanderPlacement` (`BattleScenarioDef.commanders`).
   - **Tactics Points** are a side-wide pool (`state.side_pool(side, &"tactics_points")`), capped by the
     commander's `max_tactics_points`; a side without a commander has none. Units keep their own `energy`.
-- **Unit data**: one `data/units/<id>.tres` per type (`UnitDef`), one `data/commanders/<id>.tres` per
+- **Unit data**: one `data/units/<faction>/<family>/<id>.tres` per type (`UnitDef`), one `data/commanders/<id>.tres` per
   commander (`CommanderDef`). `stats` lists only non-default values; variants set `parent` and list only
   differences (`tags` adds, `tags_removed` removes). Compiling yields a shared `UnitType` / `CommanderType`; a
   `BattleUnit` holds `type`, `stats` (`StatBlock`), `health` (`StackHealth`) and `pools`. `count` comes from
@@ -290,8 +299,25 @@ Target layout under `godot_files/`:
 - Expected failures are returned as values (`SimResult`, `OrderResult` codes), never `push_error`: GUT fails a
   test on any unexpected `push_error`. Keep `push_error` for programming errors (e.g. an abstract method
   that wasn't overridden).
-- Client playback: views register an animation per event type on a `BattleEventPlayer`
-  (`UnitsView.register_animations`); controllers `await player.play(result.events)`.
+- Client playback: views register an animation per event type on a `BattleEventPlayer`; controllers
+  `await player.play(result.events)`.
+- **Unit visuals and animation** (`client/units/`):
+  - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
+    `height` (1x1 infantry 1.3), `yaw_degrees`, `projectile_color` and `clips`: semantic `UnitAction` → `ClipSpec`
+    (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares). `UnitAction.FALLBACK` is the
+    one fallback table (`attack_melee` / `attack_ranged` / `cast` → `attack`); `ClipResolver.resolve` picks a clip
+    the model actually has (a missing clip = unmapped, no error). `UnitVisualCatalog` (load once in the composition
+    root) finds a unit's visual by id, else its nearest ancestor's (upgrades look like their base).
+  - `UnitFigure` (Node3D, front = +Z) has two interchangeable kinds: `ModelFigure` (the model, scaled to `height`;
+    one-shots return to idle, death holds its pose) and `BlockFigure` (the placeholder box). Figures only
+    `play(action) -> FigureTiming` (duration / impact / wait; `none()` = nothing to play) and `set_moving`.
+    `FigureFactory` is the one place that picks the kind. `UnitView` = figure + side-coloured base ring + label;
+    `face(point)` turns the figure only.
+  - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
+    code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
+    `UnitEventAnimations.register(player, stage)`: animating a new event = one class + one line there. Generic
+    effects (path tweens, lunge, projectile, popups, squash when there is no death clip) live in the animations,
+    so every figure kind animates the same way.
 - **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
@@ -335,8 +361,9 @@ Target layout under `godot_files/`:
 
 - Windows and Android are first-class. Every feature must work with **touch**: no interactions that only work
   with hover or right-click, generous tap targets, and gestures for camera pan, zoom and rotate.
-- Mobile renderer (`renderer/rendering_method="mobile"`, D3D12 on Windows). Avoid Forward+-only features
-  (SDFGI, volumetric fog, etc.).
+- **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`) on every platform. Avoid
+  Forward+/Mobile-only features (SDFGI, volumetric fog, etc.). Textures import with ETC2/ASTC as well as
+  S3TC/BPTC (`rendering/textures/vram_compression/import_etc2_astc=true`).
 - Window stretch is `canvas_items`/`expand`. Anchor UI for phone and desktop aspect ratios.
 - Mind Android performance budgets: draw calls, poly counts, texture sizes.
 
@@ -344,6 +371,11 @@ Target layout under `godot_files/`:
 
 - 3D models are `.glb` generated with **Meshy.ai**. AI-generated meshes are often dense and messy, so reduce
   them to a low-poly budget (decimate or remesh) and check their scale, orientation and pivot before committing.
+- **Unit models** (step by step: `docs/art/unit-models.md`): the untouched Meshy export stays in `raw_assets/`; the
+  project copy is `assets/units/<faction>/<family>/<id>.glb` with `import_script/path` =
+  `res://tools/import/meshy_unit_import.gd` (clips named Idle/Walk/Run loop, materials single-sided), extracted
+  textures VRAM-compressed with `process/size_limit=1024`. Budget: ≤ 6000 triangles × size², textures ≤ 1024².
+  `test_unit_visual_data.gd` enforces the import settings, the budget, the loops and every visual's clips.
 - Keep visual-only data (models, materials, animations) separate from sim data. Unit stats and rules data must
   not live inside scenes or `.glb` imports.
 

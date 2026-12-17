@@ -8,7 +8,7 @@ Game-design specifications for Metawars, one file per feature.
 |-----|---------|--------|
 | [combat-overview.md](combat-overview.md) | Battle flow, glossary, map of the combat docs | Agreed |
 | [combat-map.md](combat-map.md) | Tactical battle grid, terrain, units on the grid, movement | Implemented (ZoC rule: Future) |
-| [units-and-stats.md](units-and-stats.md) | Stacks, open stat system, stat modifiers | Implemented (conditions: Future) |
+| [units-and-stats.md](units-and-stats.md) | Stacks, open stat system, stat modifiers, unit families (base + upgrades, folder layout) | Implemented (conditions: Future) |
 | [tags.md](tags.md) | Tags, tags granting tags, tag queries | Implemented (effect/terrain tags: Future) |
 | [conditions-and-events.md](conditions-and-events.md) | Conditions, battle events, trigger resolution order | Implemented (tags condition, queue, damage hooks, per-battle trigger rules, ability and objective events; other conditions, reactions: Future) |
 | [turn-order-and-actions.md](turn-order-and-actions.md) | Rounds, speed order, move + `actions_per_turn` actions (default 1) | Implemented (incl. death of the active actor, commanders in the order, `actions_per_turn`, extra turns, cooldowns; effects, stun skips: Future) |

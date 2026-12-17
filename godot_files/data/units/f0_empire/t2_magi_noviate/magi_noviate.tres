@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/unit_def.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"magi_noviate"
+display_name = "Magi Noviate"
+stats = Dictionary[StringName, int]({
+&"attack": 3,
+&"attack_range": 4,
+&"defence": 1,
+&"hp": 8,
+&"movement": 4,
+&"speed": 15
+})
+tags = Array[StringName]([&"infantry", &"human"])
+movement_mode = &"ground"

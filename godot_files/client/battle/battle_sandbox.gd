@@ -27,11 +27,14 @@ var _controller: SandboxController
 var _sites: SitesView
 var _rules: RulesData
 var _services: BattleServices
+## Unit figures: models from the shipped unit visuals, blocks for units without one.
+var _figures: FigureFactory
 
 
 func _ready() -> void:
 	_rules = RulesData.load_default()
 	_services = BattleServices.create_default(_rules)
+	_figures = FigureFactory.new(UnitVisualCatalog.load_default())
 	_controller = $SandboxController as SandboxController
 	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
 	_hud.zones_toggled.connect(func(on: bool) -> void: _controller.show_deploy = on)
@@ -65,7 +68,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 
 	var palette := side_palette if side_palette else SidePalette.new()
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
-	_units.build(state, palette)
+	_units.build(state, palette, _figures)
 	_sites = SitesView.new()
 	_sites.name = "SitesView"
 	add_child(_sites)
@@ -73,7 +76,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_frame_camera(state.grid)
 
 	var events := BattleEventPlayer.new()
-	_units.register_animations(events)
+	UnitEventAnimations.register(events, _units)
 	_sites.register_animations(events)
 	_hud.register_animations(events, state)
 	_controller = SandboxController.new()

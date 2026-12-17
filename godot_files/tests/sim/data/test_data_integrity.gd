@@ -13,29 +13,55 @@ const MAPGEN_STAMPS_DIR := "res://data/mapgen/stamps/"
 func test_every_unit_definition_compiles() -> void:
 	var rules := RulesData.load_default()
 	assert_not_null(rules)
-	var files := Array(DirAccess.get_files_at(UNITS_DIR)).filter(func(f: String) -> bool: return f.ends_with(".tres"))
-	assert_gt(files.size(), 0, "no unit definitions found")
-	for file: String in files:
-		var def: UnitDef = load(UNITS_DIR + file)
-		assert_not_null(def, file)
+	var paths := ContentIndex.files(UNITS_DIR)
+	assert_gt(paths.size(), 0, "no unit definitions found")
+	for path in paths:
+		var def: UnitDef = load(path)
+		assert_not_null(def, path)
 		var r := rules.unit_types.get_type(def)
-		assert_true(r.is_ok(), "%s: %s" % [file, r.errors])
+		assert_true(r.is_ok(), "%s: %s" % [path, r.errors])
 		if r.is_ok():
-			assert_eq(String((r.value as UnitType).id) + ".tres", file, "file name must match the unit id")
+			assert_eq(String((r.value as UnitType).id) + ".tres", path.get_file(), "file name must match the unit id")
+
+
+## Units live in family folders: data/units/<faction>/<family>/<id>.tres. A family is a base unit and its
+## upgrades: the folder name without its tier prefix (`t2_`) is the base's id, the base has no parent, and
+## every other unit in the folder descends from it (units-and-stats.md, Unit families).
+func test_unit_files_follow_family_layout() -> void:
+	var tier_prefix := RegEx.create_from_string("^t\\d+_")
+	for path in ContentIndex.files(UNITS_DIR):
+		var parts := path.trim_prefix(UNITS_DIR).split("/")
+		assert_eq(parts.size(), 3, "%s: expected <faction>/<family>/<id>.tres" % path)
+		if parts.size() != 3:
+			continue
+		var family_dir := UNITS_DIR + parts[0] + "/" + parts[1] + "/"
+		var base_id := tier_prefix.sub(parts[1], "")
+		var base_path := family_dir + base_id + ".tres"
+		assert_true(ResourceLoader.exists(base_path), "%s: family base %s is missing" % [path, base_path])
+		if not ResourceLoader.exists(base_path):
+			continue
+		var base: UnitDef = load(base_path)
+		assert_null(base.parent, "%s: a family base has no parent" % base_path)
+		var def: UnitDef = load(path)
+		var ancestor: ActorDef = def
+		while ancestor != null and ancestor.id != base.id:
+			ancestor = ancestor.parent
+		assert_not_null(ancestor, "%s: must descend from its family base '%s'" % [path, base.id])
 
 
 func test_every_commander_definition_compiles() -> void:
 	var rules := RulesData.load_default()
 	assert_not_null(rules)
-	var files := Array(DirAccess.get_files_at(COMMANDERS_DIR)).filter(func(f: String) -> bool: return f.ends_with(".tres"))
-	assert_gt(files.size(), 0, "no commander definitions found")
-	for file: String in files:
-		var def: CommanderDef = load(COMMANDERS_DIR + file)
-		assert_not_null(def, file)
+	var paths := ContentIndex.files(COMMANDERS_DIR)
+	assert_gt(paths.size(), 0, "no commander definitions found")
+	for path in paths:
+		var def: CommanderDef = load(path)
+		assert_not_null(def, path)
 		var r := rules.commander_types.get_type(def)
-		assert_true(r.is_ok(), "%s: %s" % [file, r.errors])
+		assert_true(r.is_ok(), "%s: %s" % [path, r.errors])
 		if r.is_ok():
-			assert_eq(String((r.value as CommanderType).id) + ".tres", file, "file name must match the commander id")
+			assert_eq(String((r.value as CommanderType).id) + ".tres", path.get_file(),
+				"file name must match the commander id")
 
 
 func test_demo_scenario_builds() -> void:
@@ -72,7 +98,7 @@ func test_shipped_commander_catalog_is_valid() -> void:
 
 func test_shipped_actives_are_wired_to_their_owners() -> void:
 	var rules := RulesData.load_default()
-	var gunship := rules.unit_types.get_type(load(UNITS_DIR + "gunship.tres"))
+	var gunship := rules.unit_types.get_type(TestContent.unit_def(&"gunship"))
 	assert_true(gunship.is_ok(), str(gunship.errors))
 	var unit_abilities: Array = (gunship.value as UnitType).abilities.map(func(a: AbilityDef) -> StringName: return a.id)
 	assert_true(unit_abilities.has(&"line_shot"))

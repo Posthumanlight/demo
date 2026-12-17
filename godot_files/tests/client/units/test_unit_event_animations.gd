@@ -1,0 +1,140 @@
+extends GutTest
+## The event animations choreograph figures from battle events (UnitEventAnimations.register).
+
+var _state: BattleState
+var _stage: UnitsView
+var _factory: FakeFigureFactory
+var _player: BattleEventPlayer
+
+
+func before_each() -> void:
+	_state = BattleBuilder.new().map(["......", "......"]) \
+		.unit(1, Vector2i(0, 0)).unit(2, Vector2i(3, 0)).unit(2, Vector2i(1, 0)).build()
+	_factory = FakeFigureFactory.new()
+	_stage = UnitsView.new()
+	add_child_autofree(_stage)
+	_stage.build(_state, SidePalette.new(), _factory)
+	_player = BattleEventPlayer.new()
+	UnitEventAnimations.register(_player, _stage)
+
+
+func _play(event: BattleEvent) -> void:
+	var events: Array[BattleEvent] = [event]
+	await _player.play(events)
+
+
+func _figure(id: int) -> FakeFigure:
+	return _factory.figures[id]
+
+
+func test_registrar_covers_unit_events() -> void:
+	for type in [UnitMovedEvent.TYPE, AttackEvent.TYPE, DamageDealtEvent.TYPE, UnitHealthChangedEvent.TYPE,
+			UnitDiedEvent.TYPE, UnitRevivedEvent.TYPE, AbilityUsedEvent.TYPE]:
+		assert_true(_player.has_handler(type), type)
+
+
+func test_one_view_per_unit_at_its_footprint() -> void:
+	assert_eq(_stage.get_child_count(), 3)
+	assert_eq(_stage.view(1).position, _stage.position_for(1, Vector2i(0, 0)))
+	assert_string_contains(_stage.view(1).label_text(), "x")
+
+
+func test_move_toggles_locomotion_and_ends_on_the_path_end() -> void:
+	var path: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 1)]
+	await _play(UnitMovedEvent.new(1, Vector2i(0, 0), path))
+	assert_eq(_figure(1).calls, ["moving:true", "moving:false"])
+	assert_eq(_stage.view(1).position, _stage.position_for(1, Vector2i(1, 1)))
+	assert_almost_eq(_figure(1).rotation.y, PI / 2.0, 0.0001, "faces its last step (+X)")
+
+
+func test_ranged_attack_plays_the_ranged_action_and_cleans_up_its_projectile() -> void:
+	await _play(AttackEvent.new(1, 2, false))
+	assert_true(_figure(1).played(UnitAction.ATTACK_RANGED))
+	await wait_process_frames(2)
+	assert_eq(_stage.get_child_count(), 3, "the projectile is gone")
+	assert_almost_eq(_figure(1).rotation.y, PI / 2.0, 0.0001, "faces the target")
+
+
+func test_melee_attack_lunges_and_returns_home() -> void:
+	var home := _stage.view(1).position
+	await _play(AttackEvent.new(1, 3, true))
+	assert_true(_figure(1).played(UnitAction.ATTACK_MELEE))
+	assert_eq(_stage.view(1).position, home)
+
+
+func test_damage_plays_hit_on_the_target() -> void:
+	await _play(DamageDealtEvent.new(1, 2, 5, false, 0))
+	assert_true(_figure(2).played(UnitAction.HIT))
+
+
+func test_health_change_updates_the_label() -> void:
+	await _play(UnitHealthChangedEvent.new(2, 7, 3))
+	assert_string_contains(_stage.view(2).label_text(), "x7")
+
+
+func test_death_with_a_clip_removes_and_frees_the_view() -> void:
+	var view := _stage.view(2)
+	await _play(UnitDiedEvent.new(2, 1))
+	assert_false(_stage.has_unit(2))
+	assert_true(_figure(2).played(UnitAction.DEATH))
+	assert_true(is_instance_valid(view), "the body lingers on its last pose")
+	await wait_seconds(DeathAnimation.BODY_LINGER_SECONDS + 0.1)
+	assert_false(is_instance_valid(view))
+
+
+func test_death_without_a_clip_squashes_the_view() -> void:
+	_factory.timing = FigureTiming.none()
+	_stage.build(_state, SidePalette.new(), _factory)
+	var view := _stage.view(2)
+	var squashed := [false]
+	var watch := func() -> void:
+		if is_instance_valid(view) and view.scale.y < 0.1:
+			squashed[0] = true
+	get_tree().process_frame.connect(watch)
+	await _play(UnitDiedEvent.new(2, 1))
+	get_tree().process_frame.disconnect(watch)
+	assert_true(squashed[0], "squashed before it was freed")
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(view))
+
+
+func test_revive_rebuilds_the_view_from_the_event() -> void:
+	await _play(UnitDiedEvent.new(2, 1))
+	await _play(UnitRevivedEvent.new(2, Vector2i(4, 1), 2, 4))
+	assert_true(_stage.has_unit(2))
+	assert_eq(_stage.view(2).position, _stage.position_for(2, Vector2i(4, 1)))
+	assert_string_contains(_stage.view(2).label_text(), "x2")
+	assert_eq(_stage.view(2).scale, Vector3.ONE)
+	assert_true(_figure(2).played(UnitAction.REVIVE))
+
+
+func test_ability_plays_cast_on_the_caster() -> void:
+	var affected: Array[int] = [2]
+	var cells: Array[Vector2i] = [Vector2i(3, 0)]
+	await _play(AbilityUsedEvent.new(1, &"bolt", AbilityTarget.unit(2), affected, cells))
+	assert_true(_figure(1).played(UnitAction.CAST))
+	await wait_seconds(0.5)
+	assert_eq(_stage.get_child_count(), 3, "the area flash is gone")
+
+
+## The hit lands when the bolt does: playback moves on to the damage once the projectile arrives, and the
+## attacker's clip finishes on its own (no wait for the rest of the clip).
+func test_attack_returns_when_the_projectile_lands() -> void:
+	_factory.timing = FigureTiming.new(1.5, 0.1, 1.5)
+	_stage.build(_state, SidePalette.new(), _factory)
+	var started := Time.get_ticks_msec()
+	await _play(AttackEvent.new(1, 2, false))
+	var seconds := (Time.get_ticks_msec() - started) / 1000.0
+	assert_lt(seconds, 0.1 + AttackAnimation.SHOT_SECONDS + 0.15, "returned after impact + flight")
+
+
+## The damage number starts above the name label, not on top of it.
+func test_damage_popup_starts_above_the_label() -> void:
+	var view := _stage.view(2)
+	_play(DamageDealtEvent.new(1, 2, 5, false, 0))  # not awaited: inspect the popup as it appears
+	var popups := _stage.get_children().filter(func(n: Node) -> bool: return n is Label3D)
+	assert_eq(popups.size(), 1)
+	if popups.size() == 1:
+		var popup := popups[0] as Label3D
+		assert_gte(popup.position.y, view.position.y + view.label_height() + DamageAnimation.LABEL_CLEARANCE)
+	await wait_seconds(DamageAnimation.POPUP_SECONDS + 0.1)
