@@ -2,7 +2,7 @@ class_name UnitTargeting
 extends AbilityTargeting
 ## Aims at one unit (or, with `allow_corpses`, a destroyed stack) that passes `filter` (abilities.md §5).
 ## Commanders ignore range and line of sight (commanders-in-battle.md §4). Unit users measure range with
-## Footprint.distance and line of sight with LineOfSight, like attacks (attacks-and-damage.md §2–§3).
+## Footprint.distance and line of sight with LineOfSight.can_see, like attacks (attacks-and-damage.md §2–§3).
 ## With `allow_corpses`, a unit id with no living unit resolves to that stack's corpse; the filter applies to it
 ## as to a living unit, and it is a target only if it has somewhere to come back (BattleState.return_anchor,
 ## else NO_FREE_SPACE). Range and line of sight to a corpse are measured from where it lay.
@@ -37,7 +37,7 @@ func check(state: RefCounted, user: RefCounted, target: AbilityTarget) -> OrderR
 		var distance := Footprint.distance(user_unit.anchor, user_unit.size(), unit.anchor, unit.size())
 		if distance > range:
 			return OrderResult.fail(Code.OUT_OF_RANGE, "unit %d is %d tiles away; range is %d" % [unit.id, distance, range])
-	if requires_line_of_sight and not LineOfSight.has_line(battle, user_unit, user_unit.anchor, unit):
+	if requires_line_of_sight and not LineOfSight.can_see(battle, user_unit, user_unit.anchor, unit):
 		return OrderResult.fail(Code.NO_LINE_OF_SIGHT, "no line of sight to unit %d" % unit.id)
 	return OrderResult.ok()
 

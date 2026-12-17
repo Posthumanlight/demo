@@ -4,9 +4,9 @@ extends AreaShape
 ## by line-of-sight-blocking terrain (abilities.md §5.1). Only width 1 is supported.
 ##   - Origin: the user's footprint cell nearest the aimed cell (GridMath.distance; ties: smaller y, then x).
 ##   - A GridLine.trace from the origin through the aimed cell, extended past it; footprint cells don't count.
-##   - It stops before the first cell whose terrain blocks line of sight for the user's height
-##     (LineOfSight.terrain_blocks, the same per-cell rule), or at an exact corner where both cells beside it
-##     block, or at the edge of the board. Units never stop it (it pierces).
+##   - It stops before the first cell whose terrain blocks line of sight, or at an exact corner where both cells
+##     beside it block (SightLine.step_blocked over TerrainSightBlockers: the line-of-sight rule), or at the edge
+##     of the board. Units never stop it (it pierces); low walls and forest don't either.
 ## Needs a unit user (a commander has no footprint) and an aimed cell outside the user's own footprint.
 
 const Code = OrderResult.Code
@@ -24,7 +24,7 @@ func cells(state: BattleState, user: BattleActor, target_cell: Vector2i) -> Arra
 	# Scaling the direction keeps the trace on the same ray; this many steps always reaches `length` cells
 	# outside the footprint (every step advances at least one cell along the major axis).
 	var far := start + (target_cell - start) * (length + unit.size())
-	var threshold := LineOfSight.unit_height(unit)
+	var blockers := TerrainSightBlockers.create(state.grid)
 	var prev := start
 	for cell in GridLine.trace(start, far).cells:
 		if cell == start:
@@ -32,7 +32,7 @@ func cells(state: BattleState, user: BattleActor, target_cell: Vector2i) -> Arra
 		if Footprint.contains(unit.anchor, unit.size(), cell):
 			prev = cell
 			continue
-		if not state.grid.in_bounds(cell) or _step_blocked(state, unit, prev, cell, threshold):
+		if not state.grid.in_bounds(cell) or SightLine.step_blocked(prev, cell, blockers):
 			break
 		out.append(cell)
 		if out.size() >= length:
@@ -77,19 +77,3 @@ static func _nearest_footprint_cell(unit: BattleUnit, target_cell: Vector2i) -> 
 			best = cell
 			best_distance = d
 	return best
-
-
-## Does entering `cell` from `prev` cross blocking terrain? The cell itself, or (on a diagonal step through
-## an exact corner) both cells beside the corner, as in line of sight. The user's own cells never block.
-static func _step_blocked(state: BattleState, unit: BattleUnit, prev: Vector2i, cell: Vector2i, threshold: int) -> bool:
-	if _cell_blocks(state, unit, cell, threshold):
-		return true
-	var step := cell - prev
-	if step.x == 0 or step.y == 0:
-		return false
-	return _cell_blocks(state, unit, prev + Vector2i(step.x, 0), threshold) \
-		and _cell_blocks(state, unit, prev + Vector2i(0, step.y), threshold)
-
-
-static func _cell_blocks(state: BattleState, unit: BattleUnit, cell: Vector2i, threshold: int) -> bool:
-	return not Footprint.contains(unit.anchor, unit.size(), cell) and LineOfSight.terrain_blocks(state, cell, threshold)

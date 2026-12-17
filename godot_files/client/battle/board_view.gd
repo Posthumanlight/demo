@@ -1,7 +1,7 @@
 class_name BoardView
 extends Node3D
 ## Draws the battle board: one MultiMesh per terrain type. Passable terrain is a flat
-## tile; obstacles are blocks whose height comes from TerrainDef.height.
+## tile; other terrain is a block whose height comes from TerrainPalette.height_for (visual only).
 
 const TILE_GAP := 0.04
 
@@ -19,11 +19,12 @@ func build(grid: BattleGrid, palette: TerrainPalette) -> void:
 				cells_by_terrain[terrain] = []
 			cells_by_terrain[terrain].append(cell)
 	for terrain in cells_by_terrain:
-		add_child(_terrain_layer(terrain, cells_by_terrain[terrain], palette.color_for(terrain.id)))
+		add_child(_terrain_layer(terrain, cells_by_terrain[terrain], palette.color_for(terrain.id),
+				palette.height_for(terrain.id)))
 
 
-func _terrain_layer(terrain: TerrainDef, cells: Array, color: Color) -> MultiMeshInstance3D:
-	var top := BoardCoords.obstacle_world_height(terrain.height)
+func _terrain_layer(terrain: TerrainDef, cells: Array, color: Color, levels: int) -> MultiMeshInstance3D:
+	var top := BoardCoords.obstacle_world_height(levels)
 	var box_height := top + BoardCoords.TILE_THICKNESS
 	var mesh := BoxMesh.new()
 	var side := BoardCoords.CELL_SIZE - TILE_GAP

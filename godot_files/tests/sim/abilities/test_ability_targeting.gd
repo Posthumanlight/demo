@@ -158,6 +158,19 @@ func test_unit_user_line_of_sight() -> void:
 	assert_true(without_los.check(state, state.unit(1), AbilityTarget.unit(2)).is_ok())
 
 
+func test_corpse_in_forest_is_not_visible() -> void:
+	# Concealment is judged on the corpse's last cells, like range.
+	var state := BattleBuilder.new().map(["......^", "......."]).unit(1, Vector2i(0, 0)).unit(1, Vector2i(6, 0)) \
+		.unit(2, Vector2i(0, 1)).build()
+	var corpse := state.unit(2)
+	corpse.health.take_damage(10000, 1)
+	state.kill_unit(corpse)
+	var with_los := AbilityFixtures.unit_targeting(Rel.FRIENDLY, -1, true, true)
+	assert_eq(with_los.check(state, state.unit(1), AbilityTarget.unit(2)).code, Code.NO_LINE_OF_SIGHT)
+	var without_los := AbilityFixtures.unit_targeting(Rel.FRIENDLY, -1, false, true)
+	assert_true(without_los.check(state, state.unit(1), AbilityTarget.unit(2)).is_ok())
+
+
 func test_unit_targeting_affects_just_the_target() -> void:
 	var state := BattleBuilder.new().map(["...."]).unit(1, Vector2i(0, 0)).unit(2, Vector2i(2, 0)) \
 		.unit(2, Vector2i(3, 0)).commander(1).build()

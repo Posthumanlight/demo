@@ -155,6 +155,7 @@ static func _result(ctx: MapGenContext, metrics: MapMetrics, attempt: int, attem
 	metrics.used_fallback = fallback
 	var out := GeneratedBattleMap.new()
 	out.map = ctx.canvas.to_map_def(ctx.request.biome)
+	out.biome = ctx.request.biome
 	for slot in ctx.zones.size():
 		var cells: Array[Vector2i] = []
 		cells.assign(ctx.zones[slot])

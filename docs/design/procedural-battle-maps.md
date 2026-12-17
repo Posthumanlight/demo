@@ -67,14 +67,14 @@ The generator only produces data the game already understands: a `BattleMapDef` 
 | `max_footprint` | The largest unit `size` in any army (1–3). Lanes, gaps and deploy zones are sized for it. |
 | `deploy_area` | Per alliance, the total footprint area of its armies (sum of `size²`), so its deploy zone can hold them. |
 | `biome` | Which terrain palette to use (§5.5), from the adventure-map tile where the battle happens. |
-| `size_class` | `small` / `medium` / `large`, chosen from army sizes (§3.3). |
+| `size_class` | `small` / `medium` / `large`, chosen from army sizes, or forced by the caller (§3.3). |
 | `seed` | 64-bit seed chosen by the server. |
 
 ### 3.2 Result (`GeneratedBattleMap`)
 
 | Field | Meaning |
 |-------|---------|
-| `map` | A `BattleMapDef`, validated (§3 of combat-map.md: passable terrain has height 0, etc.). |
+| `map` | A `BattleMapDef`, validated (§3 of combat-map.md: blocking terrain is impassable, etc.). |
 | `deploy_zones` | Per alliance slot: the sides of that alliance and the cells where they may place units. |
 | `objective_sites` | One-tile objective sites ([objectives-and-victory.md](objectives-and-victory.md) §3.1), each with the role name of the slot that placed it (e.g. `centre`, `field`, `lane`) and a **reserved area** around the tile, at least `max_footprint` + 2 wide, kept free of obstacles so every unit size can reach the tile and stand on it. Which objective scores there is up to the scenario. |
 | `metrics` | The measured report (§6), for logs, tuning and the debug view. |
@@ -99,7 +99,9 @@ a zone is big enough (§6.6). A deployment step for players is *Future* (§12).
 
 Sizes are **odd**, so the centre of the 180° rotation (and the mirror axis column) is a real cell: a one-tile centre
 site is its own image and exactly fair. The class comes from the largest alliance's `deploy_area`: ≤ 20 small,
-≤ 40 medium, otherwise large, clamped to the classes the preset allows.
+≤ 40 medium, otherwise large, clamped to the classes the preset allows. A caller may force a class instead (the
+sandbox's size picker); it is still clamped to the preset's classes, and an army too big for it fails to deploy
+rather than growing the map.
 
 Landscape maps, sides facing each other across the **long** axis, which suits a phone held sideways.
 4-side layouts (*Future*) use a square map (§4.2). Each preset may narrow the range (e.g. *flanks* wants extra height).
@@ -146,7 +148,7 @@ and to the objectives are within tolerance.
 
 ### 4.3 "Somewhat symmetric"
 
-The rules layer (passability, move costs, obstacle heights) is exactly symmetric by default. Variety comes
+The rules layer (passability, move costs, terrain sight) is exactly symmetric by default. Variety comes
 from two places:
 
 1. **Cosmetics (free):** the client picks props, decals and mesh variants per cell from its own seed. A crater
@@ -369,7 +371,7 @@ For each pair of opposing sides and each unit size, using real movement cost (Di
 | Contact cost | Cheapest cost from one deploy zone to the other. |
 | Objective cost | Cheapest cost from each deploy zone to each objective site. |
 | Contact turns | Contact cost ÷ the typical move budget (`move 5` → 10): how many turns until the armies meet. |
-| Exposure | Cells of a deploy zone visible from the opposing zone for height-1 units (`LineOfSight`). How safe deploying is from enemy guns. |
+| Exposure | Cells of a deploy zone visible from the opposing zone through terrain (`blocks` terrain only, the shared `SightLine`; units and concealment ignored). How safe deploying is from enemy guns. |
 
 With exact symmetry all spreads are 0 by construction; the checks still run, as a guard. Without it (3 FFA,
 asymmetry swaps) the spread between sides must be ≤ `fairness_tolerance` (default 2 cost units = one
@@ -381,7 +383,7 @@ orthogonal step) for costs and ≤ 10 % for exposure. **Proposed.**
 |--------|-----|
 | Open / rough / blocking share | Preset ranges (*open*: ≥ 80 % open; *chokepoints*: ≥ 15 % blocking). |
 | Longest clear sightline across the middle | Gunline-friendly maps (*open*) vs brawler maps (*ruins*). |
-| LOS blockers per 10×10 area, by height | Low walls stop 1x1 shooters but not 2x2 ([attacks-and-damage.md](attacks-and-damage.md) §3), so their mix decides which units dominate. |
+| LOS blockers per 10×10 area | Only `blocks` terrain stops sight ([attacks-and-damage.md](attacks-and-damage.md) §3); low walls block movement only, so their mix with high walls decides whether gunlines or brawlers dominate. |
 | Contact turns | Each preset has a range (e.g. 2–4): too short is a coin flip, too long is boring. |
 
 ### 6.5 Objectives
@@ -592,7 +594,7 @@ There is no raised ground: the client can show the site as a hill mound, as a co
 
 `MIRROR` symmetry. A water band through the middle (`barrier`), crossed by 2–3 crossings: bridges (open,
 1–2 wide) and fords (rough, slow). Flyers cross anywhere but can't land in the water. Needs a `bridge`
-terrain type (passable, ×1, height 0) so the client can draw a bridge; it plays like `open`. **Proposed.**
+terrain type (passable, ×1, sight `clear`) so the client can draw a bridge; it plays like `open`. **Proposed.**
 
 ```
 11.......~~.......22

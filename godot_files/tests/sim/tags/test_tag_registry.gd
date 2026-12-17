@@ -44,7 +44,8 @@ func test_unknown_tags_are_reported() -> void:
 	assert_true(registry.has(&"human"))
 
 
-func test_shipped_titan_is_a_walker_and_a_vehicle() -> void:
+func test_shipped_titan_is_a_towering_walker_and_a_vehicle() -> void:
 	var shipped := RulesData.load_default().tags
-	assert_eq(shipped.expand(_tags([&"titan"])), _tags([&"titan", &"vehicle", &"walker"]))
+	assert_eq(shipped.expand(_tags([&"titan"])), _tags([&"always_visible", &"ignores_line_of_sight", &"titan",
+		&"towering", &"vehicle", &"walker"]))
 	assert_eq(shipped.expand(_tags([&"aircraft"])), _tags([&"aircraft", &"vehicle"]))

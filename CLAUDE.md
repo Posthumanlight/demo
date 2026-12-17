@@ -147,8 +147,20 @@ Target layout under `godot_files/`:
   - **Attack legality is defined once**, in `AttackTargeting.check` (hostile, range, line of sight; it can also
     check from a hypothetical anchor). The order handler, client highlights, `AttackPlanner` (move-then-attack)
     and AI use it. The basic attack's definition is `BasicAttack.profile_for` → `AttackProfile`.
-  - Distance between units: `Footprint.distance` (built on `GridMath.distance`). Line of sight: `LineOfSight`
-    (grid math only, never physics).
+  - Distance between units: `Footprint.distance` (built on `GridMath.distance`).
+- **Line of sight** (`sim/sight/`, spec in `docs/design/attacks-and-damage.md` §3): binary, grid math only, never
+  physics. **`sim/sight/` is the only line-of-sight code**: never copy the trace or the per-cell rule.
+  - `LineOfSight.can_see(state, viewer, viewer_anchor, target)` is the one entry (attacks, unit-targeted abilities):
+    exemption tags (`SightTags`: `ignores_line_of_sight`, `always_visible`; [Towering] / [Artillery] grant them),
+    then `Concealment` (whole footprint on `conceals` terrain), then `SightLine.is_clear` from any viewer cell to
+    any target cell.
+  - `SightLine` (`is_clear`, `step_blocked`) is the supercover trace + corner rule; what blocks is a
+    `SightBlockers` strategy: `TerrainSightBlockers` (terrain only: the line shape, map metrics) or
+    `BattleSightBlockers.for_viewer` (terrain + units). New blocking behaviour is a tag or a `SightBlockers`
+    subclass.
+  - Terrain: `TerrainDef.sight` (`CLEAR` / `BLOCKS` / `CONCEALS`; `BattleGrid.blocks_sight` / `conceals`).
+    Only units hostile to the viewer block (`SightBlocking`), unless tagged `blocks_sight` / `never_blocks_sight`.
+    There are no heights; how tall a wall looks is `TerrainPalette.heights` in the client.
 - **Tags** (`sim/tags/`, spec in `docs/design/tags.md`): every tag is defined in
   `data/tags/tag_catalog.tres` (`TagDef`, with `grants`). Units, abilities and conditions may only use defined
   tags (the compiler and `test_data_integrity.gd` check). Rules ask `has_tag()` or a `TagQuery` on any tag

@@ -4,7 +4,7 @@ extends RefCounted
 ## Grid x -> world +X, grid y -> world +Z. Units always stand at ground level (y = 0).
 
 const CELL_SIZE := 1.0
-## World height of one obstacle height level (TerrainDef.height).
+## World height of one visual block level (TerrainPalette.heights).
 const HEIGHT_STEP := 0.6
 const TILE_THICKNESS := 0.1
 

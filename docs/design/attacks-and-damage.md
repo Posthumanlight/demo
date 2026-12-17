@@ -74,31 +74,51 @@ between footprints:   the smallest d over all pairs of cells (one from each foot
 ## 3. Line of sight
 
 Ranged attacks and abilities marked `requires_line_of_sight` need line of sight (LOS) to the target.
-Melee attacks never do.
+Melee attacks (range 1) never do. Commanders ignore it ([commanders-in-battle.md](commanders-in-battle.md) §4).
 
-### 3.1 What blocks
+Line of sight is **binary**: there are no heights. A cell either takes part in line of sight or it doesn't.
+All of it lives in one place in the sim (`sim/sight/`, `LineOfSight.can_see`); attacks, abilities, the line
+area shape and the map generator's metrics all use it.
 
-- **Obstacle terrain and units block LOS.** Every unit, friendly or hostile, ground or **flying**, blocks; only
-  the shooter and the target themselves never do.
-- Each cell has a **blocking height**: the larger of
-  - the `height` of its terrain ([combat-map.md](combat-map.md) §3; 0 for open ground, water etc.), and
-  - the `height` of the unit standing on it, if any. Each unit has a profile **`height`** stat (default = its
-    `size`; [units-and-stats.md](units-and-stats.md) §2.3).
-- A cell blocks a line if its `blocking height ≥ max(shooter height, target height)`. Obstacles and units use the
-  same test. A taller shooter can fire over lower walls and smaller units, and a taller target can be seen
-  over them. **Proposed.**
-- A cell with blocking height **0** (open ground with no unit, or a unit of height 0) never blocks, even when
-  the shooter and the target both have height 0.
+### 3.1 Who needs a line (exemptions)
 
-| Blocker in the line | 1x1 vs 1x1 (heights 1, 1) | 2x2 shooter (height 2) vs 1x1 | 3x3 titan (height 3) vs anything |
-|---------------------|:---:|:---:|:---:|
-| Low wall (height 1) | blocked | clear | clear |
-| High wall (height 2) | blocked | blocked | clear |
-| 1x1 unit (height 1) | blocked | clear | clear |
-| 2x2 unit (height 2) | blocked | blocked | clear |
-| 3x3 unit (height 3) | blocked | blocked | blocked |
+Exemptions are tags ([tags.md](tags.md)); rules check these effect tags, never a unit kind.
 
-### 3.2 Tracing a line
+| Tag | Effect |
+|-----|--------|
+| `ignores_line_of_sight` | This unit's own shots and abilities need no line of sight. |
+| `always_visible` | Shots and abilities aimed at this unit need no line of sight. |
+| [Towering] | Grants both: it sees over everything and is seen over everything. It still blocks its foes' lines (§3.2). |
+| [Artillery] | Grants `ignores_line_of_sight`: it fires blind, but others still need line of sight to hit it. |
+
+An exempt check is fully exempt: it skips concealment (§3.3) as well as blocking.
+
+### 3.2 What blocks a line
+
+- **Terrain** whose `sight` is `blocks` ([combat-map.md](combat-map.md) §3): the high wall. The low wall is an
+  impassable but see-through barricade; water and forest never block a line passing through them.
+- **Units hostile to the viewer** (the shooter). Friendly units never block, so ranged units can fire past their
+  own front line. The viewer and the target themselves never block. In battles with more than two sides,
+  "hostile" is always relative to the viewer: a unit allied to the target but hostile to the viewer blocks.
+- Two tags override the side rule:
+
+  | Tag | Effect |
+  |-----|--------|
+  | `blocks_sight` | Blocks every viewer's lines, friend or foe. |
+  | `never_blocks_sight` | Blocks no one's lines. |
+
+  A unit with both blocks (`blocks_sight` wins).
+- Flying units get no exception: a hostile flyer blocks like any unit.
+
+### 3.3 Concealment (forest)
+
+- A unit whose **whole footprint** stands on terrain whose `sight` is `conceals` (forest) is **concealed**: it can't
+  see out and can't be seen. This holds from outside the forest **and** from inside the same forest.
+- A unit only partly in forest (e.g. a 2x2 with 3 of its 4 cells in forest) is not concealed.
+- Forest never blocks a line that merely passes through it.
+- For a move-then-attack (§1.1) the shooter's concealment is judged at its planned anchor.
+
+### 3.4 Tracing a line
 
 - A line goes from the **centre of a shooter cell** to the **centre of a target cell** and passes through
   every cell it crosses (a "supercover" line; computed with integer math).
@@ -108,19 +128,22 @@ Melee attacks never do.
 - **Multi-tile units:** LOS exists if **any** shooter cell has a clear line to **any** target cell.
 
 ```
-S shooter, T target, W high wall (height 2), w low wall (height 1), U any 1x1 unit (height 1, friend or foe).
-S and T are 1x1 (height 1).
+S shooter, T target (both 1x1). W high wall, w low wall, ^ forest,
+E unit hostile to S, F unit friendly to S.
 
   S . . . T     clear
-  S . w . T     blocked: low wall height 1 ≥ max(1, 1)
-  S . W . T     blocked
-  S . U . T     blocked: the unit's height 1 ≥ max(1, 1)
-  . w . . .
-  S . . . T     clear: the line stays in row 5 and never crosses the w in row 4
+  S . W . T     blocked: high wall
+  S . w . T     clear: the low wall is see-through
+  S . ^ . T     clear: the line only passes through forest
+  S . E . T     blocked: a unit hostile to the shooter
+  S . F . T     clear: friendly units never block
+  S . . . T     with T on a forest cell (^) whose whole footprint is forest: concealed, blocked
+  . W . . .
+  S . . . T     clear: the line stays in its row and never crosses the W above
 ```
 
-Because units block, a ranged unit behind its own front line can't shoot through it at same-height enemies.
-It has to find a gap, move, or be taller than the units in between.
+A ranged unit can shoot past its own lines, but enemies screen each other: it has to find a gap, move, or be
+[Towering] / [Artillery].
 
 ---
 
@@ -255,7 +278,7 @@ as resolution (no duplicated formula in the client).
 
 ## 7. Open questions
 
-- LOS height rule (`blocking height ≥ max(shooter, target)`): confirm it, now that it also applies to units.
-- Should an ability or tag (e.g. [Indirect_Fire] for artillery) be able to ignore unit or obstacle blocking?
+- Should an adjacent unit always count as seen (today a ranged unit can't shoot an adjacent enemy concealed in
+  forest, while a melee unit can hit it)?
 - Should ranged attacks against adjacent targets have any drawback (currently none)?
 - Can a corpse be resurrected after the battle (adventure map) or only during it?

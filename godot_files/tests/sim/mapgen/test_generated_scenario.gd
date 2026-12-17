@@ -41,6 +41,18 @@ func test_request_reads_alliances_and_footprints_from_the_template() -> void:
 	assert_true(request.validate().is_empty(), str(request.validate()))
 
 
+func test_request_for_can_force_the_map_size() -> void:
+	var template: BattleScenarioDef = load(DEMO)
+	var auto := GeneratedScenarioBuilder.request_for(template, _preset("open"), _biome, 7, _rules)
+	assert_eq(auto.size_class, MapSizeClass.SMALL, "the demo armies pick small by themselves")
+	var large := GeneratedScenarioBuilder.request_for(template, _preset("open"), _biome, 7, _rules,
+			MapSizeClass.LARGE)
+	assert_eq(large.size_class, MapSizeClass.LARGE)
+	var built := GeneratedScenarioBuilder.build(template, _services.mapgen.generate(large), _rules)
+	assert_true(built.is_ok(), str(built.errors))
+	assert_eq(Vector2i(built.value.map.width, built.value.map.height), MapSizeClass.size_of(MapSizeClass.LARGE))
+
+
 func test_demo_template_is_deployed_inside_its_alliance_zones() -> void:
 	var parts := _demo_built()
 	var template: BattleScenarioDef = parts[0]
@@ -308,4 +320,4 @@ func test_line_of_sight_runs_on_the_generated_state() -> void:
 	var c := state.unit(2)
 	assert_eq(a.anchor.x, c.anchor.x, "allies deploy in the same column")
 	assert_eq(absi(a.anchor.y - c.anchor.y), 1, "and next to each other")
-	assert_true(LineOfSight.has_line(state, a, a.anchor, c), "adjacent units see each other")
+	assert_true(LineOfSight.can_see(state, a, a.anchor, c), "adjacent units see each other")

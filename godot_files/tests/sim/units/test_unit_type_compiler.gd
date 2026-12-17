@@ -78,10 +78,9 @@ func test_child_can_change_movement_mode() -> void:
 	assert_eq((_compile(child).value as UnitType).movement_mode, UnitDef.MODE_FLYING)
 
 
-func test_size_and_height_default() -> void:
+func test_size_comes_from_the_stats() -> void:
 	var t: UnitType = _compile(UnitDef.create(&"big", {StatIds.SIZE: 3})).value
 	assert_eq(t.size, 3)
-	assert_eq(_stat(t, StatIds.HEIGHT), 3)
 
 
 func test_parent_cycle_is_an_error() -> void:

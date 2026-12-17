@@ -91,13 +91,28 @@ func test_range_is_a_hard_limit() -> void:
 
 func test_ranged_needs_line_of_sight() -> void:
 	var state := BattleBuilder.new().map(["....."]).unit(1, Vector2i(0, 0)).with_stats(_ranged(4)) \
-		.unit(2, Vector2i(4, 0)).unit(1, Vector2i(2, 0)).build()
+		.unit(2, Vector2i(4, 0)).unit(2, Vector2i(2, 0)).build()
 	assert_eq(_check(state, 2), Code.NO_LINE_OF_SIGHT)
+
+
+func test_friendly_unit_does_not_block_a_shot() -> void:
+	var state := BattleBuilder.new().map(["....."]).unit(1, Vector2i(0, 0)).with_stats(_ranged(4)) \
+		.unit(2, Vector2i(4, 0)).unit(1, Vector2i(2, 0)).build()
+	assert_eq(_check(state, 2), Code.OK)
+
+
+func test_ranged_cannot_shoot_from_a_planned_anchor_in_forest() -> void:
+	var state := BattleBuilder.new().map([".^..."]).unit(1, Vector2i(0, 0)).with_stats(_ranged(4)) \
+		.unit(2, Vector2i(4, 0)).build()
+	var profile := BasicAttack.profile_for(state.unit(1))
+	assert_eq(AttackTargeting.check(state, state.unit(1), state.unit(2), profile, Vector2i(1, 0)).code,
+		Code.NO_LINE_OF_SIGHT)
+	assert_eq(_check(state, 2), Code.OK, "from where it stands")
 
 
 func test_melee_ignores_line_of_sight() -> void:
 	# Diagonal neighbours with walls on both corners: no line of sight, but melee still reaches.
-	var rows := [".w", "w."]
+	var rows := [".W", "W."]
 	var melee := BattleBuilder.new().map(rows).unit(1, Vector2i(0, 0)).unit(2, Vector2i(1, 1)).build()
 	assert_eq(_check(melee, 2), Code.OK)
 	var ranged := BattleBuilder.new().map(rows).unit(1, Vector2i(0, 0)).with_stats(_ranged(2)) \
@@ -113,6 +128,7 @@ func test_check_from_a_hypothetical_anchor() -> void:
 
 func test_targets_for_lists_attackable_units_in_id_order() -> void:
 	var state := BattleBuilder.new().map(["......"]).unit(1, Vector2i(2, 0)).with_stats(_ranged(2)) \
-		.unit(2, Vector2i(4, 0)).unit(1, Vector2i(3, 0)).unit(2, Vector2i(0, 0)).unit(2, Vector2i(5, 0)).build()
-	# Unit 2 (x=4) is behind the ally at x=3; unit 4 (x=0) is in range and clear; unit 5 (x=5) is out of range.
-	assert_eq(AttackTargeting.targets_for(state, state.unit(1)), [4])
+		.unit(2, Vector2i(4, 0)).unit(2, Vector2i(3, 0)).unit(2, Vector2i(0, 0)).unit(2, Vector2i(5, 0)).build()
+	# Unit 2 (x=4) is screened by the enemy at x=3 (unit 3, adjacent and attackable); unit 4 (x=0) is in range and
+	# clear; unit 5 (x=5) is out of range.
+	assert_eq(AttackTargeting.targets_for(state, state.unit(1)), [3, 4])

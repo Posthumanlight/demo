@@ -38,11 +38,32 @@ func test_wall_gaps_are_at_x3_and_x9() -> void:
 	assert_true(state.grid.is_passable(Vector2i(3, 5)))
 	assert_true(state.grid.is_passable(Vector2i(9, 5)))
 	assert_false(state.grid.is_passable(Vector2i(4, 5)))
-	assert_eq(state.grid.obstacle_height_at(Vector2i(4, 5)), 2)
+	assert_true(state.grid.blocks_sight(Vector2i(4, 5)), "the high wall blocks sight")
+
+
+func test_low_walls_are_see_through() -> void:
+	assert_false(state.grid.is_passable(Vector2i(14, 3)))
+	assert_false(state.grid.blocks_sight(Vector2i(14, 3)))
+
+
+func test_forest_patch_conceals() -> void:
+	for y in 2:
+		for x in range(12, 15):
+			assert_true(state.grid.conceals(Vector2i(x, y)), "forest at (%d, %d)" % [x, y])
+			assert_true(state.grid.is_passable(Vector2i(x, y)))
+	assert_false(state.grid.conceals(Vector2i(11, 0)))
+	assert_false(state.grid.conceals(Vector2i(15, 1)))
 
 
 func test_titan_has_ignores_zoc_tag() -> void:
 	assert_true(_unit_of_type(&"titan").has_tag(&"ignores_zoc"))
+
+
+func test_titan_is_towering() -> void:
+	var titan := _unit_of_type(&"titan")
+	assert_true(titan.has_tag(&"towering"))
+	assert_true(titan.has_tag(SightTags.IGNORES_LINE_OF_SIGHT))
+	assert_true(titan.has_tag(SightTags.ALWAYS_VISIBLE))
 
 
 func test_gunship_flies() -> void:

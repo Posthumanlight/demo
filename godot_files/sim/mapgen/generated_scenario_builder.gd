@@ -10,7 +10,7 @@ extends RefCounted
 ## Alliances as BattleFactory builds relations (template alliances plus a singleton per other side, ordered by
 ## smallest side). M9 needs exactly two; `MapGenRequest.validate` reports any other count.
 static func request_for(template: BattleScenarioDef, preset: MapGenPreset, biome: MapGenBiome, seed_value: int,
-		rules: RulesData) -> MapGenRequest:
+		rules: RulesData, size_class: int = MapSizeClass.AUTO) -> MapGenRequest:
 	var footprints: Dictionary[int, PackedInt32Array] = {}
 	for placement in template.placements:
 		if placement == null or placement.unit == null:
@@ -21,7 +21,7 @@ static func request_for(template: BattleScenarioDef, preset: MapGenPreset, biome
 		var edges: PackedInt32Array = footprints.get(placement.side, PackedInt32Array())
 		edges.append((type_result.value as UnitType).size)
 		footprints[placement.side] = edges
-	return MapGenRequest.for_armies(preset, biome, _alliances_of(template), footprints, seed_value)
+	return MapGenRequest.for_armies(preset, biome, _alliances_of(template), footprints, seed_value, size_class)
 
 
 ## Value: a BattleScenarioDef. The template is not changed. Placements come out in the TEMPLATE's order (packing

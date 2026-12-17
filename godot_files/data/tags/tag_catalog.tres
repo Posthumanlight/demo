@@ -38,7 +38,7 @@ script = ExtResource("2_tag")
 id = &"titan"
 display_name = "Titan"
 category = &"type"
-grants = Array[StringName]([&"walker"])
+grants = Array[StringName]([&"walker", &"towering"])
 description = "Colossal walkers."
 
 [sub_resource type="Resource" id="tag_human"]
@@ -80,6 +80,54 @@ id = &"ranged"
 display_name = "Ranged"
 category = &"ability"
 
+[sub_resource type="Resource" id="tag_ignores_line_of_sight"]
+script = ExtResource("2_tag")
+id = &"ignores_line_of_sight"
+display_name = "Ignores line of sight"
+category = &"keyword"
+visible = false
+description = "This unit's own shots and abilities need no line of sight (attacks-and-damage.md §3.1)."
+
+[sub_resource type="Resource" id="tag_always_visible"]
+script = ExtResource("2_tag")
+id = &"always_visible"
+display_name = "Always visible"
+category = &"keyword"
+visible = false
+description = "Shots and abilities aimed at this unit need no line of sight (attacks-and-damage.md §3.1)."
+
+[sub_resource type="Resource" id="tag_blocks_sight"]
+script = ExtResource("2_tag")
+id = &"blocks_sight"
+display_name = "Blocks sight"
+category = &"keyword"
+visible = false
+description = "Blocks every unit's line of sight, friend or foe (attacks-and-damage.md §3.2)."
+
+[sub_resource type="Resource" id="tag_never_blocks_sight"]
+script = ExtResource("2_tag")
+id = &"never_blocks_sight"
+display_name = "Never blocks sight"
+category = &"keyword"
+visible = false
+description = "Blocks no one's line of sight (attacks-and-damage.md §3.2)."
+
+[sub_resource type="Resource" id="tag_towering"]
+script = ExtResource("2_tag")
+id = &"towering"
+display_name = "Towering"
+category = &"keyword"
+grants = Array[StringName]([&"ignores_line_of_sight", &"always_visible"])
+description = "Sees and is seen over everything; still blocks its foes' line of sight."
+
+[sub_resource type="Resource" id="tag_artillery"]
+script = ExtResource("2_tag")
+id = &"artillery"
+display_name = "Artillery"
+category = &"keyword"
+grants = Array[StringName]([&"ignores_line_of_sight"])
+description = "Fires without line of sight; others still need line of sight to hit it."
+
 [resource]
 script = ExtResource("1_catalog")
-tags = Array[ExtResource("2_tag")]([SubResource("tag_infantry"), SubResource("tag_vehicle"), SubResource("tag_aircraft"), SubResource("tag_walker"), SubResource("tag_titan"), SubResource("tag_human"), SubResource("tag_veteran"), SubResource("tag_ignores_zoc"), SubResource("tag_attack"), SubResource("tag_melee"), SubResource("tag_ranged")])
+tags = Array[ExtResource("2_tag")]([SubResource("tag_infantry"), SubResource("tag_vehicle"), SubResource("tag_aircraft"), SubResource("tag_walker"), SubResource("tag_titan"), SubResource("tag_human"), SubResource("tag_veteran"), SubResource("tag_ignores_zoc"), SubResource("tag_attack"), SubResource("tag_melee"), SubResource("tag_ranged"), SubResource("tag_ignores_line_of_sight"), SubResource("tag_always_visible"), SubResource("tag_blocks_sight"), SubResource("tag_never_blocks_sight"), SubResource("tag_towering"), SubResource("tag_artillery")])

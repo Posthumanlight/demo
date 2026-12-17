@@ -4,14 +4,16 @@ extends RefCounted
 ##   var state := BattleBuilder.new().map(["A..", ".W."]).unit(1, Vector2i(0, 0)).build()
 ##   ...unit(2, Vector2i(2, 0)).with_stats({StatIds.ATTACK: 6}).count(10)...
 ## Units get ids 1, 2, 3... in the order they are added. Uses the shipped stat catalog.
-## Map legend (same as docs/design): . open, , rough (x2), ~ water, w low wall, W high wall.
+## Map legend (same as docs/design): . open, , rough (x2), ~ water, w low wall (see-through), W high wall (blocks
+## sight), ^ forest (conceals).
 ## Any other character in map rows is treated as open ground (handy for marking units in diagrams).
 
-var open := TerrainDef.create(&"open", true, 1, 0)
-var rough := TerrainDef.create(&"rough", true, 2, 0)
-var water := TerrainDef.create(&"water", false, 1, 0)
-var low_wall := TerrainDef.create(&"low_wall", false, 1, 1)
-var high_wall := TerrainDef.create(&"high_wall", false, 1, 2)
+var open := TerrainDef.create(&"open", true, 1)
+var rough := TerrainDef.create(&"rough", true, 2)
+var water := TerrainDef.create(&"water", false, 1)
+var low_wall := TerrainDef.create(&"low_wall", false, 1)
+var high_wall := TerrainDef.create(&"high_wall", false, 1, TerrainDef.Sight.BLOCKS)
+var forest := TerrainDef.create(&"forest", true, 1, TerrainDef.Sight.CONCEALS)
 
 var _rows := PackedStringArray()
 var _placements: Array[UnitPlacement] = []
@@ -24,7 +26,7 @@ var _seed := 1
 
 
 func legend() -> Dictionary[String, TerrainDef]:
-	return {".": open, ",": rough, "~": water, "w": low_wall, "W": high_wall}
+	return {".": open, ",": rough, "~": water, "w": low_wall, "W": high_wall, "^": forest}
 
 
 func rules() -> RulesData:

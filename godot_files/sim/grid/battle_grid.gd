@@ -1,14 +1,15 @@
 class_name BattleGrid
 extends RefCounted
 ## Immutable terrain of a battle board. Built from a validated BattleMapDef.
-## Passability and move cost multipliers are also kept per cell in packed arrays, because movement rules read
-## them on every step (the terrain never changes during a battle).
+## Passability, move cost multipliers and sight are also kept per cell in packed arrays, because movement and
+## line-of-sight rules read them on every step (the terrain never changes during a battle).
 
 var width: int
 var height: int
 var _terrain: Array[TerrainDef] = []
 var _passable := PackedByteArray()
 var _move_cost := PackedInt32Array()
+var _sight := PackedByteArray()
 
 
 func _init(map: BattleMapDef) -> void:
@@ -18,11 +19,13 @@ func _init(map: BattleMapDef) -> void:
 	_terrain.resize(count)
 	_passable.resize(count)
 	_move_cost.resize(count)
+	_sight.resize(count)
 	for i in count:
 		var terrain: TerrainDef = map.terrain_types[map.terrain[i]]
 		_terrain[i] = terrain
 		_passable[i] = 1 if terrain.passable else 0
 		_move_cost[i] = terrain.move_cost_multiplier
+		_sight[i] = terrain.sight
 
 
 func in_bounds(cell: Vector2i) -> bool:
@@ -65,6 +68,11 @@ func max_move_cost(cells: Array[Vector2i]) -> int:
 	return highest
 
 
-## Obstacle height for line of sight (0 for passable terrain).
-func obstacle_height_at(cell: Vector2i) -> int:
-	return terrain_at(cell).height
+## True if the cell's terrain blocks a line of sight passing through it. Off the board: false.
+func blocks_sight(cell: Vector2i) -> bool:
+	return in_bounds(cell) and _sight[cell.y * width + cell.x] == TerrainDef.Sight.BLOCKS
+
+
+## True if the cell's terrain conceals units standing fully on such cells (forest). Off the board: false.
+func conceals(cell: Vector2i) -> bool:
+	return in_bounds(cell) and _sight[cell.y * width + cell.x] == TerrainDef.Sight.CONCEALS

@@ -69,16 +69,17 @@ func test_line_is_stopped_before_a_high_wall() -> void:
 	assert_eq(_cells(AbilityFixtures.line(6), state, state.unit(1), Vector2i(2, 2)), expected)
 
 
-func test_low_wall_does_not_stop_a_taller_user() -> void:
-	# Same per-cell rule as line of sight: a low wall (height 1) is below a 2x2 user's height 2.
-	var state := BattleBuilder.new().map(["........", "...w....", "........"]).unit(1, Vector2i(0, 1), 2).build()
-	var expected: Array[Vector2i] = [Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1), Vector2i(5, 1)]
-	assert_eq(_cells(AbilityFixtures.line(4), state, state.unit(1), Vector2i(5, 1)), expected)
-
-
-func test_low_wall_stops_a_1x1_user() -> void:
+func test_low_wall_does_not_stop_a_line() -> void:
+	# Same per-cell rule as line of sight: a low wall is see-through.
 	var state := BattleBuilder.new().map(["..w....."]).unit(1, Vector2i(0, 0)).build()
-	assert_eq(_cells(AbilityFixtures.line(4), state, state.unit(1), Vector2i(5, 0)), [Vector2i(1, 0)] as Array[Vector2i])
+	var expected: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0)]
+	assert_eq(_cells(AbilityFixtures.line(4), state, state.unit(1), Vector2i(5, 0)), expected)
+
+
+func test_forest_does_not_stop_a_line() -> void:
+	var state := BattleBuilder.new().map([".^^....."]).unit(1, Vector2i(0, 0)).build()
+	var expected: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
+	assert_eq(_cells(AbilityFixtures.line(3), state, state.unit(1), Vector2i(5, 0)), expected)
 
 
 func test_line_stops_at_the_edge_of_the_map() -> void:

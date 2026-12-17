@@ -5,10 +5,10 @@ extends GutTest
 func _biome() -> MapGenBiome:
 	var b := MapGenBiome.new()
 	b.id = &"plains"
-	b.open = TerrainDef.create(&"open", true, 1, 0)
-	b.rough = TerrainDef.create(&"rough", true, 2, 0)
-	b.low_obstacle = TerrainDef.create(&"low_wall", false, 1, 1)
-	b.high_obstacle = TerrainDef.create(&"high_wall", false, 1, 2)
+	b.open = TerrainDef.create(&"open", true, 1)
+	b.rough = TerrainDef.create(&"rough", true, 2)
+	b.low_obstacle = TerrainDef.create(&"low_wall", false, 1)
+	b.high_obstacle = TerrainDef.create(&"high_wall", false, 1, TerrainDef.Sight.BLOCKS)
 	return b
 
 
@@ -259,6 +259,32 @@ func test_for_armies_size_class_and_clamp() -> void:
 	assert_eq(r.size_class, MapSizeClass.SMALL)
 
 
+func test_nearest_allowed_size_class() -> void:
+	var all: Array[int] = [MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE]
+	assert_eq(MapSizeClass.nearest_allowed(MapSizeClass.MEDIUM, all), MapSizeClass.MEDIUM)
+	var ends: Array[int] = [MapSizeClass.LARGE, MapSizeClass.SMALL]
+	assert_eq(MapSizeClass.nearest_allowed(MapSizeClass.MEDIUM, ends), MapSizeClass.SMALL, "tie -> smaller")
+	var large_only: Array[int] = [MapSizeClass.LARGE]
+	assert_eq(MapSizeClass.nearest_allowed(MapSizeClass.SMALL, large_only), MapSizeClass.LARGE)
+	var none: Array[int] = []
+	assert_eq(MapSizeClass.nearest_allowed(MapSizeClass.MEDIUM, none), MapSizeClass.MEDIUM, "no limits")
+
+
+func test_for_armies_forced_size_class() -> void:
+	var fp: Dictionary[int, PackedInt32Array] = {1: PackedInt32Array([1]), 2: PackedInt32Array([1])}
+	var auto := MapGenRequest.for_armies(_preset(), _biome(), _alliances([[1], [2]]), fp, 1)
+	var auto_explicit := MapGenRequest.for_armies(_preset(), _biome(), _alliances([[1], [2]]), fp, 1,
+			MapSizeClass.AUTO)
+	assert_eq(auto.size_class, MapSizeClass.SMALL, "a tiny army picks small")
+	assert_eq(auto_explicit.size_class, auto.size_class, "AUTO is the default")
+	var large := MapGenRequest.for_armies(_preset(), _biome(), _alliances([[1], [2]]), fp, 1, MapSizeClass.LARGE)
+	assert_eq(large.size_class, MapSizeClass.LARGE, "a forced class wins over the army size")
+	var p := _preset()
+	p.size_classes = [MapSizeClass.SMALL, MapSizeClass.MEDIUM]
+	var clamped := MapGenRequest.for_armies(p, _biome(), _alliances([[1], [2]]), fp, 1, MapSizeClass.LARGE)
+	assert_eq(clamped.size_class, MapSizeClass.MEDIUM, "still clamped to the preset's classes")
+
+
 func test_simple_request_is_one_stack_per_alliance_at_a_forced_size() -> void:
 	var r := MapGenRequest.simple(_preset(), _biome(), MapSizeClass.LARGE, 2, 9)
 	assert_eq(r.alliances, [PackedInt32Array([1]), PackedInt32Array([2])] as Array[PackedInt32Array])
@@ -320,7 +346,7 @@ func test_alliances_sorted() -> void:
 
 func test_generated_battle_map_to_dict() -> void:
 	var g := GeneratedBattleMap.new()
-	var types: Array[TerrainDef] = [TerrainDef.create(&"open", true, 1, 0)]
+	var types: Array[TerrainDef] = [TerrainDef.create(&"open", true, 1)]
 	g.map = BattleMapDef.create(2, 1, types, PackedByteArray([0, 0]))
 	g.metrics = MapMetrics.new()
 	var site := GeneratedSite.new()

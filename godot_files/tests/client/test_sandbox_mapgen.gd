@@ -22,11 +22,12 @@ func _hud() -> SandboxHud:
 	return sandbox.get_node("SandboxHud") as SandboxHud
 
 
-## Presses the HUD's Generate button for a preset and seed, then lets the restarted battle open.
-func _generate(preset: StringName, seed_value: int) -> void:
+## Presses the HUD's Generate button for a preset, seed and size, then lets the restarted battle open.
+func _generate(preset: StringName, seed_value: int, size_class: int = MapSizeClass.AUTO) -> void:
 	var hud := _hud()
 	hud.select_preset(preset)
 	hud.set_map_seed(seed_value)
+	hud.select_size(size_class)
 	hud._generate_button.pressed.emit()
 	await wait_process_frames(3)
 	_refresh_controller()
@@ -82,21 +83,52 @@ func test_every_placement_has_a_unit_view() -> void:
 	assert_false(units.has_unit(999))
 
 
-func test_the_provenance_line_names_the_preset_and_seed() -> void:
+func test_the_provenance_line_names_the_preset_size_and_seed() -> void:
 	await _generate(&"chokepoints", 5)
 	var text := _hud()._provenance.text
-	assert_true(text.begins_with("chokepoints · seed 5 · v"), text)
+	assert_true(text.begins_with("chokepoints · 17×13 · seed 5 · v"), text)
 
 
 func test_provenance_text_marks_a_fallback() -> void:
-	assert_eq(SandboxHud.describe_map(&"open", 7, 1, true), "open · seed 7 · v1 (fallback)")
-	assert_eq(SandboxHud.describe_map(&"open", 7, 1, false), "open · seed 7 · v1")
+	assert_eq(SandboxHud.describe_map(&"open", 7, 1, true, Vector2i(21, 15)), "open · 21×15 · seed 7 · v1 (fallback)")
+	assert_eq(SandboxHud.describe_map(&"open", 7, 1, false, Vector2i(17, 13)), "open · 17×13 · seed 7 · v1")
 
 
 func test_the_map_panel_buttons_are_touch_sized() -> void:
 	var hud := _hud()
-	for button: Button in [hud._preset_button, hud._zones_toggle, hud._seed_minus, hud._seed_plus, hud._generate_button]:
+	for button: Button in [hud._preset_button, hud._size_button, hud._zones_toggle, hud._seed_minus, hud._seed_plus,
+			hud._generate_button]:
 		assert_gte(button.custom_minimum_size.y, 52.0)
+
+
+func test_the_size_button_cycles_auto_small_medium_large() -> void:
+	var hud := _hud()
+	assert_eq(hud.size_class(), MapSizeClass.AUTO, "Auto by default")
+	assert_eq(hud._size_button.text, "Size: Auto")
+	var seen: Array[int] = []
+	for i in 4:
+		hud._size_button.pressed.emit()
+		seen.append(hud.size_class())
+	assert_eq(seen, [MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE, MapSizeClass.AUTO] as Array[int])
+	hud.select_size(MapSizeClass.MEDIUM)
+	assert_eq(hud._size_button.text, "Size: Medium 21×15")
+
+
+func test_generate_with_a_forced_size_builds_that_size() -> void:
+	await _generate(&"flanks", 3, MapSizeClass.LARGE)
+	var grid := sandbox.state.grid
+	assert_eq(Vector2i(grid.width, grid.height), MapSizeClass.size_of(MapSizeClass.LARGE))
+	assert_eq(_board_tile_count(), grid.width * grid.height)
+	var units := sandbox.get_node("UnitsView") as UnitsView
+	for unit in sandbox.state.sorted_units():
+		assert_true(units.has_unit(unit.id), "unit %d" % unit.id)
+	assert_true(_hud()._provenance.text.contains("25×17"), _hud()._provenance.text)
+
+
+func test_auto_size_still_picks_small_for_the_demo_armies() -> void:
+	await _generate(&"open", 2, MapSizeClass.AUTO)
+	var grid := sandbox.state.grid
+	assert_eq(Vector2i(grid.width, grid.height), MapSizeClass.size_of(MapSizeClass.SMALL))
 
 
 func test_presets_are_listed_sorted_by_file_name() -> void:

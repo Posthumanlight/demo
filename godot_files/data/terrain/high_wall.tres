@@ -8,4 +8,4 @@ id = &"high_wall"
 display_name = "High wall"
 passable = false
 move_cost_multiplier = 1
-height = 2
+sight = 1

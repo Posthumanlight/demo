@@ -65,7 +65,7 @@ Every stat is a **stat definition** (data), not a hard-coded field:
 | `id` | Stable `snake_case` id, e.g. `armor_penetration`. |
 | `display_name`, `description`, `icon` | UI. |
 | `default` | Value for units that don't define it. |
-| `default_from` | Optional: another stat whose base value is the default (e.g. `height` defaults to `size`). |
+| `default_from` | Optional: another stat whose base value is the default. |
 | `min`, `max` | Clamp applied to base values and after all modifiers (e.g. `crit_chance` 0..100). |
 | `modifiable` | `false` for stats that must never change in battle (e.g. `size`). |
 | `per_creature` | `true` if the value describes one creature (hp, attack), for UI ("6 × 10 creatures"). |
@@ -102,7 +102,6 @@ Shipped with the base game; more can be added as data at any time.
 | `crit_multiplier` | 150 | Damage percent on a critical hit. |
 | `max_energy` | 0 | Caps the `energy` pool (§5). |
 | `energy_regen` | 0 | Energy gained at the start of the unit's turn. |
-| `height` | = `size` | Profile height for line of sight ([attacks-and-damage.md](attacks-and-damage.md) §3). |
 | `damage_taken` | 100 | Percent of incoming damage actually taken (e.g. 80 = −20 %). |
 | `actions_per_turn` | 1 | Actions the unit has each turn (0..10), spent by the basic attack and by abilities that consume an action ([turn-order-and-actions.md](turn-order-and-actions.md) §3). Commanders have it too. |
 

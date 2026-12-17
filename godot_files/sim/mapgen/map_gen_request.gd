@@ -14,9 +14,12 @@ var size_class := MapSizeClass.SMALL
 var seed := 0
 
 
-## `footprints_by_side` lists each side's stack footprint edges.
+## `footprints_by_side` lists each side's stack footprint edges. The size class comes from the largest alliance's
+## deploy area (`MapSizeClass.AUTO`) unless `p_size_class` forces one (e.g. the sandbox's size picker); either way it
+## is clamped to the preset's allowed classes.
 static func for_armies(p_preset: MapGenPreset, p_biome: MapGenBiome, p_alliances: Array[PackedInt32Array],
-		footprints_by_side: Dictionary[int, PackedInt32Array], p_seed: int) -> MapGenRequest:
+		footprints_by_side: Dictionary[int, PackedInt32Array], p_seed: int,
+		p_size_class: int = MapSizeClass.AUTO) -> MapGenRequest:
 	var r := MapGenRequest.new()
 	r.preset = p_preset
 	r.biome = p_biome
@@ -36,16 +39,9 @@ static func for_armies(p_preset: MapGenPreset, p_biome: MapGenBiome, p_alliances
 		r.deploy_area.append(area)
 		largest_area = maxi(largest_area, area)
 	r.max_footprint = biggest
-	var wanted := MapSizeClass.for_area(largest_area)
-	r.size_class = wanted
-	if p_preset != null and not p_preset.size_classes.is_empty():
-		var best: int = p_preset.size_classes[0]
-		for cls in p_preset.size_classes:
-			var d := absi(cls - wanted)
-			var bd := absi(best - wanted)
-			if d < bd or (d == bd and cls < best):
-				best = cls
-		r.size_class = best
+	var wanted := MapSizeClass.for_area(largest_area) if p_size_class == MapSizeClass.AUTO else p_size_class
+	var allowed: Array[int] = p_preset.size_classes if p_preset != null else ([] as Array[int])
+	r.size_class = MapSizeClass.nearest_allowed(wanted, allowed)
 	return r
 
 

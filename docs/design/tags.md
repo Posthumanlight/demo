@@ -73,6 +73,18 @@ Some tags act as **keywords**: rules check for them to grant an exception, as wi
 ([combat-map.md](combat-map.md) §9). A keyword does nothing by itself; it only matters to the rules that check it.
 New keywords are added as tag definitions plus the rule that checks them.
 
+Line-of-sight keywords ([attacks-and-damage.md](attacks-and-damage.md) §3). Rules check only the four hidden effect
+tags; [Towering] and [Artillery] are the visible keywords that grant them:
+
+| Tag | Visible | Grants | Effect |
+|-----|---------|--------|--------|
+| `ignores_line_of_sight` | no | | Its own shots and abilities need no line of sight. |
+| `always_visible` | no | | Shots and abilities aimed at it need no line of sight. |
+| `blocks_sight` | no | | Blocks every viewer's lines, friend or foe (wins over `never_blocks_sight`). |
+| `never_blocks_sight` | no | | Blocks no one's lines. |
+| [Towering] | yes | `ignores_line_of_sight`, `always_visible` | Sees and is seen over everything; still blocks its foes. [Titan] grants it. |
+| [Artillery] | yes | `ignores_line_of_sight` | Fires blind; others still need line of sight to hit it. |
+
 ---
 
 ## 4. Tag queries

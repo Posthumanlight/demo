@@ -11,11 +11,11 @@ var _biome: MapGenBiome
 func before_each() -> void:
 	_biome = MapGenBiome.new()
 	_biome.id = &"plains"
-	_biome.open = TerrainDef.create(&"open", true, 1, 0)
-	_biome.rough = TerrainDef.create(&"rough", true, 2, 0)
-	_biome.low_obstacle = TerrainDef.create(&"low_wall", false, 1, 1)
-	_biome.high_obstacle = TerrainDef.create(&"high_wall", false, 1, 2)
-	_biome.water = TerrainDef.create(&"water", false, 1, 0)
+	_biome.open = TerrainDef.create(&"open", true, 1)
+	_biome.rough = TerrainDef.create(&"rough", true, 2)
+	_biome.low_obstacle = TerrainDef.create(&"low_wall", false, 1)
+	_biome.high_obstacle = TerrainDef.create(&"high_wall", false, 1, TerrainDef.Sight.BLOCKS)
+	_biome.water = TerrainDef.create(&"water", false, 1)
 
 
 func _groups() -> Array:

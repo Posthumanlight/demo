@@ -3,6 +3,8 @@ extends RefCounted
 ## What the generator returns: the map plus the zones and sites placed on it and what was measured.
 
 var map: BattleMapDef
+## The biome the map was built with; preview_rows reads terrain roles back through it.
+var biome: MapGenBiome
 ## Per alliance slot (slot 0 = W): {"sides": PackedInt32Array, "cells": Array[Vector2i]}.
 var deploy_zones: Array = []
 ## Row-major by tile.
@@ -11,17 +13,20 @@ var metrics: MapMetrics
 var seed := 0
 var attempt := 0
 var generator_version := 1
+
+## Preview character per TerrainRole (OPEN, ROUGH, LOW_OBSTACLE, HIGH_OBSTACLE, WATER).
+const ROLE_CHARS: Array[String] = [".", ",", "w", "W", "~"]
 var preset_id: StringName = &""
 var used_fallback := false
 ## The preset's symmetry (zone 1 is zone 0's image under it); auto-deploy mirrors the packing order with it.
 var symmetry: MapGenPreset.Symmetry = MapGenPreset.Symmetry.POINT
 
 
-## The map as ASCII rows for previews and golden tests: terrain by its properties (`.` open, `,` rough —
-## passable with a cost multiplier above 1, `w` low obstacle — impassable, height 1, `W` high obstacle —
-## impassable, height >= 2, `~` water — impassable, height 0), then deploy zones overlaid as `1` / `2` (slot 0 /
-## slot 1) and site tiles as `A`, `B`, … (in `sites` order, which is row-major). Biome-independent: it reads the
-## TerrainDefs, not their ids.
+## The map as ASCII rows for previews and golden tests: terrain by its generator role, read back through `biome`
+## (`.` open, `,` rough, `w` low obstacle, `W` high obstacle, `~` water; `?` for terrain the biome doesn't make),
+## then deploy zones overlaid as `1` / `2` (slot 0 / slot 1) and site tiles as `A`, `B`, … (in `sites` order, which
+## is row-major). Biome-independent: it never reads terrain ids (low walls and water have the same rules, so
+## their properties can't tell them apart).
 func preview_rows() -> PackedStringArray:
 	var rows := PackedStringArray()
 	if map == null:
@@ -43,12 +48,9 @@ func preview_rows() -> PackedStringArray:
 	return rows
 
 
-static func _terrain_char(t: TerrainDef) -> String:
-	if t.passable:
-		return "," if t.move_cost_multiplier > 1 else "."
-	if t.height >= 2:
-		return "W"
-	return "w" if t.height == 1 else "~"
+func _terrain_char(t: TerrainDef) -> String:
+	var role := biome.role_of(t) if biome != null else -1
+	return ROLE_CHARS[role] if role >= 0 else "?"
 
 
 ## Plain, JSON-safe data for golden and determinism comparisons.

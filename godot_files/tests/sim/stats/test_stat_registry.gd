@@ -27,12 +27,12 @@ func test_build_base_applies_overrides() -> void:
 
 func test_default_from_follows_the_source_base_value() -> void:
 	var base := reg.build_base({StatIds.SIZE: 3})
-	assert_eq(base[reg.index_of(StatIds.HEIGHT)], 3)
+	assert_eq(base[reg.index_of(StatFixtures.SIZE_ECHO)], 3)
 
 
 func test_explicit_value_beats_default_from() -> void:
-	var base := reg.build_base({StatIds.SIZE: 3, StatIds.HEIGHT: 1})
-	assert_eq(base[reg.index_of(StatIds.HEIGHT)], 1)
+	var base := reg.build_base({StatIds.SIZE: 3, StatFixtures.SIZE_ECHO: 1})
+	assert_eq(base[reg.index_of(StatFixtures.SIZE_ECHO)], 1)
 
 
 func test_build_base_clamps() -> void:

@@ -223,6 +223,7 @@ func test_preview_rows_overlay_terrain_zones_and_sites() -> void:
 	var b := MapGenFixtures.biome()
 	var palette: Array[TerrainDef] = [b.open, b.rough, b.low_obstacle, b.high_obstacle, b.water]
 	var result := GeneratedBattleMap.new()
+	result.biome = b
 	result.map = BattleMapDef.create(7, 2, palette, PackedByteArray([0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
 	var west: Array[Vector2i] = [Vector2i(0, 1)]
 	var east: Array[Vector2i] = [Vector2i(6, 1)]

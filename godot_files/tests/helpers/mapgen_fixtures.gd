@@ -10,11 +10,11 @@ extends RefCounted
 static func biome() -> MapGenBiome:
 	var b := MapGenBiome.new()
 	b.id = &"plains"
-	b.open = TerrainDef.create(&"open", true, 1, 0)
-	b.rough = TerrainDef.create(&"rough", true, 2, 0)
-	b.low_obstacle = TerrainDef.create(&"low_wall", false, 1, 1)
-	b.high_obstacle = TerrainDef.create(&"high_wall", false, 1, 2)
-	b.water = TerrainDef.create(&"water", false, 1, 0)
+	b.open = TerrainDef.create(&"open", true, 1)
+	b.rough = TerrainDef.create(&"rough", true, 2)
+	b.low_obstacle = TerrainDef.create(&"low_wall", false, 1)
+	b.high_obstacle = TerrainDef.create(&"high_wall", false, 1, TerrainDef.Sight.BLOCKS)
+	b.water = TerrainDef.create(&"water", false, 1)
 	return b
 
 

@@ -13,7 +13,7 @@ signal ability_pressed(ability_id: StringName)
 ## The Zones toggle changed: show or hide both alliances' deploy zones.
 signal zones_toggled(enabled: bool)
 ## The Generate button: a battle on a new random map.
-signal generate_requested(preset_id: StringName, seed: int)
+signal generate_requested(preset_id: StringName, seed: int, size_class: int)
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
@@ -24,6 +24,9 @@ const HINT := "The active unit (gold) is selected. Tap a green cell to preview a
 ## How many upcoming actors the order bar lists.
 const ORDER_SHOWN := 8
 const PRESET_DIR := "res://data/mapgen/presets/"
+## The size button's cycle: Auto (from the armies), then the generator's classes.
+const SIZE_CYCLE: Array[int] = [MapSizeClass.AUTO, MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE]
+const SIZE_NAMES := {MapSizeClass.SMALL: "Small", MapSizeClass.MEDIUM: "Medium", MapSizeClass.LARGE: "Large"}
 const BUTTON_HEIGHT := 52
 ## Width of the scrolling left column (the panel plus its scroll bar).
 const LEFT_WIDTH := 290
@@ -50,6 +53,7 @@ var _end_turn: Button
 var _result: Label
 var _palette := SidePalette.new()
 var _preset_button: Button
+var _size_button: Button
 var _seed_minus: Button
 var _seed_plus: Button
 var _seed_label: Label
@@ -62,6 +66,7 @@ var _preset_ids: Array[StringName] = []
 var _preset_names: Dictionary[StringName, String] = {}
 var _preset_index := 0
 var _map_seed := 1
+var _size_class := MapSizeClass.AUTO
 var _left_scroll: ScrollContainer
 
 
@@ -123,7 +128,7 @@ func _fit_left_column() -> void:
 	_left_scroll.offset_bottom = MARGIN + minf(content.get_combined_minimum_size().y, maxf(available, 0.0))
 
 
-## The map panel: preset cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
+## The map panel: preset cycle, size cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
 func _build_map_panel(box: VBoxContainer) -> void:
 	_load_presets()
 	box.add_child(HSeparator.new())
@@ -138,6 +143,11 @@ func _build_map_panel(box: VBoxContainer) -> void:
 		if not _preset_ids.is_empty():
 			select_preset(_preset_ids[(_preset_index + 1) % _preset_ids.size()]))
 	box.add_child(_preset_button)
+	_size_button = Button.new()
+	_size_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_size_button.pressed.connect(func() -> void:
+		select_size(SIZE_CYCLE[(SIZE_CYCLE.find(_size_class) + 1) % SIZE_CYCLE.size()]))
+	box.add_child(_size_button)
 	var seed_row := HBoxContainer.new()
 	box.add_child(seed_row)
 	_seed_minus = _seed_button("-", -1, seed_row)
@@ -152,7 +162,7 @@ func _build_map_panel(box: VBoxContainer) -> void:
 	_generate_button.disabled = _preset_ids.is_empty()
 	_generate_button.pressed.connect(func() -> void:
 		if not _preset_ids.is_empty():
-			generate_requested.emit(_preset_ids[_preset_index], _map_seed))
+			generate_requested.emit(_preset_ids[_preset_index], _map_seed, _size_class))
 	box.add_child(_generate_button)
 	_provenance = Label.new()
 	_provenance.text = "Hand-made map"
@@ -201,14 +211,37 @@ func set_map_seed(value: int) -> void:
 	_refresh_map_panel()
 
 
+## `MapSizeClass.AUTO` or a size class; anything else is ignored.
+func select_size(cls: int) -> void:
+	if SIZE_CYCLE.has(cls):
+		_size_class = cls
+		_refresh_map_panel()
+
+
+func size_class() -> int:
+	return _size_class
+
+
+## "Auto", or e.g. "Medium 21×15" (dimensions from MapSizeClass). Static so tests can check it.
+static func describe_size(cls: int) -> String:
+	if not SIZE_NAMES.has(cls):
+		return "Auto"
+	var size := MapSizeClass.size_of(cls)
+	return "%s %d×%d" % [SIZE_NAMES[cls], size.x, size.y]
+
+
 func _refresh_map_panel() -> void:
 	_seed_label.text = "Seed %d" % _map_seed
+	_size_button.text = "Size: %s" % describe_size(_size_class)
 	_preset_button.text = "Map: %s" % _preset_names[_preset_ids[_preset_index]] if not _preset_ids.is_empty() else "No presets"
 
 
-## "chokepoints · seed 5 · v1", plus " (fallback)" when the generator gave up and used its safe map. Static so tests can check it.
-static func describe_map(preset_id: StringName, seed_value: int, version: int, used_fallback: bool) -> String:
-	return "%s · seed %d · v%d%s" % [preset_id, seed_value, version, " (fallback)" if used_fallback else ""]
+## "chokepoints · 17×13 · seed 5 · v2", plus " (fallback)" when the generator gave up and used its safe map. `size` is
+## the generated map's width and height. Static so tests can check it.
+static func describe_map(preset_id: StringName, seed_value: int, version: int, used_fallback: bool,
+		size: Vector2i) -> String:
+	return "%s · %d×%d · seed %d · v%d%s" % [preset_id, size.x, size.y, seed_value, version,
+			" (fallback)" if used_fallback else ""]
 
 
 func show_provenance(text: String) -> void:

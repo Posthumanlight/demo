@@ -161,8 +161,9 @@ measured from: the target cell for `square`, the line's origin cell for `line`.
 - The line is a straight grid trace from the origin through the aimed cell, extended until it has `length`
   cells **outside the user's footprint**. The aimed cell may be anywhere except inside the user's own
   footprint (that is rejected).
-- The line **stops before the first cell whose terrain blocks line of sight**, by the same per-cell rule as
-  line of sight ([attacks-and-damage.md](attacks-and-damage.md) §3), so a high wall ends it.
+- The line **stops before the first cell whose terrain blocks line of sight** (`sight` = `blocks`, with the same
+  corner rule as line of sight; [attacks-and-damage.md](attacks-and-damage.md) §3), so a high wall ends it. Low
+  walls and forest don't.
 - The line **pierces**: every unit with a footprint cell on it that passes the `area_filter` is hit, in order of
   distance from the origin. With a `hostile` filter, friendly stacks on the line are untouched.
 

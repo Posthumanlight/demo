@@ -24,6 +24,16 @@ func terrain_for(role: int) -> TerrainDef:
 	return open
 
 
+## The first terrain role (in TerrainRole order) this biome turns into `def`; -1 if none. A biome without water
+## maps water to `high_obstacle`, so that def reads back as HIGH_OBSTACLE.
+func role_of(def: TerrainDef) -> int:
+	for role in [TerrainRole.OPEN, TerrainRole.ROUGH, TerrainRole.LOW_OBSTACLE, TerrainRole.HIGH_OBSTACLE,
+			TerrainRole.WATER]:
+		if terrain_for(role) == def:
+			return role
+	return -1
+
+
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if open == null:

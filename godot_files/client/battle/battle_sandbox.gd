@@ -107,7 +107,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 
 
 ## Generate: the demo's armies on a new random map, as a restart of the battle.
-func _on_generate_requested(preset_id: StringName, seed_value: int) -> void:
+func _on_generate_requested(preset_id: StringName, seed_value: int, size_class: int) -> void:
 	if _controller != null and _controller.is_busy():
 		_hud.show_message("Wait for the animations to finish, then press Generate again.")
 		return
@@ -117,7 +117,7 @@ func _on_generate_requested(preset_id: StringName, seed_value: int) -> void:
 		_hud.show_message("Map generation: no preset '%s' or no biome." % preset_id)
 		return
 	var template := scenario  # the hand-made demo scenario supplies the armies
-	var request := GeneratedScenarioBuilder.request_for(template, preset, biome, seed_value, _rules)
+	var request := GeneratedScenarioBuilder.request_for(template, preset, biome, seed_value, _rules, size_class)
 	var errors := request.validate()
 	if not errors.is_empty():
 		_hud.show_message("Map generation failed: %s" % "; ".join(errors))
@@ -129,7 +129,8 @@ func _on_generate_requested(preset_id: StringName, seed_value: int) -> void:
 		return
 	if start_battle(built.value, seed_value):
 		_hud.show_provenance(SandboxHud.describe_map(
-			generated.preset_id, generated.seed, generated.generator_version, generated.used_fallback))
+			generated.preset_id, generated.seed, generated.generator_version, generated.used_fallback,
+			Vector2i(generated.map.width, generated.map.height)))
 
 
 ## Every cell of every deploy zone, once.

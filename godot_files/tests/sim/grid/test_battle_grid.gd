@@ -39,7 +39,15 @@ func test_passable_is_false_out_of_bounds_and_on_obstacles() -> void:
 	assert_false(grid.is_passable(Vector2i(9, 9)))
 
 
-func test_obstacle_height_comes_from_terrain_type() -> void:
-	assert_eq(grid.obstacle_height_at(Vector2i(2, 0)), 2)
-	assert_eq(grid.obstacle_height_at(Vector2i(1, 1)), 1)
-	assert_eq(grid.obstacle_height_at(Vector2i(0, 0)), 0)
+func test_sight_comes_from_terrain_type() -> void:
+	var m: BattleMapDef = AsciiMapParser.parse(PackedStringArray([".W", "w^"]), b.legend()).value
+	var g := BattleGrid.new(m)
+	assert_true(g.blocks_sight(Vector2i(1, 0)), "high wall blocks")
+	assert_false(g.blocks_sight(Vector2i(0, 1)), "low wall is see-through")
+	assert_false(g.blocks_sight(Vector2i(0, 0)), "open")
+	assert_false(g.blocks_sight(Vector2i(1, 1)), "forest doesn't block a passing line")
+	assert_true(g.conceals(Vector2i(1, 1)), "forest conceals")
+	assert_false(g.conceals(Vector2i(0, 0)))
+	assert_false(g.conceals(Vector2i(1, 0)))
+	assert_false(g.blocks_sight(Vector2i(5, 5)), "off the board never blocks")
+	assert_false(g.conceals(Vector2i(-1, 0)), "off the board never conceals")

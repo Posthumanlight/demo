@@ -70,16 +70,6 @@ min_value = 1
 max_value = 3
 modifiable = false
 
-[sub_resource type="Resource" id="stat_height"]
-script = ExtResource("2_stat")
-id = &"height"
-display_name = "Height"
-description = "Profile height for line of sight."
-default_value = 1
-default_from = &"size"
-min_value = 0
-max_value = 10
-
 [sub_resource type="Resource" id="stat_armor_penetration"]
 script = ExtResource("2_stat")
 id = &"armor_penetration"
@@ -152,5 +142,5 @@ max_value = 10
 
 [resource]
 script = ExtResource("1_catalog")
-stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_height"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken"), SubResource("stat_actions_per_turn")])
+stats = Array[ExtResource("2_stat")]([SubResource("stat_hp"), SubResource("stat_attack"), SubResource("stat_defence"), SubResource("stat_attack_range"), SubResource("stat_speed"), SubResource("stat_movement"), SubResource("stat_size"), SubResource("stat_armor_penetration"), SubResource("stat_crit_chance"), SubResource("stat_crit_multiplier"), SubResource("stat_max_energy"), SubResource("stat_energy_regen"), SubResource("stat_damage_taken"), SubResource("stat_actions_per_turn")])
 pools = Array[ExtResource("3_pool")]([SubResource("pool_energy")])

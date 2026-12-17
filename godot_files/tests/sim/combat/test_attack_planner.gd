@@ -47,13 +47,34 @@ func test_equal_cost_stops_break_ties_in_row_major_order() -> void:
 
 
 func test_ranged_moves_to_gain_line_of_sight() -> void:
-	# The ally at (2,0) blocks the shot; (1,0) and (0,1) are cheaper but still blocked, (1,1) is clear.
+	# The enemy at (2,0) blocks the shot; (1,0) and (0,1) are cheaper but still blocked, (1,1) is clear.
 	var state := BattleBuilder.new().map([".....", "....."]) \
 		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK_RANGE: 4}) \
-		.unit(2, Vector2i(4, 0)).unit(1, Vector2i(2, 0)).build()
+		.unit(2, Vector2i(4, 0)).unit(2, Vector2i(2, 0)).build()
 	var p := _plan(state)
 	assert_true(p.ok, p.message)
 	assert_eq(p.path, [Vector2i(1, 1)])
+
+
+func test_ranged_steps_out_of_forest_to_shoot() -> void:
+	# Fully in forest the shooter is blind; the cheapest stop outside the forest is (1,0).
+	var state := BattleBuilder.new().map(["^....", "^...."]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK_RANGE: 4}).unit(2, Vector2i(4, 0)).build()
+	var p := _plan(state)
+	assert_true(p.ok, p.message)
+	assert_eq(p.path, [Vector2i(1, 0)])
+
+
+func test_planner_does_not_choose_a_fully_forested_anchor() -> void:
+	# The enemy at (2,0) blocks; (1,1), the cheapest clear stop without forest, is forest here.
+	var state := BattleBuilder.new().map([".....", ".^..."]) \
+		.unit(1, Vector2i(0, 0)).with_stats({StatIds.ATTACK_RANGE: 4}) \
+		.unit(2, Vector2i(4, 0)).unit(2, Vector2i(2, 0)).build()
+	var p := _plan(state)
+	assert_true(p.ok, p.message)
+	assert_ne(p.anchor, Vector2i(1, 1))
+	assert_false(state.grid.conceals(p.anchor))
+	assert_true(services.processor.validate(state, p.order(1, 2)).is_ok(), "the plan is a legal order")
 
 
 func test_unreachable_target_fails() -> void:

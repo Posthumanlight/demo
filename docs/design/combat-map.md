@@ -21,7 +21,8 @@ board, terrain, how units occupy it and how they move across it.
 - A sandbox scene to try all of the above.
 
 **Not in this feature** (see [§15](#15-out-of-scope--future))
-Initiative order and turns, attacks, line of sight and cover, the ZoC movement rule, a map editor, networking.
+Initiative order and turns, attacks, line of sight and cover (terrain `sight` is defined here, §3), the ZoC
+movement rule, a map editor, networking.
 
 ---
 
@@ -57,27 +58,29 @@ Terrain is data-driven: each **terrain type** is a definition with these propert
 | `id` | Stable identifier (`snake_case`). |
 | `passable` | Whether ground units may enter or stand on it. |
 | `move_cost_multiplier` | Integer ≥ 1. Multiplies the cost of steps entering this terrain (§6). |
-| `height` | Obstacle height, **used only for line of sight** (*Future*). |
+| `sight` | Its effect on line of sight: `clear`, `blocks` or `conceals` ([attacks-and-damage.md](attacks-and-damage.md) §3). |
 
-### Height
+### Sight
 
-- **There is no passable raised ground.** All units always stand at ground level; the board has no hills or
-  platforms to walk on.
-- Height belongs to **impassable obstacle terrain only** (walls, ruins, rocks). Its sole purpose is blocking
-  line of sight (a later feature): taller obstacles will block more.
-- **Passable terrain must have height 0.** Map data that breaks this is invalid.
-- Height is a property of the terrain *type*, not of individual cells: "low wall" and "high wall" are
-  different terrain types.
+- **There is no height.** All units always stand at ground level; the board has no hills or platforms to walk on,
+  and line of sight is binary.
+- `clear`: no effect. `blocks`: a line passing through the cell is blocked. `conceals`: a line passing through
+  is not blocked, but a unit whose whole footprint stands on such cells can't see or be seen.
+- **Blocking terrain must be impassable, concealing terrain must be passable.** Map data that breaks this is
+  invalid.
+- Sight is a property of the terrain *type*, not of individual cells. How tall a wall looks is a client-side
+  visual (`TerrainPalette`), keyed by the terrain id.
 
 ### Demo terrain types
 
-| ASCII | id | Passable | Cost multiplier | Height | Notes |
-|-------|----|----------|-----------------|--------|-------|
-| `.` | `open` | yes | ×1 | 0 | |
-| `,` | `rough` | yes | ×2 | 0 | Debris, craters, mud. |
-| `~` | `water` | no | – | 0 | Blocks ground movement, never blocks sight. Flyers cross it but can't land. |
-| `w` | `low_wall` | no | – | 1 | |
-| `W` | `high_wall` | no | – | 2 | |
+| ASCII | id | Passable | Cost multiplier | Sight | Notes |
+|-------|----|----------|-----------------|-------|-------|
+| `.` | `open` | yes | ×1 | clear | |
+| `,` | `rough` | yes | ×2 | clear | Debris, craters, mud. |
+| `~` | `water` | no | – | clear | Blocks ground movement, never blocks sight. Flyers cross it but can't land. |
+| `w` | `low_wall` | no | – | clear | A barricade: blocks movement, not sight. |
+| `W` | `high_wall` | no | – | blocks | |
+| `^` | `forest` | yes | ×1 | conceals | Hides units standing fully inside it. |
 
 ---
 
@@ -272,6 +275,7 @@ ZoC (z) of a 2x2 enemy E:
 | Tag | Effect | Status |
 |-----|--------|--------|
 | `ignores_zoc` | Unit is not stopped by hostile ZoC. | *Future* (ZoC rule) |
+| `towering`, `artillery`, `ignores_line_of_sight`, `always_visible`, `blocks_sight`, `never_blocks_sight` | Line-of-sight exemptions and blocking overrides ([attacks-and-damage.md](attacks-and-damage.md) §3). | Implemented |
 
 ---
 
@@ -323,7 +327,7 @@ The battle must produce identical results on every machine (server authority, re
 ## 13. Map data format
 
 - A **battle map** definition holds `width`, `height`, a palette of terrain types and one palette index per
-  cell (row-major). It has no per-cell height: height comes from the terrain type.
+  cell (row-major). It has no per-cell sight or cost: both come from the terrain type.
 - A **battle scenario** combines a map with **unit placements** (unit type, side, anchor), **alliances**
   (groups of side ids), commander placements and, optionally, its **objectives**: objective sites (one tile each,
   by id and cell), each side's primary objective, the secondary pool, the hand size, the VP cap and the round limit
@@ -345,8 +349,8 @@ A debug scene for trying the rules. It uses this 16×12 map:
 
 ```
    x 0123456789012345
-y 0  ................
-  1  ..,,,...........
+y 0  ............^^^.
+  1  ..,,,.......^^^.
   2  ..,,,.....~~....
   3  ..........~~..w.
   4  .....w....~~..w.
@@ -361,6 +365,8 @@ y 0  ................
 
 - A high wall (row 5) has 1-wide gaps at x=3 and x=9: 1x1 units pass, 2x2 units must go around.
 - A water channel (x=10–11) blocks ground units between rows 2–9; flyers cross it but can't land in it.
+- A forest patch (x=12–14, rows 0–1) hides units standing fully inside it. The low walls (x=14, rows 3–5) block
+  movement but not sight.
 - Three sides: sides 1 and 2 are allied, side 3 is hostile to both.
 - Three objective sites ([objectives-and-victory.md](objectives-and-victory.md) §3.4): **A** at (2, 3) (west),
   **B** at (9, 6) (centre, below the wall gap), **C** at (14, 10) (east). Side 1 and side 3 play "Take and hold",
@@ -374,7 +380,7 @@ y 0  ................
 | Gunship | 2 | 2x2 | 6 | flying | | (1, 10) |
 | Trooper | 3 | 1x1 | 5 | ground | | (6, 1) |
 | Trooper | 3 | 1x1 | 5 | ground | | (8, 2) |
-| Titan | 3 | 3x3 | 3 | ground | `ignores_zoc` | (12, 6) |
+| Titan | 3 | 3x3 | 3 | ground | `ignores_zoc`, [Towering] (from [Titan]) | (12, 6) |
 
 Overlay colours: green = can stop here, yellow = can only pass through (allies), red = hostile ZoC (toggle),
 white = previewed path and destination, blue = selected unit.
@@ -391,8 +397,9 @@ The rest of the combat system is specified in the other combat docs ([combat-ove
 
 - **Turns:** rounds in speed order, move + `actions_per_turn` actions (default 1) ([turn-order-and-actions.md](turn-order-and-actions.md)).
   A unit's movement allowance and footprint size are the `movement` and `size` stats ([units-and-stats.md](units-and-stats.md)).
-- **Line of sight:** obstacles (`height`, §3) and units (profile `height`) both block, compared against the
-  shooter's and target's heights ([attacks-and-damage.md](attacks-and-damage.md) §3). Cover is not part of the design.
+- **Line of sight:** binary. `blocks` terrain (§3) and units hostile to the viewer block; `conceals` terrain hides
+  units fully inside it; tags exempt or override ([attacks-and-damage.md](attacks-and-damage.md) §3). Cover is not
+  part of the design.
 - **ZoC movement rule** (§8) and the `ignores_zoc` tag.
 - **Partial moves** (move, act, continue).
 - **Map editor**; procedural battle maps ([procedural-battle-maps.md](procedural-battle-maps.md), Draft).

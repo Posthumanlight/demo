@@ -11,7 +11,6 @@ const ATTACK_RANGE := &"attack_range"
 const SPEED := &"speed"
 const MOVEMENT := &"movement"
 const SIZE := &"size"
-const HEIGHT := &"height"
 const ARMOR_PENETRATION := &"armor_penetration"
 const CRIT_CHANCE := &"crit_chance"
 const CRIT_MULTIPLIER := &"crit_multiplier"
@@ -22,7 +21,7 @@ const ACTIONS_PER_TURN := &"actions_per_turn"
 
 ## Stats the code reads; a catalog missing any of them is invalid.
 const REQUIRED: Array[StringName] = [
-	HP, ATTACK, DEFENCE, ATTACK_RANGE, SPEED, MOVEMENT, SIZE, HEIGHT,
+	HP, ATTACK, DEFENCE, ATTACK_RANGE, SPEED, MOVEMENT, SIZE,
 	ARMOR_PENETRATION, CRIT_CHANCE, CRIT_MULTIPLIER, MAX_ENERGY, ENERGY_REGEN, DAMAGE_TAKEN,
 	ACTIONS_PER_TURN,
 ]

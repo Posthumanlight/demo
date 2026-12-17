@@ -10,8 +10,8 @@ const SCENARIO_PATH := "res://data/scenarios/demo_sandbox.tres"
 
 ## Keep in sync with the diagram in docs/design/combat-map.md §14.
 const DEMO_MAP: Array[String] = [
-	"................",
-	"..,,,...........",
+	"............^^^.",
+	"..,,,.......^^^.",
 	"..,,,.....~~....",
 	"..........~~..w.",
 	".....w....~~..w.",
@@ -30,6 +30,7 @@ const TERRAIN_BY_CHAR := {
 	"~": "res://data/terrain/water.tres",
 	"w": "res://data/terrain/low_wall.tres",
 	"W": "res://data/terrain/high_wall.tres",
+	"^": "res://data/terrain/forest.tres",
 }
 
 ## [unit id, side, anchor, count]. Sides 1 and 2 are allied; side 3 is hostile to both.

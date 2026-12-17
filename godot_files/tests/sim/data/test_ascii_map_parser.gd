@@ -1,7 +1,7 @@
 extends GutTest
 
-var open := TerrainDef.create(&"open", true, 1, 0)
-var wall := TerrainDef.create(&"high_wall", false, 1, 2)
+var open := TerrainDef.create(&"open", true, 1)
+var wall := TerrainDef.create(&"high_wall", false, 1, TerrainDef.Sight.BLOCKS)
 var legend: Dictionary[String, TerrainDef] = {".": open, "W": wall}
 
 

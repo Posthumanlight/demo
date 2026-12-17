@@ -24,6 +24,17 @@ const GAP := [
 	"11....W....22",
 ]
 
+## The wall column is low walls: they block movement, not sight.
+const LOW_WALL := [
+	"11....w....22",
+	"11....w....22",
+	"11....w....22",
+	"11....w....22",
+	"11....w....22",
+	"11....w....22",
+	"11....w....22",
+]
+
 const FULL_WALL := [
 	"11....W....22",
 	"11....W....22",
@@ -344,6 +355,12 @@ func test_sightline_through_the_centre_column() -> void:
 	assert_eq(_measurer.measure(_ctx(OPEN)).max_sightline, 13)
 	assert_eq(_measurer.measure(_ctx(GAP)).max_sightline, 13)
 	assert_eq(_measurer.measure(_ctx(FULL_WALL)).max_sightline, 0)
+
+
+func test_low_walls_count_for_neither_sightline_nor_exposure() -> void:
+	var metrics := _measurer.measure(_ctx(LOW_WALL))
+	assert_eq(metrics.max_sightline, 13)
+	assert_eq(metrics.exposure, [100, 100] as Array[int])
 
 
 func test_exposure() -> void:

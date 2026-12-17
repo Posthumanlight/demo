@@ -15,7 +15,7 @@ extends RefCounted
 ##   anchors through it perpendicular to the route (at most `route_separation` cells each way) is counted;
 ##   the smallest run is the width and its cells are `route_choke_cells`. This stands in for "the min cut
 ##   restricted to the route's corridor" at a fraction of the cost.
-## - `max_sightline` is the longest run of cells without terrain height >= 1 along a row, through the centre
+## - `max_sightline` is the longest run of cells whose terrain doesn't block sight along a row, through the centre
 ##   column (0 if the centre cell is blocked), maximised over rows.
 ## - With `max_routes` 0 the route search is capped at ROUTE_CAP routes.
 
@@ -23,7 +23,6 @@ const CONTACT_MOVE_BUDGET := 10
 const ROUTE_CAP := 8
 const TOUCHING_WIDTH := 1 << 30
 ## Line-of-sight height threshold of a height-1 unit.
-const EXPOSURE_THRESHOLD := 1
 const CAPACITY_PERCENT := 150
 
 var _rules: RulesData
@@ -218,24 +217,25 @@ func _measure_shape(m: MapMetrics, ctx: MapGenContext, board: ProbeBoard) -> voi
 	m.blocking_pct = blocking * 100 / total
 	var centre := grid.width / 2
 	for y in grid.height:
-		if grid.obstacle_height_at(Vector2i(centre, y)) > 0:
+		if grid.blocks_sight(Vector2i(centre, y)):
 			continue
 		var low := centre
-		while low > 0 and grid.obstacle_height_at(Vector2i(low - 1, y)) == 0:
+		while low > 0 and not grid.blocks_sight(Vector2i(low - 1, y)):
 			low -= 1
 		var high := centre
-		while high < grid.width - 1 and grid.obstacle_height_at(Vector2i(high + 1, y)) == 0:
+		while high < grid.width - 1 and not grid.blocks_sight(Vector2i(high + 1, y)):
 			high += 1
 		m.max_sightline = maxi(m.max_sightline, high - low + 1)
 
 
 # --- exposure -----------------------------------------------------------------------------------
 
-## Percent of each zone's cells that the other zone can see (terrain only, height-1 line of sight). A line is
-## symmetric, so each pair is traced once.
+## Percent of each zone's cells that the other zone can see (terrain only: SightLine over TerrainSightBlockers;
+## units and concealment ignored). A line is symmetric, so each pair is traced once.
 func _measure_exposure(m: MapMetrics, ctx: MapGenContext, board: ProbeBoard) -> void:
 	var zone0: Array[Vector2i] = ctx.zones[0]
 	var zone1: Array[Vector2i] = ctx.zones[1]
+	var blockers := TerrainSightBlockers.create(board.state.grid)
 	var seen0 := PackedByteArray()
 	seen0.resize(zone0.size())
 	seen0.fill(0)
@@ -246,7 +246,7 @@ func _measure_exposure(m: MapMetrics, ctx: MapGenContext, board: ProbeBoard) -> 
 		for j in zone1.size():
 			if seen0[i] == 1 and seen1[j] == 1:
 				continue
-			if _sees(board.state, zone0[i], zone1[j]):
+			if SightLine.is_clear(zone0[i], zone1[j], blockers):
 				seen0[i] = 1
 				seen1[j] = 1
 	m.exposure = [_percent(seen0), _percent(seen1)]
@@ -259,20 +259,6 @@ static func _percent(seen: PackedByteArray) -> int:
 	for v in seen:
 		count += v
 	return count * 100 / seen.size()
-
-
-## Terrain line of sight between two cells, with LineOfSight's per-cell rule (the end cells never block; at an
-## exact corner crossing the line is blocked only if both cells beside it block).
-func _sees(state: BattleState, from: Vector2i, to: Vector2i) -> bool:
-	var line := GridLine.trace(from, to)
-	for i in range(1, line.cells.size() - 1):
-		if LineOfSight.terrain_blocks(state, line.cells[i], EXPOSURE_THRESHOLD):
-			return false
-	for pair: Array in line.corners:
-		if LineOfSight.terrain_blocks(state, pair[0], EXPOSURE_THRESHOLD) \
-				and LineOfSight.terrain_blocks(state, pair[1], EXPOSURE_THRESHOLD):
-			return false
-	return true
 
 
 # --- deployment capacity ------------------------------------------------------------------------

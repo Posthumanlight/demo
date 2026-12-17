@@ -69,7 +69,7 @@ func test_inactive_units_can_be_inspected_but_not_moved() -> void:
 func test_scene_builds_board_and_all_units() -> void:
 	assert_not_null(sandbox.state)
 	assert_eq(sandbox.get_node("UnitsView").get_child_count(), sandbox.state.sorted_unit_ids().size())
-	assert_eq(sandbox.get_node("BoardView").get_child_count(), 5, "one layer per terrain type")
+	assert_eq(sandbox.get_node("BoardView").get_child_count(), 6, "one layer per terrain type (forest included)")
 
 
 func test_picking_maps_cell_centres_back_to_cells() -> void:

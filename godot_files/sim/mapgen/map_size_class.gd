@@ -2,6 +2,8 @@ class_name MapSizeClass
 extends RefCounted
 ## The generator's map sizes (procedural-battle-maps.md §3.3). All odd, so the symmetry centre is a real cell.
 
+## "Pick from the armies" (MapGenRequest.for_armies); never stored on a request.
+const AUTO := -1
 const SMALL := 0
 const MEDIUM := 1
 const LARGE := 2
@@ -27,3 +29,16 @@ static func for_area(max_alliance_area: int) -> int:
 	if max_alliance_area <= 40:
 		return MEDIUM
 	return LARGE
+
+
+## The class in `allowed` nearest to `wanted` (ties: the smaller); `wanted` itself when `allowed` is empty.
+static func nearest_allowed(wanted: int, allowed: Array[int]) -> int:
+	if allowed.is_empty():
+		return wanted
+	var best: int = allowed[0]
+	for cls in allowed:
+		var d := absi(cls - wanted)
+		var bd := absi(best - wanted)
+		if d < bd or (d == bd and cls < best):
+			best = cls
+	return best

@@ -1,7 +1,10 @@
 class_name StatFixtures
 extends RefCounted
 ## Small, fully controlled stat catalogs for stat-system unit tests (independent of the tunable
-## data/stats/stat_catalog.tres). Contains every StatIds.REQUIRED stat so it validates.
+## data/stats/stat_catalog.tres). Contains every StatIds.REQUIRED stat so it validates, plus SIZE_ECHO, a
+## test-only stat that defaults from `size` (exercises `default_from`).
+
+const SIZE_ECHO := &"size_echo"
 
 
 static func catalog() -> StatCatalog:
@@ -10,7 +13,7 @@ static func catalog() -> StatCatalog:
 		stats.append(StatDef.create(id, 0, 0, 1000))
 	_replace(stats, StatDef.create(StatIds.HP, 1, 1, 1000))
 	_replace(stats, StatDef.create(StatIds.SIZE, 1, 1, 3, false))
-	_replace(stats, StatDef.create(StatIds.HEIGHT, 0, 0, 10, true, StatIds.SIZE))
+	stats.append(StatDef.create(SIZE_ECHO, 0, 0, 10, true, StatIds.SIZE))
 	_replace(stats, StatDef.create(StatIds.CRIT_CHANCE, 0, 0, 100))
 	_replace(stats, StatDef.create(StatIds.CRIT_MULTIPLIER, 150, 100, 1000))
 	_replace(stats, StatDef.create(StatIds.DAMAGE_TAKEN, 100, 0, 1000))

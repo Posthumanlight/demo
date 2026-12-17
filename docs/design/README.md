@@ -12,7 +12,7 @@ Game-design specifications for Metawars, one file per feature.
 | [tags.md](tags.md) | Tags, tags granting tags, tag queries | Implemented (effect/terrain tags: Future) |
 | [conditions-and-events.md](conditions-and-events.md) | Conditions, battle events, trigger resolution order | Implemented (tags condition, queue, damage hooks, per-battle trigger rules, ability and objective events; other conditions, reactions: Future) |
 | [turn-order-and-actions.md](turn-order-and-actions.md) | Rounds, speed order, move + `actions_per_turn` actions (default 1) | Implemented (incl. death of the active actor, commanders in the order, `actions_per_turn`, extra turns, cooldowns; effects, stun skips: Future) |
-| [attacks-and-damage.md](attacks-and-damage.md) | Range, line of sight, damage formula, crits, death | Implemented (incl. move-then-attack as one order, ability damage, area damage) |
+| [attacks-and-damage.md](attacks-and-damage.md) | Range, line of sight, damage formula, crits, death | Implemented (incl. move-then-attack as one order, ability damage, area damage, binary line of sight with forest and tags) |
 | [effects.md](effects.md) | Buffs and debuffs: duration, stacking, restrictions, dispels | Agreed |
 | [abilities.md](abilities.md) | Active, passive, trigger, aura and reaction abilities; costs; operations | Passive and active abilities implemented (targeting, pool and cooldown costs, turn flags, `deal_damage`, `resurrect`, `grant_extra_turn`); charges, triggers, auras, reactions: Future |
 | [commanders-in-battle.md](commanders-in-battle.md) | Off-grid commander in the turn order, stats, Tactics Points, passives, skills, army bonuses | Implemented (core, stats, TP, own passives, battle skills; army bonuses, TP regeneration: Future) |

@@ -21,7 +21,7 @@ static func check(state: BattleState, attacker: BattleUnit, target: BattleUnit, 
 	var distance := Footprint.distance(anchor, attacker.size(), target.anchor, target.size())
 	if distance > profile.reach:
 		return OrderResult.fail(Code.OUT_OF_RANGE, "unit %d is %d tiles away; range is %d" % [target.id, distance, profile.reach])
-	if profile.requires_line_of_sight and not LineOfSight.has_line(state, attacker, anchor, target):
+	if profile.requires_line_of_sight and not LineOfSight.can_see(state, attacker, anchor, target):
 		return OrderResult.fail(Code.NO_LINE_OF_SIGHT, "no line of sight to unit %d" % target.id)
 	return OrderResult.ok()
 

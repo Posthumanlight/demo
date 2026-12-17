@@ -2,7 +2,7 @@ class_name BattleMapDef
 extends Resource
 ## Static layout of a battle board (docs/design/combat-map.md §13).
 ## Cells store an index into `terrain_types`, row-major (index = y * width + x).
-## There is no per-cell height: obstacle height comes from the terrain type.
+## There is no per-cell sight or cost: both come from the terrain type.
 
 @export var width: int = 0
 @export var height: int = 0
