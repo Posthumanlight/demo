@@ -30,7 +30,9 @@ const SIZE_NAMES := {MapSizeClass.SMALL: "Small", MapSizeClass.MEDIUM: "Medium",
 const BUTTON_HEIGHT := 52
 ## Width of the scrolling left column (the panel plus its scroll bar).
 const LEFT_WIDTH := 290
-## Gap between the left column and the viewport edges.
+## Width of the scrolling right column (turn order, abilities, End turn; the panel plus its scroll bar).
+const RIGHT_WIDTH := 250
+## Gap between the columns and the viewport edges.
 const MARGIN := 12
 
 var _info: Label
@@ -68,23 +70,12 @@ var _preset_index := 0
 var _map_seed := 1
 var _size_class := MapSizeClass.AUTO
 var _left_scroll: ScrollContainer
+var _right_scroll: ScrollContainer
 
 
 func _ready() -> void:
-	# The left column scrolls vertically (touch drag or wheel), so every button stays reachable on a short
-	# phone-landscape viewport. It is only as tall as its content (at most the viewport minus the margins,
-	# _fit_left_column), so taps on the board below the panel are not swallowed by an empty scroll area.
-	_left_scroll = ScrollContainer.new()
-	_left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_left_scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_left_scroll.offset_left = MARGIN
-	_left_scroll.offset_top = MARGIN
-	_left_scroll.offset_right = MARGIN + LEFT_WIDTH
-	add_child(_left_scroll)
-	var panel := PanelContainer.new()
-	_left_scroll.add_child(panel)
-	panel.minimum_size_changed.connect(_fit_left_column)
-	get_viewport().size_changed.connect(_fit_left_column)
+	_left_scroll = _add_column(false, LEFT_WIDTH)
+	var panel := _left_scroll.get_child(0) as PanelContainer
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
@@ -115,17 +106,50 @@ func _ready() -> void:
 	_build_map_panel(box)
 	_build_turn_panel()
 	show_unit(null)
-	_fit_left_column()
+	get_viewport().size_changed.connect(_fit_columns)
+	_fit_columns()
 
 
-## Sizes the left column to its content's height, capped at the viewport height minus the top and bottom margins
-## (beyond that the column scrolls). Runs on viewport resizes and when the content's minimum size changes.
-func _fit_left_column() -> void:
-	if _left_scroll == null or _left_scroll.get_child_count() == 0:
+## A HUD column at the top left or top right: a panel in a vertical ScrollContainer (touch drag or wheel), so
+## every button stays reachable on a short phone-landscape viewport. The column is only as tall as its content
+## (at most the viewport minus the margins, _fit_columns), so taps on the board below the panel are not
+## swallowed by an empty scroll area. Its panel is the scroll's only child.
+func _add_column(on_right: bool, width: int) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	if on_right:
+		scroll.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		scroll.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		scroll.offset_left = -(MARGIN + width)
+		scroll.offset_right = -MARGIN
+	else:
+		scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		scroll.offset_left = MARGIN
+		scroll.offset_right = MARGIN + width
+	scroll.offset_top = MARGIN
+	# Touch-first HUD: no keyboard focus anywhere in it, because the arrow keys pan the camera
+	# (docs/design/camera.md). Recursive, so buttons added later are covered too.
+	scroll.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	add_child(scroll)
+	var panel := PanelContainer.new()
+	scroll.add_child(panel)
+	panel.minimum_size_changed.connect(_fit_columns)
+	return scroll
+
+
+## Sizes both columns to their content's height, capped at the viewport height minus the top and bottom margins
+## (beyond that a column scrolls). Runs on viewport resizes and when a panel's minimum size changes.
+func _fit_columns() -> void:
+	_fit_column(_left_scroll)
+	_fit_column(_right_scroll)
+
+
+func _fit_column(scroll: ScrollContainer) -> void:
+	if scroll == null or scroll.get_child_count() == 0:
 		return
-	var content := _left_scroll.get_child(0) as Control
+	var content := scroll.get_child(0) as Control
 	var available := get_viewport().get_visible_rect().size.y - 2 * MARGIN
-	_left_scroll.offset_bottom = MARGIN + minf(content.get_combined_minimum_size().y, maxf(available, 0.0))
+	scroll.offset_bottom = MARGIN + minf(content.get_combined_minimum_size().y, maxf(available, 0.0))
 
 
 ## The map panel: preset cycle, size cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
@@ -256,13 +280,8 @@ func reset_toggles() -> void:
 
 
 func _build_turn_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	panel.offset_left = -232
-	panel.offset_right = -12
-	panel.offset_top = 12
-	add_child(panel)
+	_right_scroll = _add_column(true, RIGHT_WIDTH)
+	var panel := _right_scroll.get_child(0) as PanelContainer
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(220, 0)
 	panel.add_child(box)

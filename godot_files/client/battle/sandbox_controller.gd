@@ -109,6 +109,11 @@ func is_busy() -> bool:
 	return _mode == Mode.ANIMATING
 
 
+## Drops a press in progress, so its release is not a tap (a multi-finger camera gesture began).
+func cancel_tap() -> void:
+	_pressing = false
+
+
 ## Goes back to the active unit (drops previews and inspection).
 func deselect() -> void:
 	if _mode == Mode.ANIMATING:

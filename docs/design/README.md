@@ -19,6 +19,12 @@ Game-design specifications for Metawars, one file per feature.
 | [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objectives, points of interest, battle end | Last alliance standing implemented; rest Future |
 | [procedural-battle-maps.md](procedural-battle-maps.md) | Random battle map generator: presets, symmetry, measure and repair, deploy zones | Implemented for 1v1 (*open*, *chokepoints*, *flanks*, plains); other presets and layouts: Future |
 
+### Presentation
+
+| Doc | Feature | Status |
+|-----|---------|--------|
+| [camera.md](camera.md) | Camera zoom and pan: controls (touch, wheel, keys), zoom curve, bounds | Implemented for the battle screen (rotation, adventure-map camera: Future) |
+
 Decisions marked **Proposed** inside a doc are defaults chosen while writing; each is listed in that doc's
 *Open questions* until confirmed.
 

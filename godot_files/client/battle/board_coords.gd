@@ -26,5 +26,10 @@ static func board_center(grid: BattleGrid) -> Vector3:
 	return Vector3(grid.width * CELL_SIZE * 0.5, 0.0, grid.height * CELL_SIZE * 0.5)
 
 
+## The board's ground rectangle in world X/Z (x -> X, y -> Z).
+static func board_rect(grid: BattleGrid) -> Rect2:
+	return Rect2(0.0, 0.0, grid.width * CELL_SIZE, grid.height * CELL_SIZE)
+
+
 static func obstacle_world_height(levels: int) -> float:
 	return levels * HEIGHT_STEP

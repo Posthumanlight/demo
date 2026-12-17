@@ -7,9 +7,8 @@ const NO_CELL := Vector2i(-1, -1)
 
 
 static func pick(camera: Camera3D, screen_pos: Vector2, grid: BattleGrid) -> Vector2i:
-	var origin := camera.project_ray_origin(screen_pos)
-	var direction := camera.project_ray_normal(screen_pos)
-	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(origin, direction)
+	var hit: Variant = GroundPlane.intersect(camera.project_ray_origin(screen_pos),
+			camera.project_ray_normal(screen_pos))
 	if hit == null:
 		return NO_CELL
 	var cell := BoardCoords.world_to_cell(hit)

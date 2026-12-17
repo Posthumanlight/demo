@@ -10,7 +10,7 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
 damage, turns, triggers, abilities, objectives and victory points, random battle maps, animated 3D unit models)
-with a playable sandbox
+with a playable sandbox and a zoom/pan camera
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
 multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
@@ -318,6 +318,20 @@ Target layout under `godot_files/`:
     `UnitEventAnimations.register(player, stage)`: animating a new event = one class + one line there. Generic
     effects (path tweens, lunge, projectile, popups, squash when there is no death clip) live in the animations,
     so every figure kind animates the same way.
+- **Camera** (`client/camera/`, spec in `docs/design/camera.md`): generic, knows nothing about battles.
+  - `CameraRig` (Node3D) keeps a `target` and a `current` `CameraPose` (focus, normalised zoom 0 = near, yaw) and
+    eases `current` toward `target` (`advance`, frame-rate independent). Inputs change the target only through its
+    verbs: `zoom_at(delta, screen_pos)` (the ground under the point stays there), `pan_screen(from, to)`,
+    `pan_view(offset)`. `frame_area(rect)` sets the bounds and frames the area fully zoomed out, with no easing.
+  - The geometry is pure `CameraMath` (exponential distance, pitch curve, `transform_for`, `screen_ray_direction`,
+    pinch scale → zoom); tuning is a `CameraProfile` `.tres` (`client/camera/profiles/`). Bounds are a
+    `CameraBounds` strategy (`RectCameraBounds`).
+  - **Controls are `CameraInput` strategies** (`client/camera/inputs/`: `TouchGestureInput` over the pure
+    `TwoFingerGesture`, `WheelZoomInput`, `KeyboardCameraInput`), installed by the composition root
+    (`CameraInputs.create_default()`); a new control is one class. The rig keeps them in an untyped `Array` and
+    never names an input class (acyclic). Key actions are `CameraInputActions` (registered at runtime if missing).
+  - A second finger emits `CameraRig.gesture_started`; the sandbox wires it to `SandboxController.cancel_tap()`, so a
+    pinch is never a tap. `GroundPlane.intersect` is the one ray-vs-ground code (also `CellPicker`).
 - **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare

@@ -3,13 +3,12 @@ extends Node3D
 ## Composition root of the battle sandbox: loads the scenario, builds the sim and
 ## the views, and wires them together. No game logic lives here.
 
-const CAMERA_PITCH_DEGREES := 55.0
-const CAMERA_MARGIN := 1.15
 const BIOME_PATH := "res://data/mapgen/biomes/plains.tres"
 
 @export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
 @export var terrain_palette: TerrainPalette
 @export var side_palette: SidePalette
+@export var camera_profile: CameraProfile = preload("res://client/camera/profiles/battle_camera.tres")
 ## Seed of the battle's random generator (crits). Fixed, so a sandbox session is reproducible.
 @export var random_seed := 1
 
@@ -24,6 +23,8 @@ var current_scenario: BattleScenarioDef
 @onready var _units: UnitsView = $UnitsView
 @onready var _hud: SandboxHud = $SandboxHud
 var _controller: SandboxController
+## Zoom and pan (docs/design/camera.md); drives the scene's Camera3D.
+var _camera_rig: CameraRig
 var _sites: SitesView
 var _rules: RulesData
 var _services: BattleServices
@@ -35,6 +36,12 @@ func _ready() -> void:
 	_rules = RulesData.load_default()
 	_services = BattleServices.create_default(_rules)
 	_figures = FigureFactory.new(UnitVisualCatalog.load_default())
+	_camera_rig = CameraRig.new()
+	_camera_rig.name = "CameraRig"
+	_camera_rig.profile = camera_profile
+	_camera_rig.camera = _camera
+	_camera_rig.inputs = CameraInputs.create_default()
+	add_child(_camera_rig)
 	_controller = $SandboxController as SandboxController
 	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
 	_hud.zones_toggled.connect(func(on: bool) -> void: _controller.show_deploy = on)
@@ -73,7 +80,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_sites.name = "SitesView"
 	add_child(_sites)
 	_sites.build(state, palette)
-	_frame_camera(state.grid)
+	_camera_rig.frame_area(BoardCoords.board_rect(state.grid))
 
 	var events := BattleEventPlayer.new()
 	UnitEventAnimations.register(events, _units)
@@ -84,6 +91,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	add_child(_controller)
 	_controller.deploy_cells = _deploy_cells(new_scenario)
 	_controller.setup(state, _services, events, _highlights, _camera)
+	_camera_rig.gesture_started.connect(_controller.cancel_tap)
 	var services := _services
 	var hud := _hud
 	var live := state
@@ -146,13 +154,3 @@ static func _deploy_cells(from: BattleScenarioDef) -> Array[Vector2i]:
 				seen[cell] = true
 				cells.append(cell)
 	return cells
-
-
-## Fixed angled camera that fits the whole board (a touch camera rig comes later).
-func _frame_camera(grid: BattleGrid) -> void:
-	var center := BoardCoords.board_center(grid)
-	var extent := maxf(grid.width, grid.height * 1.4) * BoardCoords.CELL_SIZE * 0.5
-	var distance := extent / tan(deg_to_rad(_camera.fov * 0.5)) * CAMERA_MARGIN
-	var pitch := deg_to_rad(CAMERA_PITCH_DEGREES)
-	_camera.position = center + Vector3(0.0, sin(pitch), cos(pitch)) * distance
-	_camera.look_at(center)
