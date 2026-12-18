@@ -35,6 +35,8 @@ func test_ground_material_contract() -> void:
 	var apron := material.get_shader_parameter("apron_color") as Color
 	var want := TerrainPalette.new().color_for(&"open")
 	assert_almost_eq(apron.r, want.r, 0.0001)
+	assert_almost_eq(apron.g, want.g, 0.0001)
+	assert_almost_eq(apron.b, want.b, 0.0001)
 	assert_not_null(material.get_shader_parameter("terrain_map") as Texture2D)
 	assert_eq(plane.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert_eq(ground.board_cells, Vector2i(3, 2))

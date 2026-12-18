@@ -21,6 +21,8 @@ void fragment() {
 	if (inside) {
 		color = texelFetch(terrain_map, cell, 0).rgb;
 	}
+	// Raw palette values are right here: in the Compatibility renderer this ALBEDO shows as written, which matches
+	// the sRGB StandardMaterial3D tiles it replaced (sampled: open 152,188,112 -> 148,185,106; water 57,142,222 -> 46,136,220).
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

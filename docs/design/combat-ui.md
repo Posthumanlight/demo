@@ -17,7 +17,7 @@ others.
 
 | Layer | What it shows | Notes |
 |-------|---------------|-------|
-| **Ground** | The terrain colour of every cell, and the apron around the board | One continuous plane at ground level (ง1.3). Flat terrain (open, rough, water) is only colour on it: no tiles, so no gaps. |
+| **Ground** | The terrain colour of every cell, and the apron around the board | One continuous plane at ground level (ยง1.3). Flat terrain (open, rough, water) is only colour on it: no tiles, so no gaps. |
 | **Obstacles** | Raised terrain as blocks: walls, forest (raised terrain only; flat terrain is the ground) | Height is visual only (line of sight is a rule of the terrain, not of the block). Forest is passable, so its blocks are **see-through**: highlights and units under a forest stay visible, tinted by the forest. Walls are opaque and simply cover what lies under them. |
 | **Overlay** | The grid, the board edge and every highlight | One flat surface just above the ground, covering the board. |
 
