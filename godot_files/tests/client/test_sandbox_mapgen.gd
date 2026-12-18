@@ -22,7 +22,8 @@ func _hud() -> SandboxHud:
 	return sandbox.get_node("SandboxHud") as SandboxHud
 
 
-## Presses the HUD's Generate button for a preset, seed and size, then lets the restarted battle open.
+## Presses the HUD's Generate button for a preset, seed and size, then lets the restarted battle open (turn 0
+## confirmed as deployed).
 func _generate(preset: StringName, seed_value: int, size_class: int = MapSizeClass.AUTO) -> void:
 	var hud := _hud()
 	hud.select_preset(preset)
@@ -30,12 +31,28 @@ func _generate(preset: StringName, seed_value: int, size_class: int = MapSizeCla
 	hud.select_size(size_class)
 	hud._generate_button.pressed.emit()
 	await wait_process_frames(3)
+	await _finish_deployment()
 	_refresh_controller()
 	for i in 600:
 		if controller._mode != SandboxController.Mode.ANIMATING:
 			return
 		await wait_process_frames(1)
 	fail_test("the restarted battle never opened")
+
+
+## Generated maps open with turn 0 (docs/design/deployment.md): presses Ready for every side as deployed, until
+## the battle controller takes over.
+func _finish_deployment() -> void:
+	for i in 1200:
+		var deployment := sandbox.get_node_or_null("DeploymentController") as DeploymentController
+		if deployment == null or deployment.is_queued_for_deletion():
+			if sandbox.state.turns.has_started():
+				await wait_process_frames(2)
+				return
+		elif not deployment.is_busy():
+			_hud().deployment_panel._ready_button.pressed.emit()
+		await wait_process_frames(1)
+	fail_test("turn 0 never finished")
 
 
 func _board_tile_count() -> int:

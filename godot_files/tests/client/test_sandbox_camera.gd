@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func _refresh() -> void:
-	controller = sandbox.get_node("SandboxController")
+	controller = sandbox.get_node_or_null("SandboxController")  # null during turn 0 (generated maps)
 	camera = sandbox.get_node("Camera3D")
 	rig = sandbox.get_node("CameraRig") as CameraRig
 

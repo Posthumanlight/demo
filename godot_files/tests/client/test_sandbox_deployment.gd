@@ -1,0 +1,179 @@
+extends GutTest
+## Turn 0 in the sandbox (docs/design/deployment.md): on a scenario with deploy zones each side rearranges its
+## units, then presses Ready; round 1 starts after the last side.
+##
+##   0 1 2 3 4 5 6 7        zones: side 1 x 0..2, side 2 x 5..7
+## 0 B B . . . . . .        B  unit 1, side 1, 2x2 at (0, 0)
+## 1 B B . . . . E .        R  unit 2, side 1, 1x1 at (0, 3)
+## 2 . . . . . . . .        E  unit 3, side 2, 1x1 at (6, 1)
+## 3 R . . . . . . .
+
+const SCENE := preload("res://client/battle/battle_sandbox.tscn")
+
+var sandbox: BattleSandbox
+var camera: Camera3D
+
+
+func before_each() -> void:
+	await _load(_zoned_scenario())
+
+
+func _zoned_scenario() -> BattleScenarioDef:
+	var west: Array = []
+	var east: Array = []
+	for y in 4:
+		for x in 3:
+			west.append(Vector2i(x, y))
+			east.append(Vector2i(x + 5, y))
+	return BattleBuilder.new().map(["........", "........", "........", "........"]) \
+		.unit(1, Vector2i(0, 0), 2).with_stats({StatIds.SPEED: 5}) \
+		.unit(1, Vector2i(0, 3)).with_stats({StatIds.SPEED: 4}) \
+		.unit(2, Vector2i(6, 1)).with_stats({StatIds.SPEED: 9}) \
+		.deploy_zone([1], west).deploy_zone([2], east).scenario()
+
+
+func _load(scenario: BattleScenarioDef) -> void:
+	sandbox = SCENE.instantiate()
+	sandbox.scenario = scenario
+	add_child_autofree(sandbox)
+	await wait_process_frames(2)
+	camera = sandbox.get_node("Camera3D")
+	await _settle()
+
+
+func _hud() -> SandboxHud:
+	return sandbox.get_node("SandboxHud") as SandboxHud
+
+
+func _deployment() -> DeploymentController:
+	return sandbox.get_node_or_null("DeploymentController") as DeploymentController
+
+
+func _live_children(type: Variant) -> int:
+	var count := 0
+	for child in sandbox.get_children():
+		if is_instance_of(child, type) and not child.is_queued_for_deletion():
+			count += 1
+	return count
+
+
+## Waits until no controller is playing events.
+func _settle() -> void:
+	for i in 600:
+		var dc := _deployment()
+		var sc := sandbox.get_node_or_null("SandboxController") as SandboxController
+		var busy := (dc != null and not dc.is_queued_for_deletion() and dc.is_busy()) \
+			or (sc != null and sc.is_busy())
+		if not busy:
+			await wait_process_frames(2)
+			return
+		await wait_process_frames(1)
+	fail_test("events never finished playing")
+
+
+func _tap(cell: Vector2i) -> void:
+	var screen := camera.unproject_position(BoardCoords.cell_center(cell))
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = screen
+		_deployment()._unhandled_input(e)
+	await _settle()
+
+
+func _press_ready() -> void:
+	_hud().deployment_panel._ready_button.pressed.emit()
+	await wait_process_frames(2)
+	await _settle()
+
+
+func test_hand_made_map_has_no_turn_0() -> void:
+	await _load(preload("res://data/scenarios/demo_sandbox.tres"))
+	assert_null(_deployment())
+	assert_eq(sandbox.state.turns.round_number, 1)
+	assert_false(_hud().deployment_panel.visible)
+
+
+func test_zoned_scenario_opens_turn_0_for_side_1() -> void:
+	assert_not_null(_deployment())
+	assert_eq(_live_children(SandboxController), 0, "no battle controller during turn 0")
+	assert_false(sandbox.state.turns.has_started())
+	assert_eq(sandbox.state.deployment.current_side(), 1)
+	assert_true(_hud().deployment_panel.visible)
+	assert_string_contains(_hud().deployment_panel._side_label.text, "Side 1")
+	assert_gte(_hud().deployment_panel._ready_button.custom_minimum_size.y, float(SandboxHud.BUTTON_HEIGHT))
+
+
+func test_tap_own_unit_then_legal_cell_redeploys() -> void:
+	await _tap(Vector2i(0, 3))
+	assert_eq(_deployment().selected_unit_id(), 2)
+	await _tap(Vector2i(2, 2))
+	assert_eq(sandbox.state.unit(2).anchor, Vector2i(2, 2))
+	var view := (sandbox.get_node("UnitsView") as UnitsView).view(2)
+	assert_almost_eq(view.position, BoardCoords.footprint_center(Vector2i(2, 2), 1), Vector3.ONE * 0.01,
+		"the figure hopped to its new cell")
+
+
+func test_tap_2x2_at_zone_edge_stays_inside() -> void:
+	await _tap(Vector2i(1, 1))
+	assert_eq(_deployment().selected_unit_id(), 1)
+	await _tap(Vector2i(2, 2))
+	var unit := sandbox.state.unit(1)
+	assert_eq(unit.anchor, Vector2i(1, 1), "the first anchor (row-major) whose footprint covers the tapped cell")
+	assert_true(sandbox.state.deployment.zone_for(1).contains_footprint(unit.anchor, 2))
+
+
+func test_tap_outside_the_zone_moves_nothing() -> void:
+	await _tap(Vector2i(0, 3))
+	await _tap(Vector2i(4, 3))
+	assert_eq(sandbox.state.unit(2).anchor, Vector2i(0, 3))
+
+
+func test_the_enemy_can_be_inspected_but_not_moved() -> void:
+	await _tap(Vector2i(6, 1))
+	assert_eq(_deployment().selected_unit_id(), -1)
+	await _tap(Vector2i(5, 1))
+	assert_eq(sandbox.state.unit(3).anchor, Vector2i(6, 1))
+
+
+func test_ready_hands_turn_0_to_side_2() -> void:
+	await _press_ready()
+	assert_eq(sandbox.state.deployment.current_side(), 2)
+	assert_string_contains(_hud().deployment_panel._side_label.text, "Side 2")
+	await _tap(Vector2i(6, 1))
+	await _tap(Vector2i(7, 3))
+	assert_eq(sandbox.state.unit(3).anchor, Vector2i(7, 3))
+
+
+func test_ready_twice_starts_round_1_and_hands_over() -> void:
+	await _press_ready()
+	await _press_ready()
+	assert_eq(sandbox.state.turns.round_number, 1)
+	assert_eq(_live_children(SandboxController), 1)
+	assert_eq(_live_children(DeploymentController), 0)
+	assert_false(_hud().deployment_panel.visible)
+	assert_eq(sandbox.state.turns.active_id(), 3, "the fastest unit acts first")
+
+
+func test_ready_pressed_twice_while_busy_counts_once() -> void:
+	_hud().deployment_panel._ready_button.pressed.emit()
+	_hud().deployment_panel._ready_button.pressed.emit()
+	await _settle()
+	assert_eq(sandbox.state.deployment.current_side(), 2)
+	assert_false(sandbox.state.turns.has_started())
+
+
+func test_generate_during_turn_0_restarts_cleanly() -> void:
+	var old := _deployment()
+	var hud := _hud()
+	hud.select_preset(&"open")
+	hud.set_map_seed(3)
+	hud._generate_button.pressed.emit()
+	await wait_process_frames(3)
+	await _settle()
+	assert_false(is_instance_valid(old) and not old.is_queued_for_deletion(), "the old controller is gone")
+	assert_eq(_live_children(DeploymentController), 1)
+	assert_eq(_live_children(SandboxController), 0)
+	assert_eq(sandbox.state.deployment.current_side(), 1)
+	assert_true(hud.deployment_panel.visible)

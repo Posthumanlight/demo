@@ -69,6 +69,10 @@ var _preset_names: Dictionary[StringName, String] = {}
 var _preset_index := 0
 var _map_seed := 1
 var _size_class := MapSizeClass.AUTO
+## Turn 0's panel (docs/design/deployment.md), in the right column in place of the turn widgets while shown.
+var deployment_panel: DeploymentPanel
+## The round, order, abilities and End turn: hidden during turn 0.
+var _turn_widgets: VBoxContainer
 var _left_scroll: ScrollContainer
 var _right_scroll: ScrollContainer
 
@@ -282,9 +286,15 @@ func reset_toggles() -> void:
 func _build_turn_panel() -> void:
 	_right_scroll = _add_column(true, RIGHT_WIDTH)
 	var panel := _right_scroll.get_child(0) as PanelContainer
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(220, 0)
-	panel.add_child(box)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(220, 0)
+	panel.add_child(column)
+	deployment_panel = DeploymentPanel.new()
+	deployment_panel.visible = false
+	column.add_child(deployment_panel)
+	_turn_widgets = VBoxContainer.new()
+	column.add_child(_turn_widgets)
+	var box := _turn_widgets
 
 	_round = Label.new()
 	_round.text = "Battle not started"
@@ -325,6 +335,12 @@ func _build_turn_panel() -> void:
 	_result.add_theme_font_size_override("font_size", 22)
 	_result.visible = false
 	box.add_child(_result)
+
+
+## Shows turn 0's panel instead of the turn widgets (or back).
+func show_deployment(on: bool) -> void:
+	deployment_panel.visible = on
+	_turn_widgets.visible = not on
 
 
 ## Side colours for the order bar (the same palette as the units on the board).

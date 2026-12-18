@@ -22,7 +22,11 @@ var current_scenario: BattleScenarioDef
 @onready var _highlights: HighlightView = $HighlightView
 @onready var _units: UnitsView = $UnitsView
 @onready var _hud: SandboxHud = $SandboxHud
+## The battle controller (null during turn 0).
 var _controller: SandboxController
+## Turn 0's controller (only while a side deploys, docs/design/deployment.md).
+var _deployment: DeploymentController
+var _palette: SidePalette
 ## Zoom and pan (docs/design/camera.md); drives the scene's Camera3D.
 var _camera_rig: CameraRig
 var _sites: SitesView
@@ -43,11 +47,24 @@ func _ready() -> void:
 	_camera_rig.inputs = CameraInputs.create_default()
 	add_child(_camera_rig)
 	_controller = $SandboxController as SandboxController
-	_hud.zoc_toggled.connect(func(on: bool) -> void: _controller.show_zoc = on)
-	_hud.zones_toggled.connect(func(on: bool) -> void: _controller.show_deploy = on)
-	_hud.deselect_pressed.connect(func() -> void: _controller.deselect())
-	_hud.end_turn_pressed.connect(func() -> void: _controller.end_turn())
-	_hud.ability_pressed.connect(func(id: StringName) -> void: _controller.select_ability(id))
+	_hud.zoc_toggled.connect(func(on: bool) -> void:
+		if _controller != null:
+			_controller.show_zoc = on)
+	_hud.zones_toggled.connect(func(on: bool) -> void:
+		if _controller != null:
+			_controller.show_deploy = on)
+	_hud.deselect_pressed.connect(func() -> void:
+		if _controller != null:
+			_controller.deselect())
+	_hud.end_turn_pressed.connect(func() -> void:
+		if _controller != null:
+			_controller.end_turn())
+	_hud.ability_pressed.connect(func(id: StringName) -> void:
+		if _controller != null:
+			_controller.select_ability(id))
+	_hud.deployment_panel.ready_pressed.connect(func() -> void:
+		if _deployment != null:
+			_deployment.confirm_side())
 	_hud.generate_requested.connect(_on_generate_requested)
 	if start_battle(scenario, random_seed):
 		_hud.show_provenance("Hand-made map")
@@ -55,6 +72,8 @@ func _ready() -> void:
 
 ## Builds the battle for `scenario` and (re)builds the board, the views, the HUD state and the controller
 ## from it, tearing down the previous battle's. Returns false (the old battle stays) if the scenario is invalid.
+## A battle with deploy zones opens with turn 0 (DeploymentController); the battle controller takes over after
+## the last side's Ready.
 func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	var result := BattleFactory.from_scenario(new_scenario, _rules, battle_seed)
 	if not result.is_ok():
@@ -63,33 +82,89 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	current_scenario = new_scenario
 	state = result.value
 
-	# Tear down: the old controller (it owns the highlights' lifetime) and the old sites.
-	if _controller != null:
-		remove_child(_controller)
-		_controller.queue_free()
+	# Tear down: the old controllers (they own the highlights' lifetime) and the old sites.
+	_free_controllers()
 	_highlights.clear_all()
 	if _sites != null:
 		remove_child(_sites)
 		_sites.queue_free()
 	_hud.reset_toggles()
 
-	var palette := side_palette if side_palette else SidePalette.new()
+	_palette = side_palette if side_palette else SidePalette.new()
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
-	_units.build(state, palette, _figures)
+	_units.build(state, _palette, _figures)
 	_sites = SitesView.new()
 	_sites.name = "SitesView"
 	add_child(_sites)
-	_sites.build(state, palette)
+	_sites.build(state, _palette)
 	_camera_rig.frame_area(BoardCoords.board_rect(state.grid))
 
 	var events := BattleEventPlayer.new()
 	UnitEventAnimations.register(events, _units)
 	_sites.register_animations(events)
 	_hud.register_animations(events, state)
+	_hud.set_side_palette(_palette)
+	_hud.show_seed(battle_seed)
+	_hud.show_objectives(state)
+	_hud.show_unit(null)
+	_hud.show_turns(state)
+	_hud.show_abilities(null, state, _services)
+	if state.deployment.is_pending():
+		_begin_deployment(events)
+	else:
+		_begin_battle(events)
+	return true
+
+
+## True while either controller is playing events (a restart or an army edit must wait for them).
+func is_busy() -> bool:
+	return (_controller != null and _controller.is_busy()) or (_deployment != null and _deployment.is_busy())
+
+
+func _free_controllers() -> void:
+	for controller: Node in [_controller, _deployment]:
+		if controller != null:
+			remove_child(controller)
+			controller.queue_free()
+	_controller = null
+	_deployment = null
+
+
+## Turn 0: the deployment controller and panel; the battle controller after the last Ready.
+func _begin_deployment(events: BattleEventPlayer) -> void:
+	_deployment = DeploymentController.new()
+	_deployment.name = "DeploymentController"
+	add_child(_deployment)
+	_deployment.setup(state, _services, events, _highlights, _camera)
+	_camera_rig.gesture_started.connect(_deployment.cancel_tap)
+	var hud := _hud
+	var palette := _palette
+	_deployment.selection_changed.connect(hud.show_unit)
+	_deployment.order_rejected.connect(hud.show_message)
+	_deployment.side_changed.connect(func(side: int) -> void: hud.deployment_panel.show_side(side, palette))
+	var finished_with := _deployment
+	_deployment.finished.connect(func() -> void: _on_deployment_finished(finished_with, events))
+	hud.show_deployment(true)
+	_deployment.open()
+
+
+## The last side was Ready: hand the (already started) battle to the battle controller.
+func _on_deployment_finished(finished_with: DeploymentController, events: BattleEventPlayer) -> void:
+	if finished_with != _deployment:
+		return  # a restart replaced it meanwhile
+	_hud.show_deployment(false)
+	remove_child(_deployment)
+	_deployment.queue_free()
+	_deployment = null
+	_begin_battle(events)
+
+
+func _begin_battle(events: BattleEventPlayer) -> void:
+	_hud.show_deployment(false)
 	_controller = SandboxController.new()
 	_controller.name = "SandboxController"
 	add_child(_controller)
-	_controller.deploy_cells = _deploy_cells(new_scenario)
+	_controller.deploy_cells = _deploy_cells(current_scenario)
 	_controller.setup(state, _services, events, _highlights, _camera)
 	_camera_rig.gesture_started.connect(_controller.cancel_tap)
 	var services := _services
@@ -107,19 +182,12 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 		hud.show_ability_preview(ability, preview, live))
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
-	_hud.set_side_palette(palette)
-	_hud.show_seed(battle_seed)
-	_hud.show_objectives(state)
-	_hud.show_unit(null)
-	_hud.show_turns(state)
-	_hud.show_abilities(null, state, services)
 	_controller.start_battle()
-	return true
 
 
 ## Generate: the demo's armies on a new random map, as a restart of the battle.
 func _on_generate_requested(preset_id: StringName, seed_value: int, size_class: int) -> void:
-	if _controller != null and _controller.is_busy():
+	if is_busy():
 		_hud.show_message("Wait for the animations to finish, then press Generate again.")
 		return
 	var preset := load("%s%s.tres" % [SandboxHud.PRESET_DIR, preset_id]) as MapGenPreset

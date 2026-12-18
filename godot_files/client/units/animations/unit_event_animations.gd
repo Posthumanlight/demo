@@ -19,4 +19,5 @@ static func _all(stage: UnitsView) -> Array[EventAnimation]:
 		DeathAnimation.new(stage),
 		ReviveAnimation.new(stage),
 		AbilityAnimation.new(stage),
+		RedeployAnimation.new(stage),
 	]
