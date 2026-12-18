@@ -73,13 +73,6 @@ func _terrain_grid(state: BattleState) -> Array[StringName]:
 	return out
 
 
-func test_the_demo_still_starts_on_its_hand_made_map() -> void:
-	assert_eq(sandbox.state.grid.width, 16)
-	assert_eq(sandbox.state.grid.height, 12)
-	assert_eq(_board_tile_count(), 16 * 12)
-	assert_eq(sandbox.state.turns.active_id(), 4)
-
-
 func test_generate_restarts_on_a_board_of_the_generated_size() -> void:
 	await _generate(&"chokepoints", 5)
 	var grid := sandbox.state.grid

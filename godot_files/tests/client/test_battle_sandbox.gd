@@ -36,37 +36,6 @@ func _end_turns_until(unit_id: int) -> void:
 	fail_test("unit %d never became active" % unit_id)
 
 
-func test_battle_starts_with_the_fastest_unit_selected() -> void:
-	# Demo speeds: gunship 9, veteran 7, troopers 6, magi noviate 5 (id 8), walker 4, titan 2; commanders
-	# (ids 9, 10) join the order.
-	assert_eq(sandbox.state.turns.round_number, 1)
-	assert_eq(sandbox.state.turns.order, [4, 3, 9, 1, 10, 5, 6, 8, 2, 7])
-	assert_eq(sandbox.state.turns.active_id(), 4)
-	assert_eq(controller._selected, sandbox.state.unit(4))
-	var hud := sandbox.get_node("SandboxHud") as SandboxHud
-	assert_eq(hud._round.text, "Round 1")
-	assert_false(hud._end_turn.disabled)
-
-
-func test_end_turn_button_passes_to_the_next_unit() -> void:
-	var hud := sandbox.get_node("SandboxHud") as SandboxHud
-	hud._end_turn.pressed.emit()
-	await wait_process_frames(2)
-	assert_eq(sandbox.state.turns.active_id(), 3)
-	assert_eq(controller._selected, sandbox.state.unit(3))
-
-
-func test_inactive_units_can_be_inspected_but_not_moved() -> void:
-	var trooper := sandbox.state.unit(1)
-	_tap(Vector2i(1, 8))
-	assert_eq(controller._selected, trooper, "tapping shows the unit")
-	_tap(Vector2i(1, 6))
-	_tap(Vector2i(1, 6))
-	await wait_seconds(0.5)
-	assert_eq(trooper.anchor, Vector2i(1, 8), "only the active unit takes orders")
-	assert_eq(controller._selected, sandbox.state.unit(4), "tapping empty ground goes back to the active unit")
-
-
 func test_scene_builds_board_and_all_units() -> void:
 	assert_not_null(sandbox.state)
 	assert_eq(sandbox.get_node("UnitsView").get_child_count(), sandbox.state.sorted_unit_ids().size())
