@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+[ext_resource type="Material" path="res://client/vfx/materials/particle_additive.tres" id="2_add"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_spark"]
+material = ExtResource("2_add")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.8, 1, 1, 0.6, 0.15, 1, 1, 0.35, 0, 0)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_flame"]
+material = ExtResource("2_add")
+size = Vector2(0.22, 0.22)
+
+[sub_resource type="Gradient" id="Gradient_flame"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.9, 0.5, 1, 1, 0.48, 0.1, 0.8, 0.54, 0.1, 0, 0)
+
+[node name="FireballFlare" type="Node3D"]
+script = ExtResource("1_piece")
+hold_seconds = 0.05
+fade_seconds = 0.3
+
+[node name="Embers" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 16
+lifetime = 0.25
+one_shot = true
+explosiveness = 0.9
+mesh = SubResource("QuadMesh_spark")
+direction = Vector3(0, 0, 1)
+spread = 60.0
+gravity = Vector3(0, -1, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.2
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_spark")

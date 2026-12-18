@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+[ext_resource type="Material" path="res://client/vfx/materials/particle_additive.tres" id="2_add"]
+[ext_resource type="Texture2D" path="res://client/vfx/materials/soft_dot.tres" id="3_dot"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_spark"]
+material = ExtResource("2_add")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.8, 1, 1, 0.6, 0.15, 1, 1, 0.35, 0, 0)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_flame"]
+material = ExtResource("2_add")
+size = Vector2(0.22, 0.22)
+
+[sub_resource type="Gradient" id="Gradient_flame"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.9, 0.5, 1, 1, 0.48, 0.1, 0.8, 0.54, 0.1, 0, 0)
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+radius = 0.07
+height = 0.14
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
+shading_mode = 0
+albedo_color = Color(1, 0.95, 0.69, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_glow"]
+size = Vector2(0.55, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glow"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.5, 0.1, 0.9)
+albedo_texture = ExtResource("3_dot")
+billboard_mode = 1
+
+[node name="FireballCore" type="Node3D"]
+script = ExtResource("1_piece")
+fade_seconds = 0.45
+hide_on_stop = Array[NodePath]([NodePath("Core"), NodePath("Glow")])
+
+[node name="Core" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_core")
+material_override = SubResource("StandardMaterial3D_core")
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_glow")
+material_override = SubResource("StandardMaterial3D_glow")
+
+[node name="FlameTrail" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 28
+lifetime = 0.25
+local_coords = false
+mesh = SubResource("QuadMesh_flame")
+emission_shape = 1
+emission_sphere_radius = 0.05
+direction = Vector3(0, 0, -1)
+spread = 30.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.5
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_flame")
+
+[node name="Sparkles" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 20
+lifetime = 0.4
+local_coords = false
+mesh = SubResource("QuadMesh_spark")
+emission_shape = 1
+emission_sphere_radius = 0.08
+spread = 180.0
+gravity = Vector3(0, -3, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 1.5
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_spark")

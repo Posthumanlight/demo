@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+[ext_resource type="Material" path="res://client/vfx/materials/particle_additive.tres" id="2_add"]
+[ext_resource type="Material" path="res://client/vfx/materials/particle_smoke.tres" id="3_smoke"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_spark"]
+material = ExtResource("2_add")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.8, 1, 1, 0.6, 0.15, 1, 1, 0.35, 0, 0)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_flame"]
+material = ExtResource("2_add")
+size = Vector2(0.22, 0.22)
+
+[sub_resource type="Gradient" id="Gradient_flame"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.9, 0.5, 1, 1, 0.48, 0.1, 0.8, 0.54, 0.1, 0, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_puff"]
+material = ExtResource("2_add")
+size = Vector2(0.3, 0.3)
+
+[sub_resource type="QuadMesh" id="QuadMesh_smoke"]
+material = ExtResource("3_smoke")
+size = Vector2(0.3, 0.3)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_smoke"]
+colors = PackedColorArray(0.35, 0.33, 0.3, 0.5, 0.25, 0.25, 0.25, 0)
+
+[node name="FireballBurst" type="Node3D"]
+script = ExtResource("1_piece")
+hold_seconds = 0.05
+fade_seconds = 0.8
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 40
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("QuadMesh_spark")
+spread = 180.0
+gravity = Vector3(0, -4, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 3.0
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_spark")
+
+[node name="Flame" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 14
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("QuadMesh_puff")
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_flame")
+
+[node name="Smoke" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 8
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.8
+mesh = SubResource("QuadMesh_smoke")
+emission_shape = 1
+emission_sphere_radius = 0.1
+direction = Vector3(0, 1, 0)
+spread = 40.0
+gravity = Vector3(0, 0.2, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.6
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_smoke")

@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://client/units/clip_spec.gd" id="1_7jyb6"]
 [ext_resource type="PackedScene" path="res://assets/units/f0_empire/t2_magi_noviate/magi_noviate.glb" id="2_06byo"]
 [ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_s4i8f"]
+[ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="4_vfxdef"]
+[ext_resource type="Resource" path="res://client/vfx/defs/fireball.tres" id="5_fireball"]
 
 [sub_resource type="Resource" id="Resource_418gf"]
 script = ExtResource("1_7jyb6")
@@ -44,5 +46,8 @@ clips = Dictionary[StringName, ExtResource("1_7jyb6")]({
 &"hit": SubResource("Resource_q45j2"),
 &"idle": SubResource("Resource_418gf"),
 &"move": SubResource("Resource_bxbwi")
+})
+vfx = Dictionary[StringName, ExtResource("4_vfxdef")]({
+&"attack_ranged": ExtResource("5_fireball")
 })
 vfx_tint = Color(1, 0.45, 0.85, 1)

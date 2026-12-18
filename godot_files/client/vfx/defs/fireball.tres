@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VfxDef" format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/fireball/fireball_flare.tscn" id="2_flare"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/fireball/fireball_core.tscn" id="3_core"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/fireball/fireball_burst.tscn" id="4_burst"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fireball"
+launch = ExtResource("2_flare")
+travel = ExtResource("3_core")
+impact = ExtResource("4_burst")
+speed = 9.0
+min_travel_seconds = 0.12
+max_travel_seconds = 0.6
+launch_lead_seconds = 0.06
+muzzle_forward = 0.3
+impact_hold_seconds = 0.1

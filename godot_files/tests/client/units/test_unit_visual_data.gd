@@ -123,3 +123,13 @@ func test_every_visual_clip_exists_and_core_actions_resolve() -> void:
 		if death != null:
 			var seconds := death.played_seconds(player.get_animation(death.clip).length)
 			assert_between(seconds, 1.0, 2.0, "%s: death takes about 1.5 s" % path)
+
+
+func test_magi_noviate_shoots_fireballs() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	var visual := UnitVisualCatalog.load_default().visual_for(load(units[&"magi_noviate"]))
+	var shot := visual.vfx_for(UnitAction.ATTACK_RANGED)
+	assert_not_null(shot)
+	if shot != null:
+		assert_eq(shot.id, &"fireball")
+		assert_true(shot.launch != null and shot.travel != null and shot.impact != null, "flare, fireball, burst")
