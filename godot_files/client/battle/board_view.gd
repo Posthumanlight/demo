@@ -44,4 +44,7 @@ func _terrain_layer(terrain: TerrainDef, cells: Array, color: Color, levels: int
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "Terrain_%s" % terrain.id
 	instance.multimesh = multimesh
+	if levels == 0:
+		# A flat tile is the ground: it receives shadows but has nothing to cast them on.
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return instance

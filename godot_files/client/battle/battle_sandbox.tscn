@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://client/battle/battle_sandbox.gd" id="1_root"]
 [ext_resource type="Script" path="res://client/battle/board_view.gd" id="2_board"]
@@ -6,27 +6,12 @@
 [ext_resource type="Script" path="res://client/battle/units_view.gd" id="4_units"]
 [ext_resource type="Script" path="res://client/battle/sandbox_controller.gd" id="5_controller"]
 [ext_resource type="Script" path="res://client/battle/sandbox_hud.gd" id="6_hud"]
-
-[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
-
-[sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_material")
-
-[sub_resource type="Environment" id="environment"]
-background_mode = 2
-sky = SubResource("sky")
-ambient_light_source = 3
-tonemap_mode = 2
+[ext_resource type="PackedScene" path="res://client/battle/lighting/battle_lighting.tscn" id="7_lighting"]
 
 [node name="BattleSandbox" type="Node3D"]
 script = ExtResource("1_root")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("environment")
-
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.9, 0.5, 0)
-shadow_enabled = true
+[node name="BattleLighting" parent="." instance=ExtResource("7_lighting")]
 
 [node name="Camera3D" type="Camera3D" parent="."]
 fov = 45.0

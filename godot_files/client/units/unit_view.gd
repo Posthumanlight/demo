@@ -65,6 +65,7 @@ static func _make_ring(size: int, color: Color) -> MeshInstance3D:
 	material.albedo_color = color
 	mesh.material = material
 	ring.mesh = mesh
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # a flat marker, not an object
 	ring.scale = Vector3(1.0, 0.15, 1.0)  # flatten the tube into a disc rim
 	ring.position = Vector3(0.0, RING_LIFT, 0.0)
 	return ring
