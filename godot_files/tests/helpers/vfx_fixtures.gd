@@ -1,0 +1,54 @@
+class_name VfxFixtures
+extends RefCounted
+## Test-only VFX content built in code: a small piece scene and fast effect defs.
+
+
+## A VfxPiece with "Sparks" (CPUParticles3D, tinted), "Core" (a mesh, tinted, hidden on stop) and "Flash"
+## (a mesh faded on stop).
+static func piece_scene(hold := 0.0, fade := 0.02) -> PackedScene:
+	var piece := VfxPiece.new()
+	piece.name = "Piece"
+	piece.hold_seconds = hold
+	piece.fade_seconds = fade
+	var sparks := CPUParticles3D.new()
+	sparks.name = "Sparks"
+	sparks.amount = 4
+	sparks.lifetime = 0.02
+	_attach(piece, sparks)
+	_attach(piece, _mesh("Core"))
+	_attach(piece, _mesh("Flash"))
+	piece.tint_targets = [NodePath("Sparks"), NodePath("Core")]
+	piece.hide_on_stop = [NodePath("Core")]
+	piece.fade_on_stop = [NodePath("Flash")]
+	var scene := PackedScene.new()
+	scene.pack(piece)
+	piece.free()
+	return scene
+
+
+## A fast effect: travel clamps to 0.02..0.05 s.
+static func def(launch := true, travel := true, impact := true) -> VfxDef:
+	var result := VfxDef.new()
+	result.id = &"test_vfx"
+	result.launch = piece_scene() if launch else null
+	result.travel = piece_scene() if travel else null
+	result.impact = piece_scene() if impact else null
+	result.speed = 100.0
+	result.min_travel_seconds = 0.02
+	result.max_travel_seconds = 0.05
+	return result
+
+
+static func _mesh(node_name: String) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.name = node_name
+	mesh.mesh = SphereMesh.new()
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.material_override = material
+	return mesh
+
+
+static func _attach(piece: Node3D, child: Node3D) -> void:
+	piece.add_child(child)
+	child.owner = piece
