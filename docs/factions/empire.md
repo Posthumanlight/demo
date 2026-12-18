@@ -10,8 +10,13 @@ Magi Noviate|Young battle-mage of the Empire's academies, casting bolts from an 
 
 *Placeholder stats (M11, first 3D model): hp 8, attack 3, defence 1, range 4, move 4, speed 5. Data:
 `data/units/f0_empire/t2_magi_noviate/magi_noviate.tres`; visual: `client/units/visuals/f0_empire/t2_magi_noviate/`.*
-### Tier 3
+Tier 3
 Legionaries >
-### Tier 4
-Golem
-### Tier 5 
+Tier 4
+Assasins > 
+Tier 5 
+Katafractes >
+Tier 6.
+Archimagos >
+Tier 7.
+Palatinates > |
