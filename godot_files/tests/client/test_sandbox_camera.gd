@@ -56,6 +56,29 @@ func test_rig_drives_the_scene_camera() -> void:
 	assert_eq(rig.camera, camera)
 
 
+## Every event goes to both the rig and the battle controller (GUT's own output panel covers the viewport, so
+## events are handed over directly, as in the other sandbox tests): the rig pans, the controller sees no tap.
+func test_right_drag_pans_without_selecting() -> void:
+	watch_signals(controller)
+	var at := _screen(_inactive_unit_cell())
+	var start := rig.target.focus
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_RIGHT
+	press.pressed = true
+	press.position = at
+	var motion := InputEventMouseMotion.new()
+	motion.position = at + Vector2(60, 0)
+	motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	release.position = motion.position
+	for e: InputEvent in [press, motion, release]:
+		rig._unhandled_input(e)
+		controller._unhandled_input(e)
+	assert_lt(rig.target.focus.x, start.x, "the board followed the cursor to the right")
+	assert_signal_not_emitted(controller, "selection_changed")
+
+
 func test_battle_starts_fully_zoomed_out() -> void:
 	var grid := sandbox.state.grid
 	assert_eq(rig.target.zoom, 1.0)

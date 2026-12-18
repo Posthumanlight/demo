@@ -16,7 +16,7 @@ Every camera feature can be used by touch; the mouse and keys are desktop conven
 | Action | Touch | Mouse | Keys (rebindable actions) |
 |--------|-------|-------|---------------------------|
 | Zoom in / out | Pinch two fingers | Wheel (a touchpad pinch arrives as Ctrl+wheel) | `+` / `-`, keypad `+` / `-` (`camera_zoom_in` / `camera_zoom_out`) |
-| Pan | Drag with two fingers | (none) | WASD or arrow keys (`camera_pan_left/right/up/down`) |
+| Pan | Drag with two fingers | Drag with the right button held | WASD or arrow keys (`camera_pan_left/right/up/down`) |
 
 - Pan keys are physical keys, so WASD sits in the same place on any keyboard layout. Zoom keys follow the
   printed key (`+` / `-` wherever the layout puts them). Bindings from the project settings win over the
@@ -40,6 +40,8 @@ Every camera feature can be used by touch; the mouse and keys are desktop conven
 
 - A two-finger drag moves the board with the fingers (the ground under them follows them). Pinching and dragging
   work together in one gesture.
+- A right-button drag grabs the board the same way: the ground point under the cursor stays under it. It follows
+  the cursor exactly, with no glide. A right click without moving does nothing; the left button stays for taps.
 - Keyboard panning moves at the same speed on screen at any zoom (it is faster in world units when zoomed out).
 
 ## 4. Limits and motion
@@ -49,11 +51,12 @@ Every camera feature can be used by touch; the mouse and keys are desktop conven
 - Every battle starts fully zoomed out on the centre of the board, and so does a battle restarted on a newly
   generated map.
 - The camera glides: inputs set where it should go and it eases there quickly, the same at any frame rate.
+  The one exception is the right-button drag, which follows the cursor exactly.
 - The camera never moves by itself during play (no following units).
 
 ## 5. Future
 
 - *Future:* rotation (Q/E, a two-finger twist); the camera already has a heading, fixed for now.
-- *Future:* one-finger / mouse drag panning, if playtests ask for it.
+- *Future:* one-finger / left-button drag panning, if playtests ask for it.
 - *Future:* optionally glide to the active unit when it is off-screen.
 - *Future:* an adventure-map camera: the same rig with its own tuning.

@@ -98,6 +98,26 @@ func test_pan_screen_drags_ground() -> void:
 	assert_almost_eq(_seen_ground(b).distance_to(grabbed), 0.0, EPS)
 
 
+func test_immediate_pan_moves_the_view_at_once() -> void:
+	rig.profile.smoothing = 12.0
+	rig.zoom_at(-0.5, _centre())
+	rig.snap()
+	var a := _centre()
+	var b := a + Vector2(-80, 50)
+	var grabbed := _seen_ground(a)
+	rig.pan_screen(a, b, true)
+	assert_almost_eq(_seen_ground(b).distance_to(grabbed), 0.0, EPS, "no advance needed")
+	assert_true(rig.current.is_near(rig.target, 1e-5))
+
+
+func test_immediate_pan_keeps_a_zoom_glide() -> void:
+	rig.profile.smoothing = 12.0
+	rig.zoom_at(-0.3, _centre())
+	rig.pan_screen(_centre(), _centre() + Vector2(30, 0), true)
+	assert_eq(rig.current.zoom, 1.0, "the zoom still eases")
+	assert_almost_eq(rig.target.zoom, 0.7, 1e-5)
+
+
 func test_pan_view_directions() -> void:
 	rig.zoom_at(-0.5, _centre())
 	var start := rig.target.focus

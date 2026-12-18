@@ -74,13 +74,18 @@ func zoom_at(delta: float, screen_pos: Vector2) -> void:
 	target.focus = _bounds.clamp_focus(target.focus)
 
 
-## Drags the ground: the point under `from` ends up under `to`.
-func pan_screen(from: Vector2, to: Vector2) -> void:
+## Drags the ground: the point under `from` ends up under `to`. `immediate` also moves the view itself by the
+## same amount (no easing for the pan, so a grabbed point never lags the cursor); a zoom glide keeps easing.
+func pan_screen(from: Vector2, to: Vector2, immediate := false) -> void:
 	var grabbed: Variant = _ground_under(target, from)
 	var landed: Variant = _ground_under(target, to)
 	if grabbed == null or landed == null:
 		return
+	var before := target.focus
 	target.focus = _bounds.clamp_focus(target.focus + (grabbed as Vector3) - (landed as Vector3))
+	if immediate:
+		current.focus = _bounds.clamp_focus(current.focus + target.focus - before)
+		_apply()
 
 
 ## Moves the focus by `offset` world units along the screen's right (x) and up (y) directions on the ground.

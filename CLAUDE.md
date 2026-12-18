@@ -343,7 +343,8 @@ Target layout under `godot_files/`:
     pinch scale → zoom); tuning is a `CameraProfile` `.tres` (`client/camera/profiles/`). Bounds are a
     `CameraBounds` strategy (`RectCameraBounds`).
   - **Controls are `CameraInput` strategies** (`client/camera/inputs/`: `TouchGestureInput` over the pure
-    `TwoFingerGesture`, `WheelZoomInput`, `KeyboardCameraInput`), installed by the composition root
+    `TwoFingerGesture`, `WheelZoomInput`, `MouseDragPanInput` (right-button drag, `pan_screen(..., immediate)`,
+    no easing), `KeyboardCameraInput`), installed by the composition root
     (`CameraInputs.create_default()`); a new control is one class. The rig keeps them in an untyped `Array` and
     never names an input class (acyclic). Key actions are `CameraInputActions` (registered at runtime if missing).
   - A second finger emits `CameraRig.gesture_started`; the sandbox wires it to `SandboxController.cancel_tap()`, so a
