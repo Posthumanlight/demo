@@ -18,6 +18,8 @@ const NO_UNIT := -1
 ## After the deploying side changes, input waits this long, so a double tap on Ready can't skip the next side's
 ## deployment (hot-seat: the device is handed over).
 const HANDOVER_SECONDS := 0.4
+## Shown when Ready is pressed while events play or during the handover pause.
+const WAIT_MESSAGE := "Wait a moment, then press Ready again."
 
 var _state: BattleState
 var _services: BattleServices
@@ -48,9 +50,12 @@ func open() -> void:
 	_after_play()
 
 
-## Ready for the deploying side (the HUD's Ready button). Ignored while events play.
+## Ready for the deploying side (the HUD's Ready button). Ignored, with WAIT_MESSAGE, while events play.
 func confirm_side() -> void:
-	if _busy or _state == null or not _state.deployment.is_open():
+	if _busy:
+		order_rejected.emit(WAIT_MESSAGE)
+		return
+	if _state == null or not _state.deployment.is_open():
 		return
 	await _run([ConfirmDeploymentOrder.new(_state.deployment.current_side())])
 

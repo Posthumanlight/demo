@@ -120,7 +120,7 @@ func test_tap_2x2_at_zone_edge_stays_inside() -> void:
 	assert_eq(_deployment().selected_unit_id(), 1)
 	await _tap(Vector2i(2, 2))
 	var unit := sandbox.state.unit(1)
-	assert_eq(unit.anchor, Vector2i(1, 1), "the first anchor (row-major) whose footprint covers the tapped cell")
+	assert_eq(unit.anchor, Vector2i(1, 1), "the covering anchor nearest the unit")
 	assert_true(sandbox.state.deployment.zone_for(1).contains_footprint(unit.anchor, 2))
 
 
@@ -159,6 +159,7 @@ func test_ready_twice_starts_round_1_and_hands_over() -> void:
 func test_ready_pressed_twice_while_busy_counts_once() -> void:
 	_hud().deployment_panel._ready_button.pressed.emit()
 	_hud().deployment_panel._ready_button.pressed.emit()
+	assert_eq(_hud()._status.text, DeploymentController.WAIT_MESSAGE, "the ignored press says why")
 	await _settle()
 	assert_eq(sandbox.state.deployment.current_side(), 2)
 	assert_false(sandbox.state.turns.has_started())
@@ -243,3 +244,13 @@ func test_remove_last_unit_of_a_side_refused() -> void:
 	await _press(_panel()._remove_button)
 	assert_eq(sandbox.state, before, "the battle was not rebuilt")
 	assert_eq(_hud()._status.text, "A side needs at least one unit.")
+
+
+func test_overlay_toggles_set_during_turn_0_reach_the_battle_controller() -> void:
+	_hud()._zones_toggle.button_pressed = true
+	_hud()._zoc_toggle.button_pressed = true
+	await _press_ready()
+	await _press_ready()
+	var controller := sandbox.get_node("SandboxController") as SandboxController
+	assert_true(controller.show_deploy, "the Zones checkbox is on, so the zones show")
+	assert_true(controller.show_zoc, "the ZoC checkbox is on, so the ZoC shows")

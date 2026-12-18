@@ -48,13 +48,23 @@ static func legal_anchors(state: BattleState, side: int, size: int, ignore_id: i
 	return out
 
 
-## Where a tap on `cell` puts `unit`: `cell` itself if that anchor is legal, else the first legal anchor
-## (row-major) whose footprint covers `cell`; Reachability.NO_ANCHOR if none does.
+## Where a tap on `cell` puts `unit`: of the legal anchors whose footprint covers `cell`, the one nearest the unit's
+## anchor (GridMath.distance of the offset), ties by smaller y, then x; Reachability.NO_ANCHOR if none. Like battle
+## mode's Reachability.best_stop_covering, so a 2x2 tapped one cell past its edge moves by one cell.
 static func anchor_covering(state: BattleState, unit: BattleUnit, cell: Vector2i) -> Vector2i:
-	var anchors := legal_anchors(state, unit.side, unit.size(), unit.id)
-	if anchors.has(cell):
-		return cell
-	for anchor in anchors:
-		if Footprint.contains(anchor, unit.size(), cell):
-			return anchor
-	return Reachability.NO_ANCHOR
+	var zone := state.deployment.zone_for(unit.side)
+	if zone == null:
+		return Reachability.NO_ANCHOR
+	var size := unit.size()
+	var best := Reachability.NO_ANCHOR
+	var best_distance := 0
+	for dy in size:
+		for dx in size:
+			var anchor := cell - Vector2i(dx, dy)
+			if not zone.contains_footprint(anchor, size) or not state.can_place(anchor, size, unit.id):
+				continue
+			var distance := GridMath.distance(anchor - unit.anchor)
+			if best == Reachability.NO_ANCHOR or distance < best_distance 					or (distance == best_distance and (anchor.y < best.y or (anchor.y == best.y and anchor.x < best.x))):
+				best = anchor
+				best_distance = distance
+	return best

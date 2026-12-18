@@ -276,6 +276,15 @@ func show_provenance(text: String) -> void:
 	_provenance.text = text
 
 
+## Whether the Zones / ZoC overlay checkboxes are on (a battle controller created later picks them up).
+func zones_shown() -> bool:
+	return _zones_toggle.button_pressed
+
+
+func zoc_shown() -> bool:
+	return _zoc_toggle.button_pressed
+
+
 ## A restarted battle starts with the overlays off.
 func reset_toggles() -> void:
 	_zones_toggle.set_pressed_no_signal(false)

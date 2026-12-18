@@ -111,3 +111,20 @@ func test_anchor_covering_picks_covering_anchor_for_2x2_at_edge() -> void:
 func test_anchor_covering_outside_zone_is_none() -> void:
 	var state := _state()
 	assert_eq(DeploymentRules.anchor_covering(state, state.unit(1), Vector2i(4, 0)), Reachability.NO_ANCHOR)
+
+
+## Like battle mode (Reachability.best_stop_covering): a tap picks the covering anchor nearest the unit, so a 2x2
+## can be nudged by one cell.
+func test_anchor_covering_nudges_a_2x2_by_one_cell() -> void:
+	var west: Array = []
+	for y in 4:
+		for x in 4:
+			west.append(Vector2i(x, y))
+	var state := BattleBuilder.new().map(["........", "........", "........", "........"]) \
+		.unit(1, Vector2i(0, 0), 2).unit(2, Vector2i(7, 3)) \
+		.deploy_zone([1], west).deploy_zone([2], [Vector2i(7, 3)]).build()
+	state.deployment.open(PackedInt32Array([1, 2]))
+	var big := state.unit(1)
+	assert_eq(DeploymentRules.anchor_covering(state, big, Vector2i(2, 0)), Vector2i(1, 0), "one cell right")
+	assert_eq(DeploymentRules.anchor_covering(state, big, Vector2i(0, 2)), Vector2i(0, 1), "one cell down")
+	assert_eq(DeploymentRules.anchor_covering(state, big, Vector2i(3, 3)), Vector2i(2, 2), "nearest covering anchor")

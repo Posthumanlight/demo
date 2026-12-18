@@ -38,9 +38,9 @@ empty.
 
 A unit of another side gives `NOT_DEPLOYING_SIDE`; an unknown unit `UNKNOWN_UNIT`.
 
-**Tapping (client):** with a unit selected, the tapped cell is the new anchor if that is legal; otherwise the first
-legal anchor (row-major: y, then x) whose footprint covers the tapped cell. So a 2x2 tapped on the zone's last
-column lands one column further in.
+**Tapping (client):** with a unit selected, a tap picks, of the legal anchors whose footprint covers the tapped cell,
+the one nearest the unit's current anchor (ties: smaller y, then x), as a move does in battle. So a 2x2 tapped one
+cell past its right edge moves one cell right, and one tapped on the zone's last column stays inside the zone.
 
 ## 4. Battle start
 
@@ -79,7 +79,8 @@ game rule):
   from the first side. Both are ignored while events are playing.
 
 After a side's Ready the panel waits a moment before the next side can act, so a double tap on Ready can't skip a
-side's deployment (hot-seat).
+side's deployment (hot-seat); a Ready pressed meanwhile is ignored with "Wait a moment, then press Ready again."
+The Zones and ZoC overlays switched on during turn 0 apply from round 1.
 
 ## 7. Asynchronous play (Future)
 

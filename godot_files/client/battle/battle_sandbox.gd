@@ -179,6 +179,9 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	add_child(_controller)
 	_controller.deploy_cells = _deploy_cells(current_scenario)
 	_controller.setup(state, _services, events, _highlights, _camera)
+	# Overlays switched on during turn 0 (no battle controller then) apply from round 1.
+	_controller.show_deploy = _hud.zones_shown()
+	_controller.show_zoc = _hud.zoc_shown()
 	_camera_rig.gesture_started.connect(_controller.cancel_tap)
 	var services := _services
 	var hud := _hud
