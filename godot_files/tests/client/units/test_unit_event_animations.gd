@@ -5,6 +5,10 @@ var _state: BattleState
 var _stage: UnitsView
 var _factory: FakeFigureFactory
 var _player: BattleEventPlayer
+## Names of the nodes added to the stage (VFX pieces: Launch, Travel, Impact, Cell).
+var _spawned: Array[String] = []
+## Where each spawned node entered the stage (one-shot pieces free themselves soon after).
+var _spawned_at: Dictionary[String, Vector3] = {}
 
 
 func before_each() -> void:
@@ -14,8 +18,27 @@ func before_each() -> void:
 	_stage = UnitsView.new()
 	add_child_autofree(_stage)
 	_stage.build(_state, SidePalette.new(), _factory)
+	_spawned.clear()
+	_spawned_at.clear()
+	_stage.child_entered_tree.connect(_record)
 	_player = BattleEventPlayer.new()
-	UnitEventAnimations.register(_player, _stage)
+	var bolt := VfxFixtures.ability_visual(&"bolt", VfxFixtures.def())
+	UnitEventAnimations.register(_player, _stage, VfxFixtures.battle_vfx(_stage, [bolt]))
+
+
+func _record(node: Node) -> void:
+	var name_text := String(node.name)
+	for phase in ["Launch", "Travel", "Impact", "Cell"]:
+		if name_text.contains(phase):
+			_spawned.append(phase)
+			_spawned_at[phase] = (node as Node3D).position
+
+
+func _unit_vfx(type_id: StringName, slots: Dictionary) -> void:
+	var visual := UnitVisualDef.new()
+	visual.unit_id = type_id
+	visual.vfx.assign(slots)
+	_factory.visuals[type_id] = visual
 
 
 func _play(event: BattleEvent) -> void:
@@ -47,12 +70,34 @@ func test_move_toggles_locomotion_and_ends_on_the_path_end() -> void:
 	assert_almost_eq(_figure(1).rotation.y, PI / 2.0, 0.0001, "faces its last step (+X)")
 
 
-func test_ranged_attack_plays_the_ranged_action_and_cleans_up_its_projectile() -> void:
+func test_ranged_attack_without_visual_uses_default_shot_and_cleans_up() -> void:
 	await _play(AttackEvent.new(1, 2, false))
 	assert_true(_figure(1).played(UnitAction.ATTACK_RANGED))
-	await wait_process_frames(2)
-	assert_eq(_stage.get_child_count(), 3, "the projectile is gone")
+	assert_eq(_spawned, ["Launch", "Travel", "Impact"] as Array[String])
+	await wait_seconds(0.15)
+	assert_eq(_stage.get_child_count(), 3, "the pieces are gone")
 	assert_almost_eq(_figure(1).rotation.y, PI / 2.0, 0.0001, "faces the target")
+
+
+func test_ranged_attack_plays_the_units_own_vfx() -> void:
+	_unit_vfx(&"u1", {UnitAction.ATTACK_RANGED: VfxFixtures.def(false, false, true)})
+	await _play(AttackEvent.new(1, 2, false))
+	assert_eq(_spawned, ["Impact"] as Array[String], "the unit's impact-only effect, not the default shot")
+	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(2))), 0.0, 0.0001)
+
+
+func test_melee_attack_plays_impact_vfx_at_lunge_peak() -> void:
+	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
+	var home := _stage.view(1).position
+	await _play(AttackEvent.new(1, 3, true))
+	assert_eq(_spawned, ["Impact"] as Array[String])
+	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(3))), 0.0, 0.0001)
+	assert_eq(_stage.view(1).position, home)
+
+
+func test_melee_attack_without_vfx_spawns_nothing() -> void:
+	await _play(AttackEvent.new(1, 3, true))
+	assert_eq(_spawned, [] as Array[String])
 
 
 func test_melee_attack_lunges_and_returns_home() -> void:
@@ -111,10 +156,33 @@ func test_revive_rebuilds_the_view_from_the_event() -> void:
 func test_ability_plays_cast_on_the_caster() -> void:
 	var affected: Array[int] = [2]
 	var cells: Array[Vector2i] = [Vector2i(3, 0)]
-	await _play(AbilityUsedEvent.new(1, &"bolt", AbilityTarget.unit(2), affected, cells))
+	await _play(AbilityUsedEvent.new(1, &"quake", AbilityTarget.unit(2), affected, cells))
 	assert_true(_figure(1).played(UnitAction.CAST))
-	await wait_seconds(0.5)
-	assert_eq(_stage.get_child_count(), 3, "the area flash is gone")
+
+
+func test_ability_with_visual_shoots_from_caster_to_target() -> void:
+	var affected: Array[int] = [2]
+	var cells: Array[Vector2i] = [Vector2i(3, 0)]
+	await _play(AbilityUsedEvent.new(1, &"bolt", AbilityTarget.unit(2), affected, cells))
+	assert_eq(_spawned, ["Launch", "Travel", "Impact", "Cell"] as Array[String])
+	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(2))), 0.0, 0.0001)
+
+
+func test_commander_ability_plays_impact_only() -> void:
+	var affected: Array[int] = []
+	var cells: Array[Vector2i] = [Vector2i(2, 1)]
+	await _play(AbilityUsedEvent.new(99, &"bolt", AbilityTarget.at_cell(Vector2i(2, 1)), affected, cells))
+	assert_eq(_spawned, ["Impact", "Cell"] as Array[String], "no caster on the board: no launch or travel")
+
+
+func test_ability_area_spawns_one_cell_piece_per_cell_and_cleans_up() -> void:
+	var affected: Array[int] = []
+	var cells: Array[Vector2i] = [Vector2i(2, 1), Vector2i(3, 1)]
+	await _play(AbilityUsedEvent.new(1, &"quake", AbilityTarget.at_cell(Vector2i(2, 1)), affected, cells))
+	assert_eq(_spawned, ["Cell", "Cell"] as Array[String], "the default visual: a piece per cell, no shot")
+	assert_almost_eq(_spawned_at["Cell"].distance_to(BoardCoords.cell_center(Vector2i(3, 1))), 0.05, 0.0001)
+	await wait_seconds(0.15)
+	assert_eq(_stage.get_child_count(), 3, "the cell pieces are gone")
 
 
 ## The hit lands when the bolt does: playback moves on to the damage once the projectile arrives, and the
@@ -125,7 +193,7 @@ func test_attack_returns_when_the_projectile_lands() -> void:
 	var started := Time.get_ticks_msec()
 	await _play(AttackEvent.new(1, 2, false))
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
-	assert_lt(seconds, 0.1 + AttackAnimation.SHOT_SECONDS + 0.15, "returned after impact + flight")
+	assert_lt(seconds, 0.1 + VfxFixtures.def().max_travel_seconds + 0.15, "returned after impact + flight")
 
 
 ## The damage number starts above the name label, not on top of it.

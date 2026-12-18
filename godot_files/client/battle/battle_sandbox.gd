@@ -39,12 +39,15 @@ var _rules: RulesData
 var _services: BattleServices
 ## Unit figures: models from the shipped unit visuals, blocks for units without one.
 var _figures: FigureFactory
+## Attack and ability effects on the units stage (shipped ability visuals and defaults).
+var _vfx: BattleVfx
 
 
 func _ready() -> void:
 	_rules = RulesData.load_default()
 	_services = BattleServices.create_default(_rules)
 	_figures = FigureFactory.new(UnitVisualCatalog.load_default())
+	_vfx = BattleVfx.create_default(_units)
 	_camera_rig = CameraRig.new()
 	_camera_rig.name = "CameraRig"
 	_camera_rig.profile = camera_profile
@@ -110,7 +113,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_camera_rig.frame_area(BoardCoords.board_rect(state.grid))
 
 	var events := BattleEventPlayer.new()
-	UnitEventAnimations.register(events, _units)
+	UnitEventAnimations.register(events, _units, _vfx)
 	_sites.register_animations(events)
 	_hud.register_animations(events, state)
 	_hud.set_side_palette(_palette)

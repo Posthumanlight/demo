@@ -23,7 +23,7 @@ func spawn(scene: PackedScene, at: Vector3, toward: Vector3, tint: Color) -> Vfx
 		return null
 	piece.position = at
 	_face(piece, toward - at)
-	_host.add_child(piece)
+	_host.add_child(piece, true)  # readable names (Cell, Cell2): pieces stay identifiable in the scene tree
 	piece.apply_tint(tint)
 	return piece
 

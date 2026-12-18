@@ -39,6 +39,25 @@ static func def(launch := true, travel := true, impact := true) -> VfxDef:
 	return result
 
 
+## Battle VFX over `host` with fast test defaults: ranged attacks shoot def() (Launch, Travel, Impact) and
+## abilities without a visual of their own play a "Cell" piece per area cell. `ability_visuals` fill the catalog.
+static func battle_vfx(host: Node3D, ability_visuals: Array = []) -> BattleVfx:
+	var defaults := BattleVfxDefaults.new()
+	defaults.attack = {UnitAction.ATTACK_RANGED: def()}
+	defaults.ability = ability_visual(&"", null)
+	return BattleVfx.create(host, AbilityVisualCatalog.from_defs(ability_visuals).value, defaults)
+
+
+## An ability visual whose area cells play a "Cell" piece (held 0.02 s).
+static func ability_visual(ability_id: StringName, vfx: VfxDef) -> AbilityVisualDef:
+	var visual := AbilityVisualDef.new()
+	visual.ability_id = ability_id
+	visual.vfx = vfx
+	visual.cell_piece = piece_scene(0.0, 0.02, "Cell")
+	visual.cell_hold_seconds = 0.02
+	return visual
+
+
 static func _mesh(node_name: String) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	mesh.name = node_name
