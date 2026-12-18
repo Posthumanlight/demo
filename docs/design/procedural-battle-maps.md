@@ -87,7 +87,7 @@ alliance's zone: largest stacks first, then placement order, the zone's front co
 row-major. The E zone (slot 1) packs as the image of the W zone (slot 0): under `MIRROR` its columns go west to
 east with rows top to bottom; under `POINT` its rows also go **bottom to top**, so an army that mirrors the other
 lands on the point images of its anchors (no top/bottom skew between the sides). The same packing decides whether
-a zone is big enough (§6.6). A deployment step for players is *Future* (§12).
+a zone is big enough (§6.6). Players can then rearrange them in turn 0 ([deployment.md](deployment.md)).
 
 ### 3.3 Map sizes
 
@@ -691,8 +691,9 @@ changes to it.
   a ruined city makes *ruins* likely, open plains make *open* and *centre* likely.
 - **Battle sites:** towns, bridges and forts as hand-made maps or stamps with asymmetric roles
   (attacker/defender), replacing symmetry with role-based fairness.
-- **Deployment step:** players place their stacks inside their zone before round 1 (async-friendly: placements
-  are submitted like orders, hidden until all sides submit).
+- **Deployment step:** implemented for hot-seat play ([deployment.md](deployment.md)): before round 1 each side
+  rearranges its stacks inside its zone, then Ready. *Future*: on the server, placements hidden until all sides
+  submit.
 
 ---
 

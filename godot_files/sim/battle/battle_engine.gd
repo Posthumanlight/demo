@@ -12,6 +12,8 @@ extends RefCounted
 ##      stopped: the cost of an accepted order is always paid);
 ##   5. settle the flow: victory check and end of turn (the cost ended it, or the active actor left), whose
 ##      events go through the queue too, repeated until nothing more is due.
+## Deployment orders (their handler's phase is OrderPhase.DEPLOYMENT, docs/design/deployment.md) skip steps 1 and 3:
+## they are valid only while a side deploys, which their handler checks (DeploymentRules), and cost nothing.
 ## A rejected order leaves the state untouched. The engine knows no order types.
 
 const Code = OrderResult.Code
@@ -27,16 +29,21 @@ func _init(processor: BattleOrderProcessor, sequencer: TurnSequencer, dispatcher
 	_dispatcher = dispatcher
 
 
-## Starts round 1 (once). Returns the opening events (with whatever they triggered).
+## Opens the battle (once): the deployment phase if the battle has deploy zones (round 1 starts after the last
+## side's Ready), else round 1 at once. Returns the opening events (with whatever they triggered).
 func start_battle(state: BattleState) -> Array[BattleEvent]:
-	if state.turns.has_started():
+	if state.turns.has_started() or state.deployment.is_open():
 		return []
+	if state.deployment.is_pending():
+		return _settle(state, _sequencer.open_deployment(state))
 	return _settle(state, _sequencer.start_battle(state))
 
 
 func validate(state: BattleState, order: BattleOrder) -> OrderResult:
 	if state.is_over():
 		return OrderResult.fail(Code.BATTLE_OVER, "the battle is over")
+	if _processor.phase_of(order) == OrderPhase.DEPLOYMENT:
+		return _processor.validate(state, order)
 	if not state.turns.has_started():
 		return OrderResult.fail(Code.BATTLE_NOT_STARTED, "the battle has not started")
 	if not state.turns.is_active(order.actor_id()):

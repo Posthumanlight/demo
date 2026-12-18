@@ -238,13 +238,22 @@ func _duel_template() -> BattleScenarioDef:
 	return b.scenario()
 
 
+## Opens the battle and confirms every side's deployment as placed (generated maps have deploy zones), so round 1
+## starts.
+func _start_after_deployment(state: BattleState) -> void:
+	_services.engine.start_battle(state)
+	while state.deployment.is_open():
+		var r := _services.engine.submit(state, ConfirmDeploymentOrder.new(state.deployment.current_side()))
+		assert_true(r.is_ok(), r.message)
+
+
 func test_ending_a_move_on_generated_site_a_captures_it() -> void:
 	var template := _duel_template()
 	var generated := _generate(template, _preset("open"), 1)
 	var built := GeneratedScenarioBuilder.build(template, generated, _rules)
 	assert_true(built.is_ok(), str(built.errors))
 	var state: BattleState = BattleFactory.from_scenario(built.value, _rules, 1).value
-	_services.engine.start_battle(state)
+	_start_after_deployment(state)
 	var unit := state.unit(state.turns.active_id())
 	assert_eq(unit.side, 1)
 	var site_a := (built.value as BattleScenarioDef).objectives.sites[0]

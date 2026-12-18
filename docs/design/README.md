@@ -17,6 +17,7 @@ Game-design specifications for Metawars, one file per feature.
 | [abilities.md](abilities.md) | Active, passive, trigger, aura and reaction abilities; costs; operations | Passive and active abilities implemented (targeting, pool and cooldown costs, turn flags, `deal_damage`, `resurrect`, `grant_extra_turn`); charges, triggers, auras, reactions: Future |
 | [commanders-in-battle.md](commanders-in-battle.md) | Off-grid commander in the turn order, stats, Tactics Points, passives, skills, army bonuses | Implemented (core, stats, TP, own passives, battle skills; army bonuses, TP regeneration: Future) |
 | [objectives-and-victory.md](objectives-and-victory.md) | Victory points, objectives, points of interest, battle end | Last alliance standing implemented; rest Future |
+| [deployment.md](deployment.md) | Turn 0: each side rearranges its units in its deploy zone, then Ready | Implemented for hot-seat play (server hiding, AI: Future) |
 | [procedural-battle-maps.md](procedural-battle-maps.md) | Random battle map generator: presets, symmetry, measure and repair, deploy zones | Implemented for 1v1 (*open*, *chokepoints*, *flanks*, plains); other presets and layouts: Future |
 
 ### Presentation

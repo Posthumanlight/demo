@@ -44,13 +44,33 @@ func start_battle(state: BattleState) -> Array[BattleEvent]:
 	return events
 
 
+## Opens the deployment phase (docs/design/deployment.md): the sides with a deploy zone and a living unit deploy in
+## ascending order, the first one now. With no such side the battle starts at once.
+func open_deployment(state: BattleState) -> Array[BattleEvent]:
+	var sides := PackedInt32Array()
+	for side in state.relations.side_ids():
+		if state.deployment.zone_for(side) != null and state.side_in_battle(side):
+			sides.append(side)
+	sides.sort()
+	if sides.is_empty():
+		state.deployment.finish()
+		return start_battle(state)
+	state.deployment.open(sides)
+	var events: Array[BattleEvent] = [DeploymentTurnStartedEvent.new(sides[0])]
+	return events
+
+
 ## Called after every resolved action and after every batch of flow events has been through the trigger
-## queue. If the active actor has left the battle during its turn (from any cause: its own order's triggers,
+## queue. During deployment it hands the phase on once the deploying side is Ready (and starts the battle after
+## the last side). If the active actor has left the battle during its turn (from any cause: its own order's triggers,
 ## turn_started triggers; a commander whose side was wiped out), its turn ends at once and then victory is
 ## checked (turn-order-and-actions.md §4.1). Otherwise: victory is checked, then the turn ends if it ended.
 ## Idempotent: returns [] when nothing is due, so callers can repeat it until the flow settles.
 func after_action(state: BattleState) -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = []
+	if state.deployment.is_open():
+		_advance_deployment(state, events)
+		return events
 	if not state.turns.has_started() or state.outcome != null:
 		return events
 	if state.actor(state.turns.active_id()) == null:
@@ -59,6 +79,17 @@ func after_action(state: BattleState) -> Array[BattleEvent]:
 	if not _decide(state, events) and state.turns.ended:
 		_finish_turn(state, events)
 	return events
+
+
+## Once the deploying side is Ready: the next side deploys, or (after the last one) the battle starts.
+func _advance_deployment(state: BattleState, events: Array[BattleEvent]) -> void:
+	if not state.deployment.is_ready(state.deployment.current_side()):
+		return
+	var next := state.deployment.advance()
+	if next != 0:
+		events.append(DeploymentTurnStartedEvent.new(next))
+	else:
+		events.append_array(start_battle(state))
 
 
 ## The victory check between the stages of a multi-stage order (objectives-and-victory.md §1: e.g. the move of

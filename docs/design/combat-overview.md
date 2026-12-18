@@ -63,6 +63,8 @@ which document owns which rule.
 ## 4. Battle flow
 
 ```
+Turn 0 (only with deploy zones; deployment.md)
+  └─ each side in turn rearranges its units inside its zone, then Ready
 Battle start
    ├─ Get a notification of battle mode (Destruction (destroy all enemy units) or Conquest (using Victory Points)
   ├─ place armies (scenario deployment), apply battle-start passives and commander bonuses

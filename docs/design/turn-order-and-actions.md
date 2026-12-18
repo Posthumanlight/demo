@@ -12,6 +12,9 @@ of the owner's turn (§2). Objectives are scored at the end of the round, before
 
 ## 1. Rounds
 
+A battle whose scenario has deploy zones opens with **turn 0**, the deployment phase
+([deployment.md](deployment.md)); round 1 starts after the last side's Ready. Without zones it starts at once.
+
 - A battle is played in **rounds**. In each round every living actor (unit or commander) takes exactly
   **one turn** (an **extra turn** granted by an ability is the only exception, §1.2).
 - Turn order is by **speed**, highest first. Commanders have a speed stat and take their place in the same
