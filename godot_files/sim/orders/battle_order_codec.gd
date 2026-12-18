@@ -9,4 +9,6 @@ static func create_default() -> SimTypeCodec:
 		.register(MoveOrder.TYPE, func(d: Dictionary) -> BattleOrder: return MoveOrder.from_dict(d)) \
 		.register(AttackOrder.TYPE, func(d: Dictionary) -> BattleOrder: return AttackOrder.from_dict(d)) \
 		.register(EndTurnOrder.TYPE, func(d: Dictionary) -> BattleOrder: return EndTurnOrder.from_dict(d)) \
-		.register(UseAbilityOrder.TYPE, func(d: Dictionary) -> BattleOrder: return UseAbilityOrder.from_dict(d))
+		.register(UseAbilityOrder.TYPE, func(d: Dictionary) -> BattleOrder: return UseAbilityOrder.from_dict(d)) \
+		.register(RedeployOrder.TYPE, func(d: Dictionary) -> BattleOrder: return RedeployOrder.from_dict(d)) \
+		.register(ConfirmDeploymentOrder.TYPE, func(d: Dictionary) -> BattleOrder: return ConfirmDeploymentOrder.from_dict(d))

@@ -24,6 +24,11 @@ func turn_cost(_state: BattleState, _order: BattleOrder) -> TurnCost:
 	return TurnCost.new()
 
 
+## The battle phase the order belongs to (OrderPhase): BattleEngine accepts it only in that phase.
+func phase() -> StringName:
+	return OrderPhase.BATTLE
+
+
 ## The single-stage orders this order resolves as, in order. Default: the order itself.
 func stages(_state: BattleState, order: BattleOrder) -> Array[BattleOrder]:
 	return [order]

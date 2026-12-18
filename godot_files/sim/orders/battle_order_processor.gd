@@ -52,6 +52,12 @@ func process(state: BattleState, order: BattleOrder, after_stage: Callable = Cal
 	return OrderResult.ok(events)
 
 
+## The phase the order's type belongs to (OrderPhase); BATTLE for unsupported orders.
+func phase_of(order: BattleOrder) -> StringName:
+	var handler := _handler_for(order)
+	return handler.phase() if handler else OrderPhase.BATTLE
+
+
 ## What the order would use up of the active unit's turn (nothing for unsupported orders).
 func turn_cost(state: BattleState, order: BattleOrder) -> TurnCost:
 	var handler := _handler_for(order)

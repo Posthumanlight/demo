@@ -47,7 +47,9 @@ static func create_default(p_rules: RulesData = null) -> BattleServices:
 		.register(MoveOrder.TYPE, moves) \
 		.register(AttackOrder.TYPE, AttackOrderHandler.new(s.damage, moves)) \
 		.register(EndTurnOrder.TYPE, EndTurnOrderHandler.new()) \
-		.register(UseAbilityOrder.TYPE, UseAbilityHandler.new(s.abilities))
+		.register(UseAbilityOrder.TYPE, UseAbilityHandler.new(s.abilities)) \
+		.register(RedeployOrder.TYPE, RedeployOrderHandler.new()) \
+		.register(ConfirmDeploymentOrder.TYPE, ConfirmDeploymentHandler.new())
 	s.victory = VictoryRules.new().register(LastAllianceStanding.new()) \
 		.register(VictoryPointCap.new()).register(RoundLimit.new())
 	s.turns = TurnSequencer.new(s.victory).register_start_step(AbilityCooldownStep.new()).register_start_step(EnergyRegenStep.new()) \
