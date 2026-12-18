@@ -57,17 +57,45 @@ theme), so it can be retuned without code changes.
 |-------|-------|------|------|
 | `deploy` | Deploy zones (turn 0, or the Zones toggle) | Area | Cyan tint, cyan outline |
 | `ability_range` | Cells an ability can be aimed at | Area | Faint violet tint, violet outline |
-| `reach` | Cells the selected unit can move to | Area | Green tint, bright green outline |
-| `pass_only` | Cells it can move through but not stop on | Area | Yellow **hatching**, no outline |
+| `reach` | Cells the selected unit can move to | Area | Light mint wash (the area reads lighter), pale lime outline |
+| `pass_only` | Cells it can move through but not stop on | Area | Amber **hatching**, no outline |
 | `zoc` | Enemy zone of control (ZoC toggle) | Area | Faint red tint, red **hatching**, thin red outline |
 | `ability_area` | Cells an ability will hit | Area | Violet tint, bright violet outline |
 | `path` | The previewed move path | Area | White **dots**, no tint |
-| `attack_target` | Enemies the selected unit can attack | Footprint | Faint orange tint, orange outline |
-| `active` | The unit whose turn it is | Footprint | Gold, wide outline |
+| `attack_target` | Enemies the selected unit can attack | Footprint | Red-orange tint, red-orange outline |
+| `active` | The unit whose turn it is | Footprint | Amber-gold tint, widest unit outline |
 | `selection` | The selected unit | Footprint | Blue, narrow outline |
-| `target` | The chosen enemy (attack preview) or the unit an ability is aimed at | Footprint | White outline, **pulsing** |
+| `target` | The chosen enemy (attack preview) or the unit an ability is aimed at | Footprint | White tint, white outline, **pulsing** |
 | `destination` | The chosen cells: the move destination, an attack's approach cells, the cell (or corpse) an ability is aimed at | Area | White tint, white outline, **pulsing** |
-| `ping` | A unit tapped in the turn feed | Footprint | Pale cyan, widest outline, **pulsing** |
+| `ping` | A unit tapped in the turn feed | Footprint | Bright cyan, widest outline, **pulsing** |
+
+Theme values (`highlight_theme.tres`; colours are Godot `Color`s, alpha last; widths are fractions of a cell):
+
+| Layer | Fill | Edge | Edge width | Pattern colour |
+|-------|------|------|------------|----------------|
+| `deploy` | 0, 0.9, 1, 0.2 | 0, 0.9, 1, 1 | 0.06 | |
+| `ability_range` | 0.6, 0.2, 1, 0.14 | 0.6, 0.2, 1, 0.9 | 0.05 | |
+| `reach` | 1.6, 2, 1.4, 0.4 | 1.2, 1.4, 0.6, 1 | 0.09 | |
+| `pass_only` | none | none | 0 | hatch 1, 0.8, 0, 0.5 |
+| `zoc` | 1, 0.1, 0, 0.12 | 1, 0.1, 0, 0.85 | 0.04 | hatch 1, 0.1, 0, 0.4 |
+| `ability_area` | 0.6, 0.2, 1, 0.4 | 0.8, 0.3, 1.5, 1 | 0.07 | |
+| `path` | none | none | 0 | dots 1.2, 1.2, 1.2, 1 |
+| `attack_target` | 1, 0.1, 0, 0.25 | 1, 0.1, 0, 1 | 0.1 | |
+| `active` | 0.85, 0.6, 0, 0.35 | 0.85, 0.6, 0, 1 | 0.18 | |
+| `selection` | 0, 0.4, 1, 0.15 | 0, 0.4, 1, 1 | 0.06 | |
+| `target` | 1, 1, 1, 0.35 | 1.3, 1.3, 1.3, 1 | 0.11 | |
+| `destination` | 1, 1, 1, 0.35 | 1.3, 1.3, 1.3, 1 | 0.11 | |
+| `ping` | 1, 1, 1, 0.1 | 0.3, 1.1, 1.3, 1 | 0.16 | |
+
+Grid: black at alpha 0.12, 1 px, fading between 6 and 14 px per cell. Board edge: 0.95, 0.92, 0.8, 0.7, width 0.05.
+
+Tuning notes: the overlay is unshaded but still goes through the battle tonemap (AgX), which compresses bright
+colours towards white and desaturates them. So readable colours are **saturated and mid-bright** (a component
+above 1 turns the colour pale, not more vivid), and only where white is the point (target, destination, path,
+reach) are components above 1 used. The open ground is a light green, so tints that lighten read weakly: the reach
+wash is a strong, over-bright mint so the area visibly lightens, and its outline is a pale lime that stands out
+from the ground by brightness. The amber `active` colour is darker than a pure gold so that it does not blend into
+the pale reach outline around the active unit.
 
 - **Colour is never the only cue.** Layers that could be confused by colour alone also differ in pattern
   (hatching, dots) or motion (pulse).
