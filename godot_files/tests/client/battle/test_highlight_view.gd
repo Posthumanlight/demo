@@ -31,6 +31,13 @@ func _material() -> ShaderMaterial:
 	return _surface().material_override as ShaderMaterial
 
 
+## GUT counts wait_seconds in physics steps, while SceneTreeTimers tick in the idle step after them; the extra
+## process frame lets the frame's timers run before the test looks.
+func _wait_past(seconds: float) -> void:
+	await wait_seconds(seconds)
+	await wait_process_frames(1)
+
+
 func test_show_cells_lands_in_the_grid() -> void:
 	view.build(grid_16x12)
 	var cells: Array[Vector2i] = [Vector2i(2, 1), Vector2i(3, 1), Vector2i(2, 4)]
@@ -85,19 +92,19 @@ func test_ping_expires() -> void:
 	view.build(grid_16x12)
 	view.ping(HighlightGrid.footprint_rect(Vector2i(3, 3), 2))
 	assert_eq(view.cells_in(HighlightView.LAYER_PING).size(), 4)
-	await wait_seconds(0.1)
+	await _wait_past(0.1)
 	assert_eq(view.cells_in(HighlightView.LAYER_PING), [] as Array[Vector2i])
 
 
 func test_a_new_ping_restarts_the_timer() -> void:
-	view.ping_seconds = 0.2
+	view.ping_seconds = 0.4
 	view.build(grid_16x12)
 	view.ping(HighlightGrid.footprint_rect(Vector2i(1, 1), 1))
-	await wait_seconds(0.12)
+	await _wait_past(0.25)
 	view.ping(HighlightGrid.footprint_rect(Vector2i(5, 5), 1))
-	await wait_seconds(0.12)  # past the first ping's end, not the second's
+	await _wait_past(0.25)  # past the first ping's end, not the second's
 	assert_eq(view.cells_in(HighlightView.LAYER_PING), [Vector2i(5, 5)] as Array[Vector2i])
-	await wait_seconds(0.15)
+	await _wait_past(0.3)
 	assert_eq(view.cells_in(HighlightView.LAYER_PING), [] as Array[Vector2i])
 
 
@@ -107,7 +114,7 @@ func test_rebuild_resizes_and_drops_the_ping() -> void:
 	view.build(grid_21x15)
 	assert_eq(view.grid_size(), Vector2i(21, 15))
 	assert_eq(view.cells_in(HighlightView.LAYER_PING), [] as Array[Vector2i])
-	await wait_seconds(view.ping_seconds + 0.05)  # the old timer must not touch the new grid
+	await _wait_past(view.ping_seconds + 0.05)  # the old timer must not touch the new grid
 	assert_eq(view.cells_in(HighlightView.LAYER_PING), [] as Array[Vector2i])
 
 

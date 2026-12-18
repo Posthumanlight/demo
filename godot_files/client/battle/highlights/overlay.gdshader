@@ -72,7 +72,11 @@ vec4 over(vec4 top, float coverage, vec4 under) {
 
 void fragment() {
 	vec2 uv = UV;
+	// Every derivative is taken here, in uniform control flow: inside the per-cell branch below, lanes of a pixel
+	// quad straddling a highlighted cell's border are inactive and derivatives are undefined (GLSL ES 3.00).
 	vec2 px = fwidth(uv);  // one screen pixel, in cells, along x and y
+	float diagonal = (uv.x + uv.y) * HATCH_FREQUENCY;
+	float hatch_aa = fwidth(diagonal);
 	ivec2 cell = clamp(ivec2(floor(uv)), ivec2(0), grid_size - ivec2(1));
 	vec2 local = uv - vec2(cell);
 	// Distance to the cell's left, right, top and bottom sides.
@@ -95,9 +99,8 @@ void fragment() {
 		float wave = 0.65 + 0.35 * sin(TIME * PULSE_SPEED);
 		vec2 centre = local - vec2(0.5);
 		float dot_cover = 1.0 - smoothstep(DOT_RADIUS - max(px.x, px.y), DOT_RADIUS + max(px.x, px.y), length(centre));
-		float diagonal = (uv.x + uv.y) * HATCH_FREQUENCY;
 		float tri = abs(fract(diagonal) - 0.5);  // 0..0.5, slope 1: half of every period is a stripe
-		float hatch_cover = smoothstep(0.25 - fwidth(diagonal) * 0.5, 0.25 + fwidth(diagonal) * 0.5, tri);
+		float hatch_cover = smoothstep(0.25 - hatch_aa * 0.5, 0.25 + hatch_aa * 0.5, tri);
 
 		for (int i = 0; i < MAX_LAYERS; i++) {
 			if (i >= layer_count) {
