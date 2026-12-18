@@ -132,7 +132,7 @@ func test_tap_outside_the_zone_moves_nothing() -> void:
 
 func test_the_enemy_can_be_inspected_but_not_moved() -> void:
 	await _tap(Vector2i(6, 1))
-	assert_eq(_deployment().selected_unit_id(), -1)
+	assert_eq(_deployment().selected_unit_id(), 3, "selected (for Remove), not movable")
 	await _tap(Vector2i(5, 1))
 	assert_eq(sandbox.state.unit(3).anchor, Vector2i(6, 1))
 
@@ -177,3 +177,69 @@ func test_generate_during_turn_0_restarts_cleanly() -> void:
 	assert_eq(_live_children(SandboxController), 0)
 	assert_eq(sandbox.state.deployment.current_side(), 1)
 	assert_true(hud.deployment_panel.visible)
+
+
+# --- Demo: add and remove units (SandboxArmyEditor) ---------------------------------------------------------
+
+
+func _panel() -> DeploymentPanel:
+	return _hud().deployment_panel
+
+
+## Presses a demo button and waits for the rebuilt battle to reopen turn 0.
+func _press(button: Button) -> void:
+	button.pressed.emit()
+	await wait_process_frames(3)
+	await _settle()
+
+
+func test_demo_pickers_list_unit_types_and_deploying_sides() -> void:
+	var panel := _panel()
+	assert_true(panel._unit_ids.has(&"trooper"), str(panel._unit_ids))
+	assert_eq(panel._sides, PackedInt32Array([1, 2]))
+	for button: Button in [panel._type_prev, panel._type_next, panel._side_prev, panel._side_next, panel._add_button,
+			panel._remove_button]:
+		assert_gte(button.custom_minimum_size.y, float(DeploymentPanel.BUTTON_HEIGHT))
+	panel._side_next.pressed.emit()
+	assert_eq(panel.selected_side(), 2)
+	panel._side_next.pressed.emit()
+	assert_eq(panel.selected_side(), 1, "wraps around")
+
+
+func test_add_button_adds_unit_in_turn_0() -> void:
+	await _tap(Vector2i(0, 3))
+	await _tap(Vector2i(2, 3))
+	var panel := _panel()
+	panel.select_unit_id(&"trooper")
+	await _press(panel._add_button)
+	assert_eq(sandbox.state.sorted_units().size(), 4)
+	var added := sandbox.state.unit(4)
+	assert_eq(added.type.id, &"trooper")
+	assert_eq(added.side, 1)
+	assert_true(sandbox.state.deployment.zone_for(1).contains_footprint(added.anchor, added.size()))
+	assert_eq(sandbox.state.unit(2).anchor, Vector2i(2, 3), "turn-0 moves are kept")
+	assert_false(sandbox.state.turns.has_started())
+	assert_eq(sandbox.state.deployment.current_side(), 1)
+	assert_eq(_live_children(DeploymentController), 1)
+	assert_true((sandbox.get_node("UnitsView") as UnitsView).has_unit(4))
+
+
+func test_remove_selected_unit() -> void:
+	await _tap(Vector2i(0, 3))
+	await _press(_panel()._remove_button)
+	assert_eq(sandbox.state.sorted_units().size(), 2)
+	assert_eq(sandbox.state.deployment.current_side(), 1)
+
+
+func test_remove_with_nothing_selected_shows_message() -> void:
+	await _press(_panel()._remove_button)
+	assert_eq(sandbox.state.sorted_units().size(), 3)
+	assert_eq(_hud()._status.text, "Select a unit to remove.")
+
+
+func test_remove_last_unit_of_a_side_refused() -> void:
+	await _tap(Vector2i(6, 1))
+	var before := sandbox.state
+	await _press(_panel()._remove_button)
+	assert_eq(sandbox.state, before, "the battle was not rebuilt")
+	assert_eq(_hud()._status.text, "A side needs at least one unit.")

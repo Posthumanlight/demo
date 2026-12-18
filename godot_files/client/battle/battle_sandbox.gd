@@ -27,6 +27,11 @@ var _controller: SandboxController
 ## Turn 0's controller (only while a side deploys, docs/design/deployment.md).
 var _deployment: DeploymentController
 var _palette: SidePalette
+## Demo add/remove (SandboxArmyEditor): unit id -> .tres path, the battle's seed, and the random source that picks
+## an added unit's anchor (client only; never the battle's own random generator).
+var _unit_paths: Dictionary = {}
+var _battle_seed := 0
+var _army_rng := RandomNumberGenerator.new()
 ## Zoom and pan (docs/design/camera.md); drives the scene's Camera3D.
 var _camera_rig: CameraRig
 var _sites: SitesView
@@ -65,6 +70,9 @@ func _ready() -> void:
 	_hud.deployment_panel.ready_pressed.connect(func() -> void:
 		if _deployment != null:
 			_deployment.confirm_side())
+	_hud.deployment_panel.add_requested.connect(_on_add_requested)
+	_hud.deployment_panel.remove_requested.connect(_on_remove_requested)
+	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
 	if start_battle(scenario, random_seed):
 		_hud.show_provenance("Hand-made map")
@@ -81,6 +89,8 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 		return false
 	current_scenario = new_scenario
 	state = result.value
+	_battle_seed = battle_seed
+	_army_rng.seed = battle_seed
 
 	# Tear down: the old controllers (they own the highlights' lifetime) and the old sites.
 	_free_controllers()
@@ -141,7 +151,10 @@ func _begin_deployment(events: BattleEventPlayer) -> void:
 	var palette := _palette
 	_deployment.selection_changed.connect(hud.show_unit)
 	_deployment.order_rejected.connect(hud.show_message)
-	_deployment.side_changed.connect(func(side: int) -> void: hud.deployment_panel.show_side(side, palette))
+	var live := state
+	_deployment.side_changed.connect(func(side: int) -> void:
+		hud.deployment_panel.show_side(side, palette)
+		hud.deployment_panel.set_sides(live.deployment.sides()))
 	var finished_with := _deployment
 	_deployment.finished.connect(func() -> void: _on_deployment_finished(finished_with, events))
 	hud.show_deployment(true)
@@ -183,6 +196,63 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
 	_controller.start_battle()
+
+
+## Demo: every shipped unit type, for the deployment panel's type picker.
+func _load_unit_ids() -> void:
+	var found := ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT)
+	if not found.is_ok():
+		push_error("Battle sandbox: %s" % [found.errors])
+		return
+	_unit_paths = found.value
+	var ids: Array[StringName] = []
+	for id: StringName in _unit_paths:
+		ids.append(id)
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	_hud.deployment_panel.set_unit_ids(ids)
+
+
+## Demo (turn 0 only): adds a stack of `unit_id` for `side` at a random free spot of its zone and rebuilds the
+## battle; turn 0 restarts from the first side, every unit where it stands now.
+func _on_add_requested(unit_id: StringName, side: int) -> void:
+	if not _can_edit_army():
+		return
+	var path: String = _unit_paths.get(unit_id, "")
+	var def := load(path) as UnitDef if path != "" else null
+	if def == null:
+		_hud.show_message("No unit type '%s'." % unit_id)
+		return
+	_rebuild(SandboxArmyEditor.add_unit(current_scenario, state, def, side, _rules, _army_rng))
+
+
+## Demo (turn 0 only): removes the selected unit and rebuilds the battle.
+func _on_remove_requested() -> void:
+	if not _can_edit_army():
+		return
+	var unit_id := _deployment.selected_unit_id()
+	if unit_id == DeploymentController.NO_UNIT:
+		_hud.show_message("Select a unit to remove.")
+		return
+	_rebuild(SandboxArmyEditor.remove_unit(current_scenario, state, unit_id))
+
+
+func _can_edit_army() -> bool:
+	if _deployment == null:
+		return false
+	if is_busy():
+		_hud.show_message("Wait for the animations to finish.")
+		return false
+	return true
+
+
+func _rebuild(edit: SimResult) -> void:
+	if not edit.is_ok():
+		_hud.show_message("; ".join(edit.errors))
+		return
+	var army_rng_state := _army_rng.state
+	if start_battle(edit.value, _battle_seed):
+		_army_rng.state = army_rng_state  # successive adds keep drawing new spots
+		_hud.show_message("")
 
 
 ## Generate: the demo's armies on a new random map, as a restart of the battle.

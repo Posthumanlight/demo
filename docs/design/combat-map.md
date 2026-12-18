@@ -345,6 +345,9 @@ The battle must produce identical results on every machine (server authority, re
 
 ## 14. Sandbox demo
 
+On a generated map the sandbox opens with turn 0 ([deployment.md](deployment.md) §6), including demo buttons to add
+and remove units.
+
 A debug scene for trying the rules. It uses this 16×12 map:
 
 ```

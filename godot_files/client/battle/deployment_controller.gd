@@ -4,7 +4,7 @@ extends Node
 ##   tap a unit of the deploying side -> it is selected, its legal cells are highlighted
 ##   tap a cell -> the unit is redeployed there (DeploymentRules.anchor_covering picks the anchor)
 ##   Ready (confirm_side) -> the next side deploys, or the battle starts and `finished` is emitted
-## Tapping a unit of another side only inspects it. Never edits sim state itself: orders go through BattleEngine
+## Tapping a unit of another side selects it too (the demo's Remove acts on it) but it can't be moved. Never edits sim state itself: orders go through BattleEngine
 ## (OrderRunner) and are animated from events.
 
 signal selection_changed(unit: BattleUnit)
@@ -26,7 +26,7 @@ var _highlights: HighlightView
 var _camera: Camera3D
 var _taps := TapDetector.new()
 var _busy := false
-## The selected unit of the deploying side (it can be moved), or NO_UNIT.
+## The tapped unit, any side (only one of the deploying side can be moved), or NO_UNIT.
 var _selected_id := NO_UNIT
 var _shown_side := 0
 
@@ -86,7 +86,7 @@ func _on_tap(screen_position: Vector2) -> void:
 	if unit_id != OccupancyMap.EMPTY:
 		_select(_state.unit(unit_id))
 		return
-	var selected := _state.unit(_selected_id)
+	var selected := _movable()
 	if selected == null:
 		return
 	var anchor := DeploymentRules.anchor_covering(_state, selected, cell)
@@ -96,11 +96,17 @@ func _on_tap(screen_position: Vector2) -> void:
 	await _run([RedeployOrder.new(selected.id, anchor)])
 
 
-## Selects a unit of the deploying side (movable) or inspects any other unit; null clears the selection.
+## Selects a unit (movable if it belongs to the deploying side); null clears the selection.
 func _select(unit: BattleUnit) -> void:
-	_selected_id = unit.id if unit != null and unit.side == _state.deployment.current_side() else NO_UNIT
+	_selected_id = unit.id if unit != null else NO_UNIT
 	_refresh_highlights()
 	selection_changed.emit(unit)
+
+
+## The selected unit if the deploying side may move it, else null.
+func _movable() -> BattleUnit:
+	var unit := _state.unit(_selected_id)
+	return unit if unit != null and unit.side == _state.deployment.current_side() else null
 
 
 ## `orders` is an untyped Array of BattleOrder (typed arrays of sim classes in Node scripts leak in Godot 4.7).
@@ -132,15 +138,17 @@ func _after_play() -> void:
 	_refresh_highlights()
 
 
-## The deploying side's zone; with a unit selected, the cells it can move to and its own footprint.
+## The deploying side's zone, the selected unit's footprint and, if it is movable, the cells it can move to.
 func _refresh_highlights() -> void:
 	_highlights.clear_all()
 	var zone := _state.deployment.zone_for(_state.deployment.current_side())
 	if zone != null:
 		_highlights.show_cells(HighlightView.LAYER_DEPLOY, zone.cells)
-	var selected := _state.unit(_selected_id)
+	var inspected := _state.unit(_selected_id)
+	if inspected != null:
+		_highlights.show_cells(HighlightView.LAYER_SELECTION, inspected.cells())
+	var selected := _movable()
 	if selected == null:
 		return
 	var anchors := DeploymentRules.legal_anchors(_state, selected.side, selected.size(), selected.id)
 	_highlights.show_cells(HighlightView.LAYER_REACH, Footprint.union(anchors, selected.size()))
-	_highlights.show_cells(HighlightView.LAYER_SELECTION, selected.cells())

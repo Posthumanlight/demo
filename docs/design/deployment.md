@@ -64,7 +64,24 @@ round 1 and its first turn.
 Error codes: `NOT_DEPLOYING` (24), `NOT_DEPLOYING_SIDE` (25), `OUTSIDE_DEPLOY_ZONE` (26), plus `BLOCKED` and
 `UNKNOWN_UNIT`.
 
-## 6. Asynchronous play (Future)
+## 6. Sandbox demo
+
+The battle sandbox ([combat-map.md](combat-map.md) §14) shows turn 0 on generated maps: a panel in the right column
+names the deploying side and has **Ready**. For trying armies out, it also has a **Demo army** box (demo only, not a
+game rule):
+
+- **Unit type ◀ ▶** cycles every shipped unit type; **Side ◀ ▶** cycles the deploying sides.
+- **Add unit** adds a stack of 5 of that type for that side on a random free spot of the side's zone where its
+  whole footprint fits; a full zone gives "No room for … in side N's deploy zone."
+- **Remove selected** removes the tapped unit (any side). A side's last unit can't be removed ("A side needs at
+  least one unit."), since the battle would end at once.
+- Either rebuilds the battle from the edited army: every unit keeps its turn-0 position, and turn 0 starts again
+  from the first side. Both are ignored while events are playing.
+
+After a side's Ready the panel waits a moment before the next side can act, so a double tap on Ready can't skip a
+side's deployment (hot-seat).
+
+## 7. Asynchronous play (Future)
 
 On the server each side will submit its deployment (its redeploys and Ready) without seeing the others' until every
 side has submitted, as for simultaneous map orders. The sim already accepts the orders one side at a time; hiding
