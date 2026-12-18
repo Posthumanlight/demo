@@ -29,6 +29,17 @@ func test_stop_turns_particles_off_and_hides_listed_nodes() -> void:
 	assert_true((piece.get_node("Flash") as Node3D).visible, "faded, not hidden")
 
 
+## A one-shot emitter still spreading its emission keeps going: turning it off would drop the particles it has
+## not emitted yet (the burst would look thinner in the game than in the editor).
+func test_stop_leaves_one_shot_emitters_to_finish() -> void:
+	var piece := _spawn(VfxFixtures.piece_scene(0.0, 0.5))
+	var burst := piece.get_node("Burst") as CPUParticles3D
+	burst.emitting = true  # mid-emission
+	piece.stop()
+	assert_true(burst.emitting)
+	assert_false((piece.get_node("Sparks") as CPUParticles3D).emitting, "continuous emitters still stop")
+
+
 func test_stop_fades_listed_nodes() -> void:
 	var piece := _spawn(VfxFixtures.piece_scene(0.0, 0.3))
 	piece.stop()

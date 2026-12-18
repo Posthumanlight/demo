@@ -46,8 +46,9 @@ Every piece scene's root is a `VfxPiece`. A piece looks after itself:
 | `hide_on_stop` | Nodes hidden the moment the piece stops (the fireball's core when it hits) |
 | `fade_on_stop` | Nodes whose material alpha fades out over `fade_seconds` (a cell flash) |
 
-When a piece stops, its particle emitters turn off (live particles finish their life), and then it removes
-itself. A piece faces its destination with its **+Z** side, like unit figures. Pieces never know about battles.
+When a piece stops, its continuous particle emitters turn off (live particles finish their life), and then it
+removes itself. One-shot emitters (bursts) are left to finish their emission, so a burst looks the same in the
+game as in the editor whatever the piece's `hold_seconds`. A piece faces its destination with its **+Z** side, like unit figures. Pieces never know about battles.
 
 ## 3. Who plays what
 

@@ -4,7 +4,8 @@ extends Node3D
 ## burst). It owns its lifecycle: tint, one-shot hold, stop and self-free, all on tweens bound to itself, so a
 ## piece freed with its host (a rebuilt board) leaves nothing behind. Battle-agnostic.
 ##
-## Stopping turns every CPUParticles3D below it off (live particles finish), hides `hide_on_stop`, fades the
+## Stopping turns every continuous CPUParticles3D below it off (live particles finish; one-shot emitters are left
+## to finish their emission, which fading outlasts), hides `hide_on_stop`, fades the
 ## albedo alpha of `fade_on_stop` and frees the piece `fade_seconds` later. Tint and fade targets use their
 ## `material_override` (a BaseMaterial3D), duplicated per instance.
 
@@ -46,7 +47,8 @@ func stop() -> void:
 		return
 	_stopped = true
 	for particles: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
-		particles.emitting = false
+		if not particles.one_shot:  # stopping a one-shot drops the particles it has not emitted yet
+			particles.emitting = false
 	for path in hide_on_stop:
 		var hidden := get_node_or_null(path) as Node3D
 		if hidden != null:

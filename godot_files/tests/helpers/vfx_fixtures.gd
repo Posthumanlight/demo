@@ -3,8 +3,8 @@ extends RefCounted
 ## Test-only VFX content built in code: a small piece scene and fast effect defs.
 
 
-## A VfxPiece with "Sparks" (CPUParticles3D, tinted), "Core" (a mesh, tinted, hidden on stop) and "Flash"
-## (a mesh faded on stop). The root is named `node_name`.
+## A VfxPiece with "Sparks" (continuous CPUParticles3D, tinted), "Burst" (one-shot CPUParticles3D), "Core" (a
+## mesh, tinted, hidden on stop) and "Flash" (a mesh faded on stop). The root is named `node_name`.
 static func piece_scene(hold := 0.0, fade := 0.02, node_name := "Piece") -> PackedScene:
 	var piece := VfxPiece.new()
 	piece.name = node_name
@@ -15,6 +15,13 @@ static func piece_scene(hold := 0.0, fade := 0.02, node_name := "Piece") -> Pack
 	sparks.amount = 4
 	sparks.lifetime = 0.02
 	_attach(piece, sparks)
+	var burst := CPUParticles3D.new()
+	burst.name = "Burst"
+	burst.amount = 4
+	burst.lifetime = 0.02
+	burst.one_shot = true
+	burst.explosiveness = 0.5
+	_attach(piece, burst)
 	_attach(piece, _mesh("Core"))
 	_attach(piece, _mesh("Flash"))
 	piece.tint_targets = [NodePath("Sparks"), NodePath("Core")]

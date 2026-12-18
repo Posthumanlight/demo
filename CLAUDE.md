@@ -372,8 +372,9 @@ Target layout under `godot_files/`:
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
   `new(...)`, never `OwnClass.new(...)` (Godot 4.7.2 load-order leak). Don't build typed arrays of
   sim classes in Node scripts (`var orders: Array[BattleOrder] = []` + `append`); use an untyped `Array` there.
-  A `Resource` script must not have a static function returning its own class (e.g.
-  `static func load_default() -> BattleVfxDefaults`): referenced from another script it leaks; load it elsewhere.
+  A `Resource` script whose static `load()`s its own `.tres` and returns its own class
+  (`static func load_default() -> BattleVfxDefaults: return load(PATH)`) leaked at exit when referenced from a
+  test helper; load such a resource from the caller instead (`create` constructors returning their class are fine).
   Also keep script references acyclic where cheap (e.g. `Condition.validate` takes the registries, not
   `RulesData`; `DamageService` depends on `DamageHookSource`, not the trigger registry; `PassiveAbilities`
   works on a stat block and tag set, not `BattleUnit`). Bases referenced by data defs (`AbilityDef` →
