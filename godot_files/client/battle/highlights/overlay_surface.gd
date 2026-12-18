@@ -19,7 +19,7 @@ static func build(grid: BattleGrid) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([
 		Vector2(0.0, 0.0), Vector2(grid.width, 0.0), Vector2(grid.width, grid.height), Vector2(0.0, grid.height)])
-	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])  # clockwise seen from above = front face
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])  # clockwise seen from above = front face (Godot)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
