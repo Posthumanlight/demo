@@ -16,3 +16,11 @@ static func create(p_sides: PackedInt32Array, p_cells: Array[Vector2i]) -> Deplo
 
 func has_side(side: int) -> bool:
 	return sides.has(side)
+
+
+## True if every cell of the `size`×`size` footprint at `anchor` is a zone cell.
+func contains_footprint(anchor: Vector2i, size: int) -> bool:
+	for cell in Footprint.cells(anchor, size):
+		if not cells.has(cell):
+			return false
+	return true

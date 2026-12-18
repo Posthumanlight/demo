@@ -118,16 +118,8 @@ static func _validate_zones(scenario: BattleScenarioDef) -> PackedStringArray:
 ## The whole footprint must lie in a zone listing the placement's side.
 static func _validate_in_zone(scenario: BattleScenarioDef, placement: UnitPlacement, type: UnitType,
 		index: int) -> PackedStringArray:
-	var cells := Footprint.cells(placement.anchor, type.size)
 	for zone in scenario.deploy_zones:
-		if zone == null or not zone.has_side(placement.side):
-			continue
-		var inside := true
-		for cell in cells:
-			if not zone.cells.has(cell):
-				inside = false
-				break
-		if inside:
+		if zone != null and zone.has_side(placement.side) and zone.contains_footprint(placement.anchor, type.size):
 			return PackedStringArray()
 	return PackedStringArray(["placement %d is outside side %d's deploy zone" % [index, placement.side]])
 

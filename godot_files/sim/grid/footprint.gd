@@ -17,6 +17,20 @@ static func contains(anchor: Vector2i, size: int, cell: Vector2i) -> bool:
 		and cell.x < anchor.x + size and cell.y < anchor.y + size
 
 
+## Union of the footprints at `anchors`, each cell once in first-seen order, leaving out cells in `exclude`.
+static func union(anchors: Array[Vector2i], size: int, exclude: Array[Vector2i] = []) -> Array[Vector2i]:
+	var seen: Dictionary[Vector2i, bool] = {}
+	for cell in exclude:
+		seen[cell] = true
+	var out: Array[Vector2i] = []
+	for anchor in anchors:
+		for cell in cells(anchor, size):
+			if not seen.has(cell):
+				seen[cell] = true
+				out.append(cell)
+	return out
+
+
 ## Cells covered at `to` that were not covered at `from` (row-major). A movement hot path, so it is computed
 ## directly rather than via cells() / contains().
 static func entered_cells(from: Vector2i, to: Vector2i, size: int) -> Array[Vector2i]:

@@ -360,13 +360,13 @@ func _refresh_highlights() -> void:
 		return
 	var size := _selected.size()
 	if _reach != null:
-		var stop_cells := _footprint_union(_reach.stoppable_anchors(), size)
+		var stop_cells := Footprint.union(_reach.stoppable_anchors(), size)
 		var pass_anchors: Array[Vector2i] = []
 		for anchor in _reach.reachable_anchors():
 			if not _reach.can_stop_at(anchor):
 				pass_anchors.append(anchor)
 		_highlights.show_cells(HighlightView.LAYER_REACH, stop_cells)
-		_highlights.show_cells(HighlightView.LAYER_PASS_ONLY, _footprint_union(pass_anchors, size, stop_cells))
+		_highlights.show_cells(HighlightView.LAYER_PASS_ONLY, Footprint.union(pass_anchors, size, stop_cells))
 	_highlights.show_cells(HighlightView.LAYER_SELECTION, _selected.cells())
 	if _is_commanding() and _state.turns.can_act():
 		_highlights.show_cells(HighlightView.LAYER_ATTACK_TARGET, _attackable_cells())
@@ -376,13 +376,13 @@ func _refresh_highlights() -> void:
 		_highlights.show_cells(HighlightView.LAYER_ZOC, zoc)
 	if _mode == Mode.PREVIEW:
 		var path := _reach.path_to(_preview_anchor)
-		_highlights.show_cells(HighlightView.LAYER_PATH, _footprint_union(path, size))
+		_highlights.show_cells(HighlightView.LAYER_PATH, Footprint.union(path, size))
 		_highlights.show_cells(HighlightView.LAYER_TARGET, Footprint.cells(_preview_anchor, size))
 	elif _mode == Mode.ATTACK_PREVIEW:
 		var target := _state.unit(_attack_target_id)
 		var marked := target.cells()
 		if not _attack_plan.path.is_empty():
-			_highlights.show_cells(HighlightView.LAYER_PATH, _footprint_union(_attack_plan.path, size))
+			_highlights.show_cells(HighlightView.LAYER_PATH, Footprint.union(_attack_plan.path, size))
 			marked.append_array(Footprint.cells(_attack_plan.path.back(), size))
 		_highlights.show_cells(HighlightView.LAYER_TARGET, marked)
 
@@ -414,18 +414,4 @@ func _attackable_cells() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for id in AttackTargeting.targets_for(_state, _selected):
 		out.append_array(_state.unit(id).cells())
-	return out
-
-
-## Union of the footprints at the given anchors, optionally minus cells already in `exclude`.
-func _footprint_union(anchors: Array[Vector2i], size: int, exclude: Array[Vector2i] = []) -> Array[Vector2i]:
-	var seen: Dictionary[Vector2i, bool] = {}
-	for cell in exclude:
-		seen[cell] = true
-	var out: Array[Vector2i] = []
-	for anchor in anchors:
-		for cell in Footprint.cells(anchor, size):
-			if not seen.has(cell):
-				seen[cell] = true
-				out.append(cell)
 	return out

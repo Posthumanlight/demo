@@ -83,3 +83,15 @@ func test_overlapping_footprints_have_distance_0() -> void:
 func test_distance_is_symmetric() -> void:
 	assert_eq(Footprint.distance(Vector2i(0, 0), 2, Vector2i(5, 3), 3),
 		Footprint.distance(Vector2i(5, 3), 3, Vector2i(0, 0), 2))
+
+func test_union_dedups_overlapping_footprints() -> void:
+	var anchors: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0)]
+	var cells := Footprint.union(anchors, 2)
+	assert_eq(cells.size(), 6)
+	assert_eq(cells, [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 0), Vector2i(2, 1)])
+
+
+func test_union_skips_excluded() -> void:
+	var anchors: Array[Vector2i] = [Vector2i(0, 0)]
+	var exclude: Array[Vector2i] = [Vector2i(1, 1)]
+	assert_eq(Footprint.union(anchors, 2, exclude), [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)])

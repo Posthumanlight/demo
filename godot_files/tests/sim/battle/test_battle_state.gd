@@ -67,3 +67,12 @@ func test_side_of_unit_corpse_and_commander() -> void:
 	state.kill_unit(state.unit(2))
 	assert_eq(state.side_of(2), 2, "a corpse keeps its side")
 	assert_eq(state.side_of(999), 0)
+
+
+func test_can_place_ignores_own_cells() -> void:
+	var state := BattleBuilder.new().map(["....", "....", "...."]) \
+		.unit(1, Vector2i(0, 0), 2).unit(1, Vector2i(3, 0)).unit(2, Vector2i(3, 2)).build()
+	assert_true(state.can_place(Vector2i(1, 0), 2, 1), "shifting a 2x2 onto its own cells")
+	assert_false(state.can_place(Vector2i(2, 0), 2, 1), "a friendly unit is in the way")
+	assert_false(state.can_place(Vector2i(1, 0), 2, -1), "its own cells count when nobody is ignored")
+	assert_false(state.can_place(Vector2i(3, 2), 2, 1), "out of bounds")

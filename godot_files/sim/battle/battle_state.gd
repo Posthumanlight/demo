@@ -99,13 +99,15 @@ func free_anchor_near(placed: BattleUnit, max_distance: int) -> Vector2i:
 			if distance >= best_distance:
 				continue
 			var anchor := placed.anchor + Vector2i(dx, dy)
-			if _can_place(anchor, size, placed.id):
+			if can_place(anchor, size, placed.id):
 				best = anchor
 				best_distance = distance
 	return best
 
 
-func _can_place(anchor: Vector2i, size: int, ignore_id: int) -> bool:
+## True if the `size`×`size` footprint at `anchor` is in bounds, passable and free of units other than
+## `ignore_id` (pass -1 to ignore nobody).
+func can_place(anchor: Vector2i, size: int, ignore_id: int) -> bool:
 	if not grid.footprint_in_bounds(anchor, size):
 		return false
 	var cells := Footprint.cells(anchor, size)
