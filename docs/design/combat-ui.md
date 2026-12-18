@@ -17,8 +17,8 @@ others.
 
 | Layer | What it shows | Notes |
 |-------|---------------|-------|
-| **Ground** | The terrain colour of every cell | Flat terrain (open, rough, water) lies at ground level. |
-| **Obstacles** | Raised terrain as blocks: walls, forest | Height is visual only (line of sight is a rule of the terrain, not of the block). Forest is passable, so its blocks are **see-through**: highlights and units under a forest stay visible, tinted by the forest. Walls are opaque and simply cover what lies under them. |
+| **Ground** | The terrain colour of every cell, and the apron around the board | One continuous plane at ground level (§1.3). Flat terrain (open, rough, water) is only colour on it: no tiles, so no gaps. |
+| **Obstacles** | Raised terrain as blocks: walls, forest (raised terrain only; flat terrain is the ground) | Height is visual only (line of sight is a rule of the terrain, not of the block). Forest is passable, so its blocks are **see-through**: highlights and units under a forest stay visible, tinted by the forest. Walls are opaque and simply cover what lies under them. |
 | **Overlay** | The grid, the board edge and every highlight | One flat surface just above the ground, covering the board. |
 
 ### 1.1 The overlay
@@ -45,6 +45,31 @@ layers cover that cell and, for unit outlines, which unit the cell belongs to:
 The overlay shader reads a cell and its four neighbours from it and draws each layer's fill, pattern and outline.
 So there are at most **16 layers**, and the picture is never bigger than the board. Changes made during a frame
 are sent to the graphics card once, at the end of the frame.
+
+### 1.3 The ground and the apron
+
+The ground is one lit plane at y = 0 that receives shadows and casts none (`GroundView`, drawn by
+`ground.gdshader`). It covers the board plus an **apron**: `GroundStyle.apron_cells` cells of ground beyond every
+board edge (`BoardCoords.ground_rect`). The apron is **seamless**: outside the board the ground is the palette
+colour of `GroundStyle.apron_terrain` (default open), the same as the board's base ground. Only the overlay's grid
+and board-edge line mark the playable area.
+
+`apron_cells` is **48** (`ground_style.tres`). It is set by the camera: fully zoomed out with the focus at a corner
+of the camera bounds, every viewport corner ray must still hit the ground inside the apron, for the largest map
+size class, in landscape, ultra-wide and portrait, at any yaw (`test_apron_covers_the_view_at_max_zoom`). The
+ultra-wide view needs about 46 cells; 40 and 44 fail. It is still one quad and one draw call.
+
+**Shader contract** (a retexture keeps these uniforms, so the ground can change without touching the board code):
+
+| Uniform | Meaning |
+|---------|---------|
+| `sampler2D terrain_map` (nearest) | One pixel per board cell: the terrain's palette colour (`TerrainMap.build_image`, RGBA8; the shader uses it as is) |
+| `ivec2 board_cells` | Board size in cells |
+| `float cell_size` | World size of a cell |
+| `vec4 apron_color` | Colour outside the board |
+
+The shader turns the fragment's world X/Z into a cell: inside the board it reads `terrain_map`, outside it uses
+`apron_color`.
 
 ## 2. Highlights
 

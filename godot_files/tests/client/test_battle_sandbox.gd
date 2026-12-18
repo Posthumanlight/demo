@@ -36,10 +36,23 @@ func _end_turns_until(unit_id: int) -> void:
 	fail_test("unit %d never became active" % unit_id)
 
 
+## How many distinct raised terrain types the live grid has (each is one block layer of the BoardView).
+func _raised_terrain_types() -> int:
+	var palette := TerrainPalette.new()
+	var seen: Dictionary = {}
+	var grid := sandbox.state.grid
+	for y in grid.height:
+		for x in grid.width:
+			var id := grid.terrain_at(Vector2i(x, y)).id
+			if palette.height_for(id) > 0:
+				seen[id] = true
+	return seen.size()
+
+
 func test_scene_builds_board_and_all_units() -> void:
 	assert_not_null(sandbox.state)
 	assert_eq(sandbox.get_node("UnitsView").get_child_count(), sandbox.state.sorted_unit_ids().size())
-	assert_eq(sandbox.get_node("BoardView").get_child_count(), 6, "one layer per terrain type (forest included)")
+	assert_eq(sandbox.get_node("BoardView").get_child_count(), 1 + _raised_terrain_types(), "the ground plus one block layer per raised terrain type")
 
 
 func test_picking_maps_cell_centres_back_to_cells() -> void:

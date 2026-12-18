@@ -8,6 +8,7 @@ const BIOME_PATH := "res://data/mapgen/biomes/plains.tres"
 @export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
 @export var terrain_palette: TerrainPalette
 @export var side_palette: SidePalette
+@export var ground_style: GroundStyle = preload("res://client/battle/ground/ground_style.tres")
 @export var camera_profile: CameraProfile = preload("res://client/camera/profiles/battle_camera.tres")
 ## Seed of the battle's random generator (crits). Fixed, so a sandbox session is reproducible.
 @export var random_seed := 1
@@ -104,7 +105,8 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_hud.reset_toggles()
 
 	_palette = side_palette if side_palette else SidePalette.new()
-	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
+	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new(),
+			ground_style if ground_style else GroundStyle.new())
 	_highlights.build(state.grid)
 	_units.build(state, _palette, _figures)
 	_sites = SitesView.new()

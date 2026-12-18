@@ -55,14 +55,10 @@ func _finish_deployment() -> void:
 	fail_test("turn 0 never finished")
 
 
+## The number of cells the board's ground was built for (the board was rebuilt at the generated size).
 func _board_tile_count() -> int:
-	var board := sandbox.get_node("BoardView")
-	var total := 0
-	for child in board.get_children():
-		var layer := child as MultiMeshInstance3D
-		if layer != null and not layer.is_queued_for_deletion():
-			total += layer.multimesh.instance_count
-	return total
+	var cells := (sandbox.get_node("BoardView") as BoardView).ground().board_cells
+	return cells.x * cells.y
 
 
 func _terrain_grid(state: BattleState) -> Array[StringName]:

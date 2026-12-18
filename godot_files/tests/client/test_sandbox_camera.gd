@@ -144,3 +144,32 @@ func test_regenerate_reframes() -> void:
 	assert_eq(rig.target.focus, Vector3(grid.width * 0.5, 0.0, grid.height * 0.5))
 	rig.pan_view(Vector2(1000, 0))
 	assert_almost_eq(rig.target.focus.x, grid.width + rig.profile.bounds_margin, 1e-4)
+
+
+## The apron must fill the screen even fully zoomed out with the focus at a board corner (camera bounds margin).
+func test_apron_covers_the_view_at_max_zoom() -> void:
+	var style := load("res://client/battle/ground/ground_style.tres") as GroundStyle
+	var size := MapSizeClass.size_of(MapSizeClass.LARGE)
+	var rows: Array = []
+	for y in size.y:
+		rows.append(".".repeat(size.x))
+	var grid := BattleBuilder.new().map(rows).build().grid
+	var profile := rig.profile
+	var board := BoardCoords.board_rect(grid)
+	var max_distance := maxf(CameraMath.fit_distance(board.size, profile.fov_degrees, profile.fit_margin),
+			profile.min_distance)
+	var ground := BoardCoords.ground_rect(grid, style.apron_cells)
+	var reach := board.grow(profile.bounds_margin)
+	var focuses := [reach.position, Vector2(reach.end.x, reach.position.y),
+			Vector2(reach.position.x, reach.end.y), reach.end]
+	for viewport in [Vector2(1280, 720), Vector2(2400, 1080), Vector2(720, 1280)]:
+		for yaw in [0.0, PI * 0.5, PI, PI * 1.5]:
+			for corner in focuses:
+				var pose := CameraPose.new(Vector3(corner.x, 0.0, corner.y), 1.0, yaw)
+				var xform := CameraMath.transform_for(pose, profile, max_distance)
+				for screen in [Vector2.ZERO, Vector2(viewport.x, 0.0), Vector2(0.0, viewport.y), viewport]:
+					var hit: Variant = CameraMath.ground_under(xform, profile.fov_degrees, viewport, screen)
+					var label := "viewport %s yaw %.2f focus %s screen %s" % [viewport, yaw, corner, screen]
+					assert_not_null(hit, "ray reaches the ground: " + label)
+					if hit != null:
+						assert_true(ground.has_point(Vector2(hit.x, hit.z)), "inside the apron: %s -> %s" % [label, hit])
