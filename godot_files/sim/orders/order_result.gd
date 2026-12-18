@@ -32,6 +32,12 @@ enum Code {
 	ON_COOLDOWN = 22,
 	## The actor has no active ability with that id.
 	UNKNOWN_ABILITY = 23,
+	## A deployment order outside the deployment phase (docs/design/deployment.md).
+	NOT_DEPLOYING = 24,
+	## The order's side is not the side deploying now.
+	NOT_DEPLOYING_SIDE = 25,
+	## The unit's footprint would leave its side's deploy zone.
+	OUTSIDE_DEPLOY_ZONE = 26,
 }
 
 var code: Code = Code.OK
