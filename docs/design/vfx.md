@@ -76,7 +76,9 @@ The renderer is Compatibility on every platform, and Android is the tight one. `
 - **No lights.** Glow comes from unshaded, additive materials.
 - At most **64 particles per piece** and **160 per effect** (the fireball uses 126).
 - Particle textures are built in (`materials/soft_dot.tres`, a 64 px gradient), with no image assets. The
-  shared materials are `particle_additive.tres` (fire, sparks) and `particle_smoke.tres`.
+  shared materials are `particle_additive.tres` (sparks, bright cores) and `particle_mix.tres` (flames, smoke).
+  Additive colour washes out to white over the bright board, so anything that must read as a colour uses mix
+  blending.
 
 ## 5. Making a new effect
 
