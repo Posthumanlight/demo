@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_flash"]
+size = Vector2(0.92, 0.92)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.75, 0.35, 1, 0.8)
+
+[node name="CellFlash" type="Node3D"]
+script = ExtResource("1_piece")
+fade_seconds = 0.35
+fade_on_stop = Array[NodePath]([NodePath("Flash")])
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_flash")
+material_override = SubResource("StandardMaterial3D_flash")

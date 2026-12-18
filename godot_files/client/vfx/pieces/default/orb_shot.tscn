@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_orb"]
+radius = 0.08
+height = 0.16
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_orb"]
+shading_mode = 0
+albedo_color = Color(1, 0.9, 0.4, 1)
+
+[node name="OrbShot" type="Node3D"]
+script = ExtResource("1_piece")
+fade_seconds = 0.0
+tint_targets = Array[NodePath]([NodePath("Orb")])
+hide_on_stop = Array[NodePath]([NodePath("Orb")])
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_orb")
+material_override = SubResource("StandardMaterial3D_orb")
