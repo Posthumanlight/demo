@@ -4,10 +4,10 @@ extends RefCounted
 
 
 ## A VfxPiece with "Sparks" (CPUParticles3D, tinted), "Core" (a mesh, tinted, hidden on stop) and "Flash"
-## (a mesh faded on stop).
-static func piece_scene(hold := 0.0, fade := 0.02) -> PackedScene:
+## (a mesh faded on stop). The root is named `node_name`.
+static func piece_scene(hold := 0.0, fade := 0.02, node_name := "Piece") -> PackedScene:
 	var piece := VfxPiece.new()
-	piece.name = "Piece"
+	piece.name = node_name
 	piece.hold_seconds = hold
 	piece.fade_seconds = fade
 	var sparks := CPUParticles3D.new()
@@ -26,13 +26,13 @@ static func piece_scene(hold := 0.0, fade := 0.02) -> PackedScene:
 	return scene
 
 
-## A fast effect: travel clamps to 0.02..0.05 s.
+## A fast effect: travel clamps to 0.02..0.05 s. Phase roots are named Launch, Travel and Impact.
 static func def(launch := true, travel := true, impact := true) -> VfxDef:
 	var result := VfxDef.new()
 	result.id = &"test_vfx"
-	result.launch = piece_scene() if launch else null
-	result.travel = piece_scene() if travel else null
-	result.impact = piece_scene() if impact else null
+	result.launch = piece_scene(0.0, 0.02, "Launch") if launch else null
+	result.travel = piece_scene(0.0, 0.02, "Travel") if travel else null
+	result.impact = piece_scene(0.0, 0.02, "Impact") if impact else null
 	result.speed = 100.0
 	result.min_travel_seconds = 0.02
 	result.max_travel_seconds = 0.05
