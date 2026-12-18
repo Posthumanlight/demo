@@ -13,5 +13,13 @@ extends Resource
 @export var yaw_degrees: float = 0.0
 ## UnitAction id -> clip. Actions left out fall back (UnitAction.FALLBACK) or play nothing.
 @export var clips: Dictionary[StringName, ClipSpec] = {}
-## Colour of this unit's ranged-attack projectile.
-@export var projectile_color: Color = Color(1.0, 0.9, 0.4)
+## UnitAction id -> the action's visual effect (docs/design/vfx.md). Actions fall back like clips
+## (UnitAction.FALLBACK); an action with none uses the defaults (VfxDefaults).
+@export var vfx: Dictionary[StringName, VfxDef] = {}
+## Tint for this unit's tintable VFX pieces (e.g. the default shot's orb).
+@export var vfx_tint: Color = Color(1.0, 0.9, 0.4)
+
+
+## The effect for `action` (or its fallback), or null.
+func vfx_for(action: StringName) -> VfxDef:
+	return UnitAction.lookup(vfx, action)

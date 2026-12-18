@@ -74,10 +74,16 @@ func unit_or_corpse(unit_id: int) -> BattleUnit:
 	return unit if unit != null else _state.corpse(unit_id)
 
 
-func projectile_color(unit_id: int) -> Color:
+## The unit's visual (living or dead), or null (a block figure, or unknown).
+func visual_for(unit_id: int) -> UnitVisualDef:
 	var unit := unit_or_corpse(unit_id)
-	var visual := _factory.visual_for(unit) if unit != null else null
-	return visual.projectile_color if visual != null else UnitVisualDef.new().projectile_color
+	return _factory.visual_for(unit) if unit != null else null
+
+
+## Tint for the unit's VFX: its visual's, else the default.
+func vfx_tint(unit_id: int) -> Color:
+	var visual := visual_for(unit_id)
+	return visual.vfx_tint if visual != null else UnitVisualDef.new().vfx_tint
 
 
 ## Adds a transient effect node (projectile, popup, flash) to the board. The effect frees itself.

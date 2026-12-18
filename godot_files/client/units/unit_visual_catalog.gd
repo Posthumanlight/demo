@@ -9,15 +9,11 @@ var _by_id: Dictionary[StringName, UnitVisualDef] = {}
 
 ## Fails when two visuals name the same unit.
 static func from_defs(defs: Array) -> SimResult:
+	var indexed := IdCatalog.build(defs, &"unit_id", "visuals")
+	if not indexed.is_ok():
+		return indexed
 	var catalog := new()
-	var errors := PackedStringArray()
-	for def: UnitVisualDef in defs:
-		if catalog._by_id.has(def.unit_id):
-			errors.append("two visuals for unit '%s'" % def.unit_id)
-		else:
-			catalog._by_id[def.unit_id] = def
-	if not errors.is_empty():
-		return SimResult.fail(errors)
+	catalog._by_id.assign(indexed.value)
 	return SimResult.ok(catalog)
 
 

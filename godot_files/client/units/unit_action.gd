@@ -29,3 +29,11 @@ static func chain(action: StringName) -> Array[StringName]:
 		result.append(current)
 		current = FALLBACK.get(current, &"")
 	return result
+
+
+## The value `table` holds for `action` or its first fallback that has one; null if none does.
+static func lookup(table: Dictionary, action: StringName) -> Variant:
+	for candidate in chain(action):
+		if table.has(candidate):
+			return table[candidate]
+	return null

@@ -45,7 +45,7 @@ func _shoot(attacker_id: int, attacker: UnitView, target: UnitView) -> void:
 	mesh.height = 0.16
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = stage.projectile_color(attacker_id)
+	material.albedo_color = stage.vfx_tint(attacker_id)
 	mesh.material = material
 	shot.mesh = mesh
 	stage.spawn(shot)

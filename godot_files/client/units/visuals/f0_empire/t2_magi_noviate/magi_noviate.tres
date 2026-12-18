@@ -19,7 +19,7 @@ loop = true
 script = ExtResource("1_7jyb6")
 clip = &"Talk_with_Right_Hand_Open"
 speed = 2.0
-to_seconds = 2.7
+to_seconds = 2.4
 impact = 0.22
 
 [sub_resource type="Resource" id="Resource_q45j2"]
@@ -45,4 +45,4 @@ clips = Dictionary[StringName, ExtResource("1_7jyb6")]({
 &"idle": SubResource("Resource_418gf"),
 &"move": SubResource("Resource_bxbwi")
 })
-projectile_color = Color(1, 0.45, 0.85, 1)
+vfx_tint = Color(1, 0.45, 0.85, 1)
