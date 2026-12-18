@@ -205,11 +205,11 @@ func test_a_tap_below_the_left_panel_reaches_the_board() -> void:
 	assert_lt(content_bottom + 40.0, visible.end.y, "the default viewport has room below the panel")
 	assert_almost_eq(scroll.get_global_rect().end.y, content_bottom, 1.0, "the scroll area ends at its content")
 	var at := Vector2(scroll.get_global_rect().position.x + 40.0, content_bottom + 20.0)
-	controller._pressing = false
+	controller._taps.cancel()
 	# Local (canvas) coordinates: the headless window is stretched, so window pixels differ from canvas units.
 	get_viewport().push_input(_mouse_button(at, true), true)
-	assert_true(controller._pressing, "the press below the panel reached the controller's _unhandled_input")
-	assert_eq(controller._press_position, at)
+	assert_true(controller._taps._pressing, "the press below the panel reached the controller's _unhandled_input")
+	assert_eq(controller._taps._press_position, at)
 	get_viewport().push_input(_mouse_button(at, false), true)
 	await wait_process_frames(2)
 

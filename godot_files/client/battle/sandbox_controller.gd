@@ -8,7 +8,7 @@ extends Node
 ## Tapping any other unit inspects it (info and footprint, no orders); tapping empty ground or the
 ## inspected unit again goes back to the active unit.
 ## Never edits sim state itself: orders go through BattleEngine and are animated from events.
-## Taps come from InputEventMouseButton, which also covers touch via mouse emulation.
+## Taps come from TapDetector (InputEventMouseButton, which also covers touch via mouse emulation).
 
 signal selection_changed(unit: BattleUnit)
 ## The active actor is a commander: nothing is selected, its info is shown instead.
@@ -24,7 +24,6 @@ signal ability_previewed(ability: AbilityDef, preview: AbilityPreview)
 
 enum Mode { IDLE, SELECTED, PREVIEW, ATTACK_PREVIEW, ANIMATING, OVER, ABILITY_TARGET, ABILITY_PREVIEW }
 
-const TAP_SLOP_PX := 10.0
 const NO_TARGET := -1
 
 var show_zoc := false:
@@ -57,8 +56,7 @@ var _attack_plan: AttackPlanner.Plan
 var _ability: AbilityDef
 var _ability_target: AbilityTarget
 var _ability_preview: AbilityPreview
-var _press_position := Vector2.ZERO
-var _pressing := false
+var _taps := TapDetector.new()
 
 
 func setup(state: BattleState, services: BattleServices, events: BattleEventPlayer,
@@ -111,7 +109,7 @@ func is_busy() -> bool:
 
 ## Drops a press in progress, so its release is not a tap (a multi-finger camera gesture began).
 func cancel_tap() -> void:
-	_pressing = false
+	_taps.cancel()
 
 
 ## Goes back to the active unit (drops previews and inspection).
@@ -122,17 +120,9 @@ func deselect() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if button.pressed:
-		_press_position = button.position
-		_pressing = true
-	elif _pressing:
-		_pressing = false
-		if button.position.distance_to(_press_position) <= TAP_SLOP_PX:
-			get_viewport().set_input_as_handled()
-			_on_tap(button.position)
+	if _taps.feed(event):
+		get_viewport().set_input_as_handled()
+		_on_tap(_taps.tap_position)
 
 
 func _on_tap(screen_position: Vector2) -> void:
@@ -268,31 +258,19 @@ func _on_enemy_tapped(target: BattleUnit) -> void:
 	attack_previewed.emit(_services.damage.preview(_state, request), _selected)
 
 
-## Submits the orders through the engine in sequence (stopping at the first rejection), plays every
-## resulting event, then follows the turn to whichever unit is active. An order interrupted on the way
-## (order_interrupted, e.g. the attacker died on its path) is reported like a rejection.
+## Submits the orders (OrderRunner: in sequence, stopping at the first rejection), plays every resulting event,
+## then follows the turn to whichever unit is active. An interruption is reported like a rejection.
 ## `orders` is an untyped Array of BattleOrder on purpose: a typed Array[BattleOrder] built in this Node
 ## script made Godot 4.7 report every sim script as leaked at exit.
 func _confirm(orders: Array) -> void:
-	var events: Array[BattleEvent] = []
-	var rejection := ""
-	for order: BattleOrder in orders:
-		var result := _services.engine.submit(_state, order)
-		if not result.is_ok():
-			rejection = result.message
-			break
-		events.append_array(result.events)
-		for e in result.events:
-			var interrupted := e as OrderInterruptedEvent
-			if interrupted != null:
-				rejection = "%s interrupted: %s" % [String(interrupted.stage_type).capitalize(), interrupted.reason]
+	var outcome := OrderRunner.submit_all(_services.engine, _state, orders)
 	_mode = Mode.ANIMATING
 	_highlights.clear_all()
-	await _events.play(events)
+	await _events.play(outcome.events)
 	_mode = Mode.IDLE
 	_after_play()
-	if rejection != "":
-		order_rejected.emit(rejection)
+	if outcome.rejection != "":
+		order_rejected.emit(outcome.rejection)
 
 
 func _after_play() -> void:
