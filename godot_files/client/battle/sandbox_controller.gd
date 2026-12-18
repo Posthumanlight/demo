@@ -330,7 +330,7 @@ func _refresh_highlights() -> void:
 		_highlights.show_cells(HighlightView.LAYER_DEPLOY, deploy_cells)
 	var active := _state.unit(_state.turns.active_id()) if _state != null and _mode != Mode.OVER else null
 	if active != null:
-		_highlights.show_cells(HighlightView.LAYER_ACTIVE, active.cells())
+		_highlights.show_footprints(HighlightView.LAYER_ACTIVE, [_footprint(active)] as Array[Rect2i])
 	if _ability != null:
 		_show_ability_highlights()
 		return
@@ -345,9 +345,9 @@ func _refresh_highlights() -> void:
 				pass_anchors.append(anchor)
 		_highlights.show_cells(HighlightView.LAYER_REACH, stop_cells)
 		_highlights.show_cells(HighlightView.LAYER_PASS_ONLY, Footprint.union(pass_anchors, size, stop_cells))
-	_highlights.show_cells(HighlightView.LAYER_SELECTION, _selected.cells())
+	_highlights.show_footprints(HighlightView.LAYER_SELECTION, [_footprint(_selected)] as Array[Rect2i])
 	if _is_commanding() and _state.turns.can_act():
-		_highlights.show_cells(HighlightView.LAYER_ATTACK_TARGET, _attackable_cells())
+		_highlights.show_footprints(HighlightView.LAYER_ATTACK_TARGET, _attackable_footprints())
 	if show_zoc:
 		var zoc: Array[Vector2i] = []
 		zoc.assign(ZoneOfControl.cells_for(_state, _selected.side).keys())
@@ -355,41 +355,55 @@ func _refresh_highlights() -> void:
 	if _mode == Mode.PREVIEW:
 		var path := _reach.path_to(_preview_anchor)
 		_highlights.show_cells(HighlightView.LAYER_PATH, Footprint.union(path, size))
-		_highlights.show_cells(HighlightView.LAYER_TARGET, Footprint.cells(_preview_anchor, size))
+		_highlights.show_cells(HighlightView.LAYER_DESTINATION, Footprint.cells(_preview_anchor, size))
 	elif _mode == Mode.ATTACK_PREVIEW:
 		var target := _state.unit(_attack_target_id)
-		var marked := target.cells()
+		_highlights.show_footprints(HighlightView.LAYER_TARGET, [_footprint(target)] as Array[Rect2i])
 		if not _attack_plan.path.is_empty():
 			_highlights.show_cells(HighlightView.LAYER_PATH, Footprint.union(_attack_plan.path, size))
-			marked.append_array(Footprint.cells(_attack_plan.path.back(), size))
-		_highlights.show_cells(HighlightView.LAYER_TARGET, marked)
+			_highlights.show_cells(HighlightView.LAYER_DESTINATION, Footprint.cells(_attack_plan.path.back(), size))
 
 
-## While aiming an ability: its valid targets (every cell for cell targeting), and the previewed area.
+## While aiming an ability: where it can be aimed (every cell for cell targeting; the valid target units
+## otherwise), and the previewed area with the aimed unit or cell.
 func _show_ability_highlights() -> void:
-	var cells: Array[Vector2i] = []
 	if _ability.targeting is CellTargeting:
+		var cells: Array[Vector2i] = []
 		for y in _state.grid.height:
 			for x in _state.grid.width:
 				cells.append(Vector2i(x, y))
-		_highlights.show_cells(HighlightView.LAYER_REACH, cells)
+		_highlights.show_cells(HighlightView.LAYER_ABILITY_RANGE, cells)
 	else:
-		var candidates: Array = _state.sorted_units().duplicate()
-		candidates.append_array(_state.sorted_corpses())
+		# Corpses first: a living unit standing on a corpse writes its own footprint key last.
+		var candidates: Array = _state.sorted_corpses().duplicate()
+		candidates.append_array(_state.sorted_units())
+		var rects: Array[Rect2i] = []
 		for unit: BattleUnit in candidates:
 			if _validate_ability(AbilityTarget.unit(unit.id)).is_ok():
-				cells.append_array(unit.cells())
-		_highlights.show_cells(HighlightView.LAYER_ATTACK_TARGET, cells)
-	if _mode == Mode.ABILITY_PREVIEW:
-		_highlights.show_cells(HighlightView.LAYER_ABILITY_AREA, _ability_preview.area_cells)
-		if not _ability_target.is_unit():
-			var aimed: Array[Vector2i] = [_ability_target.cell]
-			_highlights.show_cells(HighlightView.LAYER_TARGET, aimed)
+				rects.append(_footprint(unit))
+		_highlights.show_footprints(HighlightView.LAYER_ATTACK_TARGET, rects)
+	if _mode != Mode.ABILITY_PREVIEW:
+		return
+	_highlights.show_cells(HighlightView.LAYER_ABILITY_AREA, _ability_preview.area_cells)
+	if not _ability_target.is_unit():
+		_highlights.show_cells(HighlightView.LAYER_DESTINATION, [_ability_target.cell] as Array[Vector2i])
+		return
+	var aimed := _state.unit(_ability_target.unit_id)
+	if aimed != null:
+		_highlights.show_footprints(HighlightView.LAYER_TARGET, [_footprint(aimed)] as Array[Rect2i])
+	else:  # a corpse: a living unit may stand on it, so mark its cells, not a footprint of its own
+		var corpse := _state.corpse(_ability_target.unit_id)
+		if corpse != null:
+			_highlights.show_cells(HighlightView.LAYER_DESTINATION, corpse.cells())
 
 
-## Cells of the enemies the selected unit can attack from where it stands.
-func _attackable_cells() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
+## Footprints of the enemies the selected unit can attack from where it stands, one per enemy.
+func _attackable_footprints() -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
 	for id in AttackTargeting.targets_for(_state, _selected):
-		out.append_array(_state.unit(id).cells())
+		out.append(_footprint(_state.unit(id)))
 	return out
+
+
+static func _footprint(unit: BattleUnit) -> Rect2i:
+	return HighlightGrid.footprint_rect(unit.anchor, unit.size())

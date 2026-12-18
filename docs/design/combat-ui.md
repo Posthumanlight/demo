@@ -65,7 +65,8 @@ theme), so it can be retuned without code changes.
 | `attack_target` | Enemies the selected unit can attack | Footprint | Faint orange tint, orange outline |
 | `active` | The unit whose turn it is | Footprint | Gold, wide outline |
 | `selection` | The selected unit | Footprint | Blue, narrow outline |
-| `target` | The chosen target (move destination, attack or ability target) | Footprint | White outline, **pulsing** |
+| `target` | The chosen enemy (attack preview) or the unit an ability is aimed at | Footprint | White outline, **pulsing** |
+| `destination` | The chosen cells: the move destination, an attack's approach cells, the cell (or corpse) an ability is aimed at | Area | White tint, white outline, **pulsing** |
 | `ping` | A unit tapped in the turn feed | Footprint | Pale cyan, widest outline, **pulsing** |
 
 - **Colour is never the only cue.** Layers that could be confused by colour alone also differ in pattern
@@ -80,6 +81,10 @@ theme), so it can be retuned without code changes.
 - **Footprint** layers outline every unit on its own: a side also gets an outline when the neighbour belongs to
   another unit. Two attackable enemies standing side by side get two outlines, never one merged blob, and a 2x2
   unit is one square, not four.
+- Units are always footprints (the active unit, the selection, attackable enemies, valid ability targets, the
+  chosen enemy), and chosen *cells* are always the `destination` area. So every unit outline on a cell belongs to
+  the unit standing there: a 2x2 unit's short move, whose destination overlaps the unit itself, never cuts lines
+  through the unit's own outline.
 - Outlines are bands **inside** the cell, starting at its border. Layers drawn later sit on the outer part of the
   band, so the active unit's wide gold outline with the narrow blue selection outline drawn over it reads as a
   double ring.

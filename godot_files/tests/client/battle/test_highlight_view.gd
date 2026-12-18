@@ -61,6 +61,14 @@ func test_show_footprints_lands_in_the_grid() -> void:
 			[Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(2, 4), Vector2i(3, 4)] as Array[Vector2i])
 
 
+func test_key_at_reads_the_footprint_key() -> void:
+	assert_eq(view.key_at(Vector2i(2, 3)), 0, "no grid yet")
+	view.build(grid_16x12)
+	view.show_footprints(HighlightView.LAYER_ACTIVE, [HighlightGrid.footprint_rect(Vector2i(2, 3), 2)] as Array[Rect2i])
+	assert_eq(view.key_at(Vector2i(3, 4)), HighlightGrid.footprint_key(Vector2i(2, 3)))
+	assert_eq(view.key_at(Vector2i(5, 5)), 0)
+
+
 func test_clear_empties_one_layer() -> void:
 	view.build(grid_16x12)
 	view.show_cells(HighlightView.LAYER_REACH, [Vector2i(1, 1)] as Array[Vector2i])
@@ -74,7 +82,8 @@ func test_every_layer_constant_is_a_theme_layer() -> void:
 	for id: StringName in [HighlightView.LAYER_DEPLOY, HighlightView.LAYER_ABILITY_RANGE, HighlightView.LAYER_REACH,
 			HighlightView.LAYER_PASS_ONLY, HighlightView.LAYER_ZOC, HighlightView.LAYER_ABILITY_AREA,
 			HighlightView.LAYER_PATH, HighlightView.LAYER_ATTACK_TARGET, HighlightView.LAYER_ACTIVE,
-			HighlightView.LAYER_SELECTION, HighlightView.LAYER_TARGET, HighlightView.LAYER_PING]:
+			HighlightView.LAYER_SELECTION, HighlightView.LAYER_TARGET, HighlightView.LAYER_DESTINATION,
+			HighlightView.LAYER_PING]:
 		assert_gte(view.theme.index_of(id), 0, String(id))
 
 

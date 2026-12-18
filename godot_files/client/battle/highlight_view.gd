@@ -15,7 +15,11 @@ const LAYER_PATH := &"path"
 const LAYER_ATTACK_TARGET := &"attack_target"
 const LAYER_ACTIVE := &"active"
 const LAYER_SELECTION := &"selection"
+## The chosen enemy (attack preview) or the aimed unit (unit-targeted ability): one footprint.
 const LAYER_TARGET := &"target"
+## The chosen cells: the move destination, an attack's approach destination, an ability's aimed cell. An area
+## layer, so a destination overlapping the mover's own footprint never rewrites its footprint key.
+const LAYER_DESTINATION := &"destination"
 ## Turn-feed tap: a pulsing outline that ends by itself and survives `clear_all`.
 const LAYER_PING := &"ping"
 const PING_SECONDS := 2.0
@@ -107,6 +111,11 @@ func cells_in(layer: StringName) -> Array[Vector2i]:
 	if index < 0 or _grid == null:
 		return [] as Array[Vector2i]
 	return _grid.cells_in(index)
+
+
+## The footprint key stored at `cell` (HighlightGrid.footprint_key of the unit outlined there), 0 if none.
+func key_at(cell: Vector2i) -> int:
+	return _grid.key_at(cell) if _grid != null else 0
 
 
 func _process(_delta: float) -> void:

@@ -87,6 +87,14 @@ edge = Color(1, 1, 1, 1)
 edge_width = 0.09
 pulse = true
 
+[sub_resource type="Resource" id="Layer_destination"]
+script = ExtResource("2_style")
+id = &"destination"
+fill = Color(1, 1, 1, 0.18)
+edge = Color(1, 1, 1, 1)
+edge_width = 0.09
+pulse = true
+
 [sub_resource type="Resource" id="Layer_ping"]
 script = ExtResource("2_style")
 id = &"ping"
@@ -98,7 +106,7 @@ pulse = true
 
 [resource]
 script = ExtResource("1_theme")
-layers = Array[ExtResource("2_style")]([SubResource("Layer_deploy"), SubResource("Layer_ability_range"), SubResource("Layer_reach"), SubResource("Layer_pass_only"), SubResource("Layer_zoc"), SubResource("Layer_ability_area"), SubResource("Layer_path"), SubResource("Layer_attack_target"), SubResource("Layer_active"), SubResource("Layer_selection"), SubResource("Layer_target"), SubResource("Layer_ping")])
+layers = Array[ExtResource("2_style")]([SubResource("Layer_deploy"), SubResource("Layer_ability_range"), SubResource("Layer_reach"), SubResource("Layer_pass_only"), SubResource("Layer_zoc"), SubResource("Layer_ability_area"), SubResource("Layer_path"), SubResource("Layer_attack_target"), SubResource("Layer_active"), SubResource("Layer_selection"), SubResource("Layer_target"), SubResource("Layer_destination"), SubResource("Layer_ping")])
 grid_color = Color(0, 0, 0, 0.18)
 grid_width_px = 1.0
 grid_fade_px = Vector2(6, 14)

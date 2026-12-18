@@ -137,6 +137,16 @@ func test_the_enemy_can_be_inspected_but_not_moved() -> void:
 	assert_eq(sandbox.state.unit(3).anchor, Vector2i(6, 1))
 
 
+func test_selected_unit_is_a_footprint() -> void:
+	await _tap(Vector2i(1, 1))
+	assert_eq(_deployment().selected_unit_id(), 1)
+	var highlights := sandbox.get_node("HighlightView") as HighlightView
+	var expected: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	assert_eq(highlights.cells_in(HighlightView.LAYER_SELECTION), expected)
+	for cell in expected:
+		assert_eq(highlights.key_at(cell), HighlightGrid.footprint_key(Vector2i(0, 0)), "one 2x2 outline %s" % cell)
+
+
 func test_ready_hands_turn_0_to_side_2() -> void:
 	await _press_ready()
 	assert_eq(sandbox.state.deployment.current_side(), 2)

@@ -151,7 +151,8 @@ func _refresh_highlights() -> void:
 		_highlights.show_cells(HighlightView.LAYER_DEPLOY, zone.cells)
 	var inspected := _state.unit(_selected_id)
 	if inspected != null:
-		_highlights.show_cells(HighlightView.LAYER_SELECTION, inspected.cells())
+		_highlights.show_footprints(HighlightView.LAYER_SELECTION,
+				[HighlightGrid.footprint_rect(inspected.anchor, inspected.size())] as Array[Rect2i])
 	var selected := _movable()
 	if selected == null:
 		return

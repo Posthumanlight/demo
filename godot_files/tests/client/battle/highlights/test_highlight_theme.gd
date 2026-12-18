@@ -2,7 +2,7 @@ extends GutTest
 
 const THEME_PATH := "res://client/battle/highlights/highlight_theme.tres"
 const VIEW_LAYERS: Array[StringName] = [&"deploy", &"ability_range", &"reach", &"pass_only", &"zoc",
-		&"ability_area", &"path", &"attack_target", &"active", &"selection", &"target", &"ping"]
+		&"ability_area", &"path", &"attack_target", &"active", &"selection", &"target", &"destination", &"ping"]
 
 
 func _layer(id: StringName, edge_width := 0.05) -> HighlightLayerStyle:
@@ -35,6 +35,9 @@ func test_default_theme_draw_order_and_kinds() -> void:
 	assert_eq(theme.layers[theme.index_of(&"reach")].kind, HighlightLayerStyle.Kind.AREA)
 	assert_eq(theme.layers[theme.index_of(&"path")].pattern, HighlightLayerStyle.Pattern.DOTS)
 	assert_true(theme.layers[theme.index_of(&"ping")].pulse)
+	var destination := theme.layers[theme.index_of(&"destination")]
+	assert_eq(destination.kind, HighlightLayerStyle.Kind.AREA, "a destination may overlap the mover's own footprint")
+	assert_true(destination.pulse)
 
 
 func test_validate_rejects_duplicates_too_many_and_bad_widths() -> void:
