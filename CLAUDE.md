@@ -319,7 +319,7 @@ Target layout under `godot_files/`:
   `await player.play(result.events)`.
 - **Unit visuals and animation** (`client/units/`):
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
-    `height` (1x1 infantry 1.3), `yaw_degrees`, `projectile_color` and `clips`: semantic `UnitAction` → `ClipSpec`
+    `height` (1x1 infantry 1.3), `yaw_degrees`, `vfx` / `vfx_tint` (see VFX) and `clips`: semantic `UnitAction` → `ClipSpec`
     (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares). `UnitAction.FALLBACK` is the
     one fallback table (`attack_melee` / `attack_ranged` / `cast` → `attack`); `ClipResolver.resolve` picks a clip
     the model actually has (a missing clip = unmapped, no error). `UnitVisualCatalog` (load once in the composition
@@ -331,9 +331,27 @@ Target layout under `godot_files/`:
     `face(point)` turns the figure only.
   - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
     code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
-    `UnitEventAnimations.register(player, stage)`: animating a new event = one class + one line there. Generic
-    effects (path tweens, lunge, projectile, popups, squash when there is no death clip) live in the animations,
-    so every figure kind animates the same way.
+    `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. Generic
+    effects (path tweens, lunge, popups, squash when there is no death clip) live in the animations, so every
+    figure kind animates the same way; projectiles, bursts and cell flashes are VFX.
+- **VFX** (spec in `docs/design/vfx.md`): client-only, never touches the sim.
+  - `client/vfx/` is generic and knows nothing about battles. A `VfxDef` (`client/vfx/defs/<id>.tres`, `id` = file
+    name) is up to three phases (`launch` / `travel` / `impact`), each a `PackedScene` whose root is a `VfxPiece`,
+    plus a `VfxTrajectory` (null = `StraightTrajectory`) and timing (`travel_seconds(distance)`). A piece owns its
+    lifecycle (`apply_tint`, `play_once`, `stop` → particles off, `hide_on_stop`, `fade_on_stop`, self-free), all on
+    tweens bound to itself. **`VfxPlayer` (over a host Node3D) is the one place that spawns, moves and retires
+    pieces**: `spawn`, `play_once`, `play_shot` (coroutine, returns on arrival + `impact_hold_seconds`),
+    `play_impact`. Pieces face their destination with +Z.
+  - `BattleVfx` (`client/units/vfx/`) picks the effect: the unit's `UnitVisualDef.vfx` slot (keyed by `UnitAction`,
+    read with `UnitAction.lookup` along the clip fallback chain), an ability's `AbilityVisualDef`
+    (`client/abilities/visuals/<ability id>.tres`, `AbilityVisualCatalog`), else `BattleVfxDefaults`
+    (`battle_vfx_defaults.tres`: default shot, cell flash). Create it once per stage in the composition root and
+    pass it to `UnitEventAnimations.register`. `UnitsView.visual_for` / `vfx_tint` give the animations their data.
+  - **A new effect is data** (piece scenes + a def); a new trajectory is one class. `test_vfx_data.gd` enforces the
+    budget: `CPUParticles3D` only, no lights, ≤ 64 particles per piece and ≤ 160 per def, `fade_seconds` ≥ every
+    particle lifetime. Shared particle materials and the soft-dot texture live in `client/vfx/materials/`.
+  - Client content catalogs index by id through `IdCatalog.build` (`client/content/`). Tests: `VfxFixtures`
+    (`tests/helpers/`) builds fast piece scenes, defs and a `BattleVfx`.
 - **Camera** (`client/camera/`, spec in `docs/design/camera.md`): generic, knows nothing about battles.
   - `CameraRig` (Node3D) keeps a `target` and a `current` `CameraPose` (focus, normalised zoom 0 = near, yaw) and
     eases `current` toward `target` (`advance`, frame-rate independent). Inputs change the target only through its
@@ -354,6 +372,8 @@ Target layout under `godot_files/`:
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
   `new(...)`, never `OwnClass.new(...)` (Godot 4.7.2 load-order leak). Don't build typed arrays of
   sim classes in Node scripts (`var orders: Array[BattleOrder] = []` + `append`); use an untyped `Array` there.
+  A `Resource` script must not have a static function returning its own class (e.g.
+  `static func load_default() -> BattleVfxDefaults`): referenced from another script it leaks; load it elsewhere.
   Also keep script references acyclic where cheap (e.g. `Condition.validate` takes the registries, not
   `RulesData`; `DamageService` depends on `DamageHookSource`, not the trigger registry; `PassiveAbilities`
   works on a stat block and tag set, not `BattleUnit`). Bases referenced by data defs (`AbilityDef` →
@@ -421,6 +441,7 @@ Godot executable (4.7.2, console build, not on PATH):
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
+- Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
 - Run a scene/server headless: `godot --headless --path godot_files res://path/to/scene.tscn`
 - Re-import assets / rebuild `.godot` cache headlessly: `godot --headless --path godot_files --import`.
   Run this after adding scripts with a new `class_name` or new assets, before running headless tests.

@@ -32,7 +32,9 @@ An upgrade without its own visual uses its base's model. A unit with no visual a
    `process/size_limit=1024`, `mipmaps/generate=true`, `detect_3d/compress_to=0`. Import again.
 5. **Create the visual** `client/units/visuals/<faction>/<family>/<id>.tres` (`UnitVisualDef`):
    - `unit_id`, `scene` (the `.glb`), `height` (1x1 infantry: 1.3), `yaw_degrees` (if the model doesn't face +Z),
-     `projectile_color`.
+     `vfx_tint` (colours tintable effects such as the default shot).
+   - `vfx` (optional): action → effect, e.g. `attack_ranged` → `client/vfx/defs/fireball.tres`
+     (docs/design/vfx.md). Without it the unit uses the default effects.
    - `clips`: action → `ClipSpec`. Actions: `idle`, `move`, `attack` (or `attack_melee` / `attack_ranged`),
      `cast`, `hit`, `death`, `revive`. `attack_melee`, `attack_ranged` and `cast` fall back to `attack`.
    - Per clip: `from_seconds` / `to_seconds` pick a section, `speed` scales it, `impact` (share of the played
