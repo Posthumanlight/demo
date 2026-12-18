@@ -416,6 +416,10 @@ Target layout under `godot_files/`:
 - **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`) on every platform. Avoid
   Forward+/Mobile-only features (SDFGI, volumetric fog, etc.). Textures import with ETC2/ASTC as well as
   S3TC/BPTC (`rendering/textures/vram_compression/import_etc2_astc=true`).
+- Battle lighting lives in `client/battle/lighting/` (`battle_lighting.tscn`: `WorldEnvironment` with
+  `battle_environment.tres` + one shadowed `Sun`); battle scenes and `tools/vfx_preview.gd` instance it. Ambient is a
+  flat colour (not the sky), tonemap AgX. Keep one shadowed light; extra lights shadowless. Flat ground and markers set
+  `cast_shadow` off.
 - Window stretch is `canvas_items`/`expand`. Anchor UI for phone and desktop aspect ratios.
 - Mind Android performance budgets: draw calls, poly counts, texture sizes.
 

@@ -4,6 +4,7 @@ extends SceneTree
 ## `--capture=<dir>` plays one shot, saves a few frames there as PNGs and quits.
 
 const DEFS_ROOT := "res://client/vfx/defs/"
+const LIGHTING_SCENE := "res://client/battle/lighting/battle_lighting.tscn"
 const HEIGHT := 0.8
 const PAUSE_SECONDS := 1.0
 ## Seconds after the shot starts at which --capture saves a frame.
@@ -60,16 +61,8 @@ func _capture(dir: String, id: StringName) -> void:
 
 
 func _build_scene(distance: float) -> Node3D:
-	var environment := WorldEnvironment.new()
-	environment.environment = Environment.new()
-	environment.environment.background_mode = Environment.BG_COLOR
-	environment.environment.background_color = Color(0.08, 0.09, 0.11)
-	environment.environment.ambient_light_color = Color(0.5, 0.5, 0.55)
-	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	root.add_child(environment)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-60.0, 30.0, 0.0)
-	root.add_child(sun)
+	# The battle's own light, so an effect is tuned under what the board shows.
+	root.add_child(load(LIGHTING_SCENE).instantiate())
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(distance + 4.0, 4.0)
