@@ -23,6 +23,7 @@ static func from_scenario(scenario: BattleScenarioDef, rules: RulesData, random_
 	var grid := BattleGrid.new(scenario.map)
 	var state := BattleState.new(grid, SideRelations.new(_collect_sides(scenario), scenario.alliances), rules,
 		BattleRandom.new(random_seed))
+	state.deployment = BattleDeployment.from_zones(scenario.deploy_zones)
 	state.objectives = BattleObjectives.from_setup(scenario.objectives, _collect_sides(scenario))
 	for i in scenario.placements.size():
 		var placement := scenario.placements[i]

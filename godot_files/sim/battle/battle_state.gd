@@ -25,6 +25,9 @@ var triggers := BattleTriggers.new()
 ## Objective sites, missions and VP (empty without a setup); changed only by ObjectiveService.
 var objectives := BattleObjectives.new()
 var occupancy := OccupancyMap.new()
+## The deployment phase before round 1 (empty without deploy zones); changed only by TurnSequencer and the
+## deployment order handlers (docs/design/deployment.md).
+var deployment := BattleDeployment.new()
 var _units: Dictionary[int, BattleUnit] = {}
 var _corpses: Dictionary[int, BattleUnit] = {}
 var _commanders: Dictionary[int, BattleCommander] = {}
