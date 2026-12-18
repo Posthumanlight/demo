@@ -49,7 +49,7 @@ func _commander_scenario() -> BattleScenarioDef:
 
 func _area_count() -> int:
 	var highlights := sandbox.get_node("HighlightView") as HighlightView
-	return highlights._layers[HighlightView.LAYER_ABILITY_AREA].multimesh.instance_count
+	return highlights.cells_in(HighlightView.LAYER_ABILITY_AREA).size()
 
 
 func test_commander_turn_lists_four_abilities_and_strike_shows_its_cost() -> void:

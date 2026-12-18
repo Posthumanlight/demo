@@ -149,22 +149,21 @@ func test_presets_are_listed_sorted_by_file_name() -> void:
 func test_the_zones_toggle_shows_the_deploy_layer() -> void:
 	await _generate(&"chokepoints", 5)
 	var highlights := sandbox.get_node("HighlightView") as HighlightView
-	var layer := highlights._layers[HighlightView.LAYER_DEPLOY] as MultiMeshInstance3D
-	assert_eq(layer.multimesh.instance_count, 0, "hidden by default")
+	assert_eq(highlights.cells_in(HighlightView.LAYER_DEPLOY).size(), 0, "hidden by default")
 	var expected := 0
 	for zone in sandbox.current_scenario.deploy_zones:
 		expected += zone.cells.size()
 	assert_gt(expected, 0)
 	_hud()._zones_toggle.button_pressed = true
-	assert_eq(layer.multimesh.instance_count, expected)
+	assert_eq(highlights.cells_in(HighlightView.LAYER_DEPLOY).size(), expected)
 	controller._confirm([EndTurnOrder.new(sandbox.state.turns.active_id())])
 	for i in 600:
 		if controller._mode != SandboxController.Mode.ANIMATING:
 			break
 		await wait_process_frames(1)
-	assert_eq(layer.multimesh.instance_count, expected, "survives the turn's highlight refresh")
+	assert_eq(highlights.cells_in(HighlightView.LAYER_DEPLOY).size(), expected, "survives the turn's highlight refresh")
 	_hud()._zones_toggle.button_pressed = false
-	assert_eq(layer.multimesh.instance_count, 0)
+	assert_eq(highlights.cells_in(HighlightView.LAYER_DEPLOY).size(), 0)
 	await wait_process_frames(2)  # lets the HUD's replaced ability buttons finish freeing
 
 
@@ -173,7 +172,7 @@ func test_restarting_hides_the_zones() -> void:
 	_hud()._zones_toggle.button_pressed = true
 	await _generate(&"open", 4)
 	var highlights := sandbox.get_node("HighlightView") as HighlightView
-	assert_eq((highlights._layers[HighlightView.LAYER_DEPLOY] as MultiMeshInstance3D).multimesh.instance_count, 0)
+	assert_eq(highlights.cells_in(HighlightView.LAYER_DEPLOY).size(), 0)
 	assert_false(_hud()._zones_toggle.button_pressed)
 
 

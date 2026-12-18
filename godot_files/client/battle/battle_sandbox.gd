@@ -105,6 +105,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 
 	_palette = side_palette if side_palette else SidePalette.new()
 	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
+	_highlights.build(state.grid)
 	_units.build(state, _palette, _figures)
 	_sites = SitesView.new()
 	_sites.name = "SitesView"
