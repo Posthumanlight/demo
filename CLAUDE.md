@@ -10,7 +10,7 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
 damage, turns, triggers, abilities, objectives and victory points, random battle maps, animated 3D unit models)
-with a playable sandbox and a zoom/pan camera
+with a playable sandbox and a zoom/pan camera, and a deployment phase (turn 0) on maps with deploy zones
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
 multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
@@ -239,6 +239,22 @@ Target layout under `godot_files/`:
   - Events: `site_captured`, `victory_points_scored`, `mission_dealt`, `mission_completed`,
     `mission_discarded` (registered in `BattleEventCodec`). Client: `SitesView` markers; the HUD's VP panel
     follows `victory_points_scored` totals during playback.
+- **Deployment / turn 0** (`sim/deployment/`, spec in `docs/design/deployment.md`): a battle whose scenario has
+  deploy zones opens with turn 0. `BattleFactory` copies the zones into `state.deployment` (`BattleDeployment`:
+  zone per side, deploying order, Ready flags; changed only by `TurnSequencer` and `ConfirmDeploymentHandler`).
+  - `engine.start_battle` opens it (`TurnSequencer.open_deployment`, sides with a zone and a living unit,
+    ascending); `after_action` hands it to the next side after each Ready and runs the normal battle start after
+    the last one (so sites are captured under the final positions).
+  - Orders `RedeployOrder` / `ConfirmDeploymentOrder` have handlers whose `phase()` is `OrderPhase.DEPLOYMENT`;
+    the engine skips the active-actor and cost checks for them (`processor.phase_of`). Battle orders during turn 0
+    fail with `BATTLE_NOT_STARTED`.
+  - **`DeploymentRules` is the only redeploy legality** (`check_side`, `check_redeploy`, `legal_anchors`,
+    `anchor_covering`): handlers, client highlights and the demo's random add use it. `unit_redeployed` is not
+    `unit_moved`: it captures nothing.
+  - Client: `DeploymentController` (turn-0 taps, through `TapDetector` and `OrderRunner`, shared with
+    `SandboxController`), `DeploymentPanel` in the HUD; the sandbox hands over to `SandboxController` on
+    `finished`. Demo add/remove never touches the sim: `SandboxArmyEditor` edits the scenario and the sandbox
+    rebuilds the battle.
 - **Map generation** (`sim/mapgen/`, `data/mapgen/`, spec in `docs/design/procedural-battle-maps.md`):
   - `MapGenerator` (`BattleServices.mapgen`, `GENERATOR_VERSION`) runs `MapGenStep`s (frame, blueprint, lanes,
     fill, features, cleanup) over a `MapCanvas`. **Every canvas write is an orbit write** through a `MapSymmetry`
