@@ -73,8 +73,7 @@ static func _make_ring(size: int, color: Color) -> MeshInstance3D:
 
 static func _make_label() -> Label3D:
 	var label := Label3D.new()
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
+	RenderOrder.world_label(label)
 	label.font_size = 40
 	label.outline_size = 10
 	label.pixel_size = 0.006

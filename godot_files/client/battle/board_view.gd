@@ -5,8 +5,6 @@ extends Node3D
 ## TerrainPalette.height_for (visual only).
 
 const TILE_GAP := 0.04
-## Above the highlight overlay's render priority (0), so see-through blocks always tint it the same way.
-const SEE_THROUGH_PRIORITY := 1
 
 
 func build(grid: BattleGrid, palette: TerrainPalette, style: GroundStyle) -> void:
@@ -43,7 +41,7 @@ func _terrain_layer(terrain: TerrainDef, cells: Array, color: Color, levels: int
 	var see_through := alpha < 1.0
 	if see_through:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.render_priority = SEE_THROUGH_PRIORITY
+		material.render_priority = RenderOrder.SEE_THROUGH  # after the overlay: tints the highlights under it
 	mesh.material = material
 
 	var multimesh := MultiMesh.new()

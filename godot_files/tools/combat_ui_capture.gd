@@ -17,6 +17,10 @@ extends SceneTree
 ##   feed_expanded   the turn feed expanded: the rest of the round (scrolls when it does not fit)
 ##   feed_ping       the turn feed collapsed, then the first unit icon that is not the active actor tapped: that unit
 ##                   pinged (pulsing outline) and selected, its info in the unit panel
+##   forest_labels   a new small battle (replaces the demo one) with a band of forest: the active unit, an enemy and
+##                   site A stand in front of it, an enemy inside it and one behind it. Their labels sit over the
+##                   forest blocks and the reach highlight runs under them (RenderOrder: the forest tints the
+##                   highlights, never the labels). Built with the tests' BattleBuilder (both are dev-only).
 ## The battle is driven through the controller (moves, End turn, taps; some private hooks, it is a dev tool); game
 ## data is untouched.
 
@@ -87,6 +91,7 @@ func _preparers() -> Dictionary:
 		"feed_collapsed": _prepare_feed_collapsed,
 		"feed_expanded": _prepare_feed_expanded,
 		"feed_ping": _prepare_feed_ping,
+		"forest_labels": _prepare_forest_labels,
 	}
 
 
@@ -239,6 +244,26 @@ func _prepare_feed_ping() -> void:
 		return
 	icon.pressed.emit()
 	await process_frame
+
+
+##   0 1 2 3 4 5 6 7 8 9
+## 0 . . . . E . . . . .     U  the active unit (side 1), in front of the forest; its reach runs under the forest
+## 1 . . ^ ^ ^ ^ ^ ^ . .     E  enemies: one behind the forest, one inside it, one in front of it
+## 2 . . ^ ^ ^ ^ E ^ . .     A  site A, in front of the forest
+## 3 . . . U . E . A . .
+## 4 . . . . . . . . . .
+func _prepare_forest_labels() -> void:
+	var scenario := BattleBuilder.new().map([
+		"..........",
+		"..^^^^^^..",
+		"..^^^^^^..",
+		"..........",
+		"..........",
+	]).unit(1, Vector2i(3, 3)).with_stats({StatIds.SPEED: 9}).count(10) 		.unit(2, Vector2i(4, 0)).count(4) 		.unit(2, Vector2i(6, 2)).count(5) 		.unit(2, Vector2i(5, 3)).count(6) 		.site(&"A", Vector2i(7, 3), "Site A") 		.scenario()
+	if not _sandbox.start_battle(scenario, 1):
+		printerr("forest_labels: the scenario is invalid")
+		return
+	await _wait_for_opening()
 
 
 func _inactive_unit_icon(feed: TurnFeed) -> ActorIcon:

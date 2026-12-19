@@ -134,6 +134,17 @@ func test_deployment_real_widgets_stay_and_demo_box_hides() -> void:
 	assert_false(hud.deployment_panel._remove_button.is_visible_in_tree())
 
 
+func test_the_hud_marks_the_deployment_panels_debug_widgets() -> void:
+	var widgets := hud.deployment_panel.debug_widgets()
+	assert_eq(widgets.size(), 2, "the hint and the demo box")
+	for widget in widgets:
+		assert_true(widget.is_in_group(DebugUi.GROUP), widget.name)
+	var bare := DeploymentPanel.new()
+	for widget in bare.debug_widgets():
+		assert_false(widget.is_in_group(DebugUi.GROUP), "the panel does not mark itself")
+	bare.free()
+
+
 func test_f3_toggles() -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = KEY_F3

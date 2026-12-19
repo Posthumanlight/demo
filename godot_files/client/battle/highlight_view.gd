@@ -141,7 +141,7 @@ func _layer_index(layer: StringName) -> int:
 func _create_surface() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
-	_material.render_priority = 0  # below BoardView.SEE_THROUGH_PRIORITY: see-through blocks tint the overlay
+	_material.render_priority = RenderOrder.OVERLAY  # first of the transparent things (RenderOrder)
 	_surface = MeshInstance3D.new()
 	_surface.name = "Overlay"
 	_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -91,8 +91,7 @@ func _add_marker(site_id: StringName, cell: Vector2i, display_name: String) -> v
 
 	var label := Label3D.new()
 	label.text = display_name if display_name != "" else String(site_id)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
+	RenderOrder.world_label(label)
 	label.font_size = 40
 	label.outline_size = 10
 	label.pixel_size = 0.006

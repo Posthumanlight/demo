@@ -119,7 +119,8 @@ func test_hover_out_of_range_shows_rejection_tip() -> void:
 	_hover(FAR)
 	assert_eq(controller._mode, SandboxController.Mode.SELECTED, "a rejection changes no mode")
 	assert_true(_tip().visible)
-	assert_eq(_tip().text(), expected)
+	assert_eq(_tip().text(), "Can't reach an attack position", "the player's wording (RejectionText)")
+	assert_eq(_hud()._status.text, expected, "the developer message stays in the debug status")
 	var params: Array = get_signal_parameters(controller, "order_rejected")
 	assert_eq(params[1], _screen(FAR), "at the cursor")
 	_hover(FAR)
@@ -184,6 +185,8 @@ func test_tap_preview_pins_tip_beside_target() -> void:
 	params = get_signal_parameters(controller, "order_rejected")
 	assert_eq(params[1], _screen(FAR))
 	assert_true(_tip().visible)
+	assert_eq(_tip().text(), RejectionText.NO_ATTACK_POSITION, "player text, not the sim's message")
+	assert_eq(_hud()._status.text, params[0], "the developer message in the debug status")
 
 
 func test_hover_ability_target_previews_area() -> void:
@@ -228,3 +231,35 @@ func test_end_turn_rejection_goes_to_status_only() -> void:
 	params = get_signal_parameters(controller, "order_rejected")
 	assert_eq(params[1], SandboxController.NO_ANCHOR)
 	assert_false(_tip().visible)
+
+
+## The same armies on the same board with deploy zones: a rebuild into it opens turn 0, where no turn change hides
+## the tooltip (the Generate case).
+func _zoned_scenario() -> BattleScenarioDef:
+	var west: Array = []
+	var east: Array = []
+	for y in 3:
+		for x in 3:
+			west.append(Vector2i(x, y))
+			east.append(Vector2i(x + 7, y))
+	return BattleBuilder.new().map(["..........", "..........", ".........."]) 		.unit(1, SHOOTER).count(10).unit(2, Vector2i(8, 1)).count(6) 		.deploy_zone([1], west).deploy_zone([2], east).scenario()
+
+
+func test_rebuild_hides_the_tip() -> void:
+	var original := sandbox.current_scenario
+	_tap(TARGET)
+	assert_true(_tip().visible, "setup: a tapped preview pins the tip")
+	assert_true(sandbox.start_battle(_zoned_scenario(), 2))
+	assert_true(sandbox.state.deployment.is_open(), "setup: the new battle opens in turn 0")
+	assert_false(_tip().visible, "a rebuilt battle drops the old battle's tip")
+	assert_true(sandbox.start_battle(original, 1))
+	await wait_process_frames(2)
+	controller = sandbox.get_node("SandboxController")
+	assert_eq(controller._mode, SandboxController.Mode.SELECTED, "setup: the restarted battle waits for orders")
+	_hover(TARGET)
+	assert_true(_tip().visible, "setup: hovering shows a tip")
+	assert_true(_tip()._follow, "setup: a hover tip follows the cursor")
+	assert_true(sandbox.start_battle(_zoned_scenario(), 2))
+	assert_false(_tip().visible)
+	assert_false(_tip()._follow, "it no longer trails the cursor")
+	await wait_process_frames(2)

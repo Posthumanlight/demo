@@ -1,8 +1,9 @@
 # Combat UI
 
 **Status:** Implemented (M15). Behaviour is covered by tests in `godot_files/tests/client/battle/highlights/`,
-`godot_files/tests/client/battle/test_highlight_view.gd`, `godot_files/tests/client/battle/hud/`,
-`godot_files/tests/client/test_sandbox_hover.gd` and `godot_files/tests/client/test_sandbox_turn_panel.gd`.
+`godot_files/tests/client/battle/test_highlight_view.gd`, `godot_files/tests/client/battle/test_render_order.gd`,
+`godot_files/tests/client/battle/hud/`, `godot_files/tests/client/test_sandbox_hover.gd`,
+`godot_files/tests/client/test_sandbox_deployment.gd` and `godot_files/tests/client/test_sandbox_turn_panel.gd`.
 
 The combat UI shows the player what they can do on the battle board and what is about to happen: where a unit
 can go, what it can hit, which unit acts. It is presentation only: it never changes game state and plays no part
@@ -20,6 +21,8 @@ others.
 | **Ground** | The terrain colour of every cell, and the apron around the board | One continuous plane at ground level (§1.3). Flat terrain (open, rough, water) is only colour on it: no tiles, so no gaps. |
 | **Obstacles** | Raised terrain as blocks: walls, forest (raised terrain only; flat terrain is the ground) | Height is visual only (line of sight is a rule of the terrain, not of the block). Forest is passable, so its blocks are **see-through**: highlights and units under a forest stay visible, tinted by the forest. Walls are opaque and simply cover what lies under them. |
 | **Overlay** | The grid, the board edge and every highlight | One flat surface just above the ground, covering the board. |
+
+Unit labels, site labels and damage popups float above all three and are never tinted by them (§1.4).
 
 ### 1.1 The overlay
 
@@ -70,6 +73,22 @@ ultra-wide view needs about 46 cells; 40 and 44 fail. It is still one quad and o
 
 The shader turns the fragment's world X/Z into a cell: inside the board it reads `terrain_map`, outside it uses
 `apron_color`.
+
+### 1.4 Draw order of see-through things
+
+The overlay, the see-through blocks, world labels and effects are all blended over what is already drawn, so their
+order decides what tints what. Godot orders them by **render priority** first, and only then back to front by each
+object's distance; the overlay is one quad over the whole board and each see-through terrain is one batch of blocks,
+so their distance is the board's (or the forest's) centre, which says nothing about what is really in front. The
+order is therefore fixed by priority (`RenderOrder`):
+
+| Priority | What | Why |
+|----------|------|-----|
+| −1 | The overlay | First: everything else stands above the ground |
+| 0 | See-through blocks (forest), effects (VFX) | Always after the overlay, so the forest tints the highlights under it; effects and blocks sort by distance between themselves |
+| 1, 2 | World labels: outline, then text (unit and site labels, damage popups) | Last: no block or highlight ever tints them. They ignore depth anyway (they show over walls and figures), so they simply stay on top |
+
+A new transparent visual picks one of these levels; a new world label uses `RenderOrder.world_label`.
 
 ## 2. Highlights
 
@@ -124,8 +143,9 @@ the pale reach outline around the active unit.
 
 - **Colour is never the only cue.** Layers that could be confused by colour alone also differ in pattern
   (hatching, dots) or motion (pulse).
-- Overlapping layers blend in draw order; they never stack into muddy colour, because each cell is drawn once
-  with all its layers combined.
+- Overlapping layers blend in draw order: each layer is alpha-composited over the ones before it, so colours do
+  mix where layers overlap (keep fills light). Drawing each cell once with all its layers combined removes sorting
+  and z-fighting between layers, not that mixing.
 
 ### 2.2 Outlines: areas and footprints
 
@@ -174,8 +194,10 @@ shown by default. The toggle itself is never hidden.
   marked later start hidden while it is hidden. The HUD columns shrink to the visible content.
 - Both HUD columns have a dark, nearly opaque panel (alpha 0.9) so text stays readable over the ground.
 
-A widget is debug when it is in the node group `debug_ui` (`DebugUi.mark`; `SandboxHud.mark_debug` also hides it
-at once while debug is hidden). New developer widgets only need that mark.
+A widget is debug when it is in the node group `debug_ui`. Mark new developer widgets with `SandboxHud.mark_debug`:
+it adds the group (`DebugUi.mark`) and also hides the widget at once while debug is hidden, so a widget added later
+follows the current state. Components outside the HUD do not mark themselves: the deployment panel lists its debug
+widgets (`DeploymentPanel.debug_widgets()`) and the HUD marks them.
 
 ## 4. Previews and rejections
 
@@ -213,16 +235,46 @@ breakdown (modifiers, defence) stays in the debug status text.
 ### 4.3 When the tooltip hides
 
 - On any confirm (the attack or ability starts playing), when the preview is dropped (the cursor left the target,
-  a tap elsewhere, the ability cancelled) and whenever the turn changes.
+  a tap elsewhere, the ability cancelled), whenever the turn changes, or the battle is rebuilt (Generate, an army
+  edit: a battle that opens in turn 0 has no turn change to hide it).
 - A rejection without a pointer position (End turn refused, an order interrupted while it played, a missing
   ability) goes only to the debug status text, never to the tooltip. "Wait for the animations" messages are debug
   only too.
 
+### 4.4 Rejection wording
+
+The tooltip speaks to the player: a short reason, never the simulation's own message (which names unit ids and is
+meant for developers; it stays in the debug status text). The wording comes from the order's result code
+(`RejectionText`):
+
+| Result | Tooltip |
+|--------|---------|
+| Out of range | Out of range |
+| No line of sight | No line of sight |
+| An attack that could move first, but no reachable cell is in range with line of sight | Can't reach an attack position |
+| Not a living unit, the unit itself, a target the ability does not allow | Not a valid target |
+| Not hostile | Not an enemy |
+| An ability cost (energy, Tactics Points) that can't be paid | Can't pay the cost |
+| Cooldown running | On cooldown |
+| Action / move already used | Already acted this turn / Already moved this turn |
+| Not the actor's turn | Not this unit's turn |
+| No room to bring a stack back | No room to place it |
+| The battle is over | The battle is over |
+| Outside the deploy zone | Can't deploy there |
+| Anything else | Can't do that |
+
+A tap on an aimed ability with nothing to aim at shows "Tap a target for <ability>".
+
+**Turn 0** works the same way: a tap on a cell the selected unit can't be deployed to shows "Can't deploy there" in
+the tooltip where the tap landed (the debug status keeps the full message). Ready pressed while events play or during
+the hand-over pause ("Wait a moment, then press Ready again.") stays in the debug status only.
+
 In code: `SandboxController` emits `attack_previewed(preview, attacker, anchor, hovered)`,
-`ability_previewed(ability, preview, anchor, hovered)`, `order_rejected(message, anchor)` (`NO_ANCHOR` = no
-pointer) and `preview_cleared`; `BattleSandbox` routes them to `SandboxHud.show_preview_tip` /
-`show_rejection_tip` / `hide_tip` (text from `SandboxHud.attack_tip_text` / `ability_tip_text`) and to the debug
-status.
+`ability_previewed(ability, preview, anchor, hovered)`, `order_rejected(message, anchor, tip)` (`message` for the
+debug status, `tip` = the player's wording; `NO_ANCHOR` = no pointer, `tip` empty) and `preview_cleared`;
+`DeploymentController.order_rejected(message, anchor, tip)` has the same shape. `BattleSandbox` routes them to
+`SandboxHud.show_preview_tip` / `show_rejection_tip` / `hide_tip` (text from `SandboxHud.attack_tip_text` /
+`ability_tip_text`, `RejectionText`) and to the debug status, and hides the tip when it rebuilds the battle.
 
 ## 5. Turn-order feed
 

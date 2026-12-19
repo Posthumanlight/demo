@@ -97,9 +97,11 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_battle_seed = battle_seed
 	_army_rng.seed = battle_seed
 
-	# Tear down: the old controllers (they own the highlights' lifetime) and the old sites.
+	# Tear down: the old controllers (they own the highlights' lifetime), the old sites and the pointer tooltip (freed
+	# controllers emit no preview_cleared, and a battle opening in turn 0 has no turn change to hide it).
 	_free_controllers()
 	_highlights.clear_all()
+	_hud.hide_tip()
 	if _sites != null:
 		remove_child(_sites)
 		_sites.queue_free()
@@ -157,7 +159,7 @@ func _begin_deployment(events: BattleEventPlayer) -> void:
 	var hud := _hud
 	var palette := _palette
 	_deployment.selection_changed.connect(hud.show_unit)
-	_deployment.order_rejected.connect(hud.show_message)
+	_deployment.order_rejected.connect(_on_order_rejected)
 	var live := state
 	_deployment.side_changed.connect(func(side: int) -> void:
 		hud.deployment_panel.show_side(side, palette)
@@ -196,10 +198,7 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	_controller.selection_changed.connect(hud.show_unit)
 	_controller.commander_active.connect(hud.show_commander)
 	# Previews and rejections: the pointer tooltip (combat UI), with the details in the debug status.
-	_controller.order_rejected.connect(func(message: String, anchor: Vector2) -> void:
-		hud.show_message(message)
-		if anchor != SandboxController.NO_ANCHOR:
-			hud.show_rejection_tip(message, anchor))
+	_controller.order_rejected.connect(_on_order_rejected)
 	_controller.attack_previewed.connect(
 		func(preview: DamagePreview, attacker: BattleUnit, anchor: Vector2, hovered: bool) -> void:
 			hud.show_attack_preview(preview, attacker)
@@ -217,6 +216,14 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
 	_controller.start_battle()
+
+
+## Either controller refused something: the developer message goes to the (debug) status; with a pointer position,
+## the player's wording (`tip`, RejectionText) flashes in the tooltip there (docs/design/combat-ui.md §4.4).
+func _on_order_rejected(message: String, anchor: Vector2, tip: String) -> void:
+	_hud.show_message(message)
+	if anchor != SandboxController.NO_ANCHOR:
+		_hud.show_rejection_tip(tip, anchor)
 
 
 ## A turn-feed icon was tapped (docs/design/combat-ui.md §5): a unit is inspected (info + selection) and pinged on

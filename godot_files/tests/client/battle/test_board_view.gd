@@ -10,7 +10,7 @@ func test_forest_blocks_are_see_through() -> void:
 	var mat := forest.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA)
 	assert_almost_eq(mat.albedo_color.a, 0.45, 0.001)
-	assert_eq(mat.render_priority, BoardView.SEE_THROUGH_PRIORITY)
+	assert_eq(mat.render_priority, RenderOrder.SEE_THROUGH, "after the overlay, depth-sorted with VFX")
 	assert_eq(forest.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	var wall := board.get_node("Terrain_high_wall") as MultiMeshInstance3D
 	assert_eq((wall.multimesh.mesh.surface_get_material(0) as StandardMaterial3D).transparency,

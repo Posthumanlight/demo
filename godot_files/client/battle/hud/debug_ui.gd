@@ -2,7 +2,8 @@ class_name DebugUi
 extends RefCounted
 ## The debug UI's group (docs/design/combat-ui.md §3): developer widgets (hints, seeds, map generator, demo army
 ## editor, ZoC / Zones toggles) are marked, and one call shows or hides them all. Real combat UI is never marked.
-## Widgets added later only need `DebugUi.mark`; the owner of the on/off state re-applies it after a rebuild.
+## Widgets are marked through the owner of the on/off state (SandboxHud.mark_debug), which also hides one marked
+## while debug is hidden and re-applies the state after a rebuild.
 
 const GROUP := &"debug_ui"
 ## F3 toggles the debug UI. Registered at runtime when missing, like CameraInputActions.

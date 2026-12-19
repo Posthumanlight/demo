@@ -171,7 +171,9 @@ func test_surface_is_one_unshadowed_quad_below_the_see_through_blocks() -> void:
 	var surfaces := view.get_children().filter(func(child: Node) -> bool: return child is MeshInstance3D)
 	assert_eq(surfaces.size(), 1, "rebuilt in place")
 	assert_eq(_surface().cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	assert_lt(_material().render_priority, BoardView.SEE_THROUGH_PRIORITY)
+	assert_eq(_material().render_priority, RenderOrder.OVERLAY)
+	assert_lt(_material().render_priority, RenderOrder.SEE_THROUGH, "see-through blocks always tint the overlay")
+	assert_lt(_material().render_priority, 0, "before every default-priority transparent thing (VFX)")
 
 
 func test_everything_is_a_no_op_before_build() -> void:

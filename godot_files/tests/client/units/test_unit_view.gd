@@ -20,6 +20,13 @@ func test_label_text() -> void:
 	assert_eq(_view.label_text(), "Magi x3")
 
 
+func test_label_is_a_world_label() -> void:
+	var label := _view._label
+	assert_true(label.no_depth_test)
+	assert_eq(label.render_priority, RenderOrder.LABEL)
+	assert_eq(label.outline_render_priority, RenderOrder.LABEL_OUTLINE)
+
+
 func test_label_sits_above_the_figure() -> void:
 	assert_almost_eq(_view.label_height(), 1.35, 0.0001)
 

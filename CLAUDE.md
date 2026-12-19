@@ -372,16 +372,19 @@ Target layout under `godot_files/`:
     apron, `GroundStyle`) drawn by `ground.gdshader`; a retexture keeps its uniforms (`terrain_map` from
     `TerrainMap.build_image`, `board_cells`, `cell_size`, `apron_color`). **Obstacles**: `BoardView` blocks for raised
     terrain only; see-through terrain (`TerrainPalette.alphas`, forest) is alpha-blended above the overlay.
+    Transparent draw order is fixed by `RenderOrder` priorities (overlay −1 < see-through blocks and VFX 0 < world
+    labels 1/2), never by distance: every `Label3D` goes through `RenderOrder.world_label`.
     **Overlay**: `HighlightView` = one quad (`OverlaySurface`) drawn by `overlay.gdshader` from a per-cell RGBA8 data
     texture (`HighlightGrid`: R/G = layer bits 0–15, B = footprint key, A reserved), plus the grid and board edge.
-  - Controllers use only `HighlightView.show_cells` / `show_footprints` / `clear` / `clear_all` / `ping`; tests read
-    `cells_in(layer)`. **Layers are data**: `highlight_theme.tres` rows (`HighlightLayerStyle`: kind, fill, edge,
-    pattern, pulse; order = draw order, ≤ 16). A new layer is a theme row + a `LAYER_` constant. *Footprint* layers
+  - Controllers use only `HighlightView.show_cells` / `show_footprints` / `clear` / `clear_all` (`ping` is called
+    only by `BattleSandbox`, for the turn feed); tests read `cells_in(layer)`. **Layers are data**:
+    `highlight_theme.tres` rows (`HighlightLayerStyle`: kind, fill, edge, pattern, pulse; order = draw order, ≤ 16). A new layer is a theme row + a `LAYER_` constant. *Footprint* layers
     outline each unit (units only); *area* layers outline the region. Chosen cells (`destination`) are an area layer,
     so a footprint key always belongs to the unit standing there. The ping survives `clear_all`.
   - HUD components live in `client/battle/hud/`; `SandboxHud` composes them. Debug-only widgets are marked with
     `SandboxHud.mark_debug(node)` (`DebugUi` group, toggled by `DebugToggle` / F3); real UI is never marked.
-    `PointerTooltip` shows previews / rejections at a screen point; hover is real mouse motion only
+    `PointerTooltip` shows previews / rejections at a screen point, rejections in the player's words (`RejectionText`,
+    keyed by `OrderResult.Code`; the sim's message only in the debug status). Hover is real mouse motion only
     (`PointerKind.is_hover`: no emulated touch, no button held). `TurnFeed` (bottom centre, `SandboxHud.turn_feed`)
     draws `TurnFeedModel.entries(state)` as `ActorIcon`s; its root ignores the mouse so the board beside the strip
     stays tappable. HUD controls take no focus (arrow keys pan the camera) and are ≥ 52 px for touch.

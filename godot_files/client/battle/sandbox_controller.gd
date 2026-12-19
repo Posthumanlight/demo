@@ -16,8 +16,10 @@ extends Node
 signal selection_changed(unit: BattleUnit)
 ## The active actor is a commander: nothing is selected, its info is shown instead.
 signal commander_active(commander: BattleCommander)
-## An order or a target was refused. `anchor`: where to show it (the tap or the cursor), or NO_ANCHOR (no pointer).
-signal order_rejected(message: String, anchor: Vector2)
+## An order or a target was refused. `message`: the developer wording (debug status). `anchor`: where to show it
+## (the tap or the cursor), or NO_ANCHOR (no pointer). `tip`: the player's wording for the tooltip (RejectionText);
+## "" with NO_ANCHOR, which never reaches the tooltip.
+signal order_rejected(message: String, anchor: Vector2, tip: String)
 ## An attack is previewed. `anchor`: the cursor when `hovered`, else a point pinned above the target.
 signal attack_previewed(preview: DamagePreview, attacker: BattleUnit, anchor: Vector2, hovered: bool)
 ## The active unit or round changed (after every played order).
@@ -109,7 +111,7 @@ func select_ability(ability_id: StringName) -> void:
 	var ability := _services.abilities.find(actor, ability_id)
 	if ability == null:
 		order_rejected.emit("%s has no ability '%s'" % [actor.display_name() if actor != null else "Nobody", ability_id],
-				NO_ANCHOR)
+				NO_ANCHOR, "")
 		return
 	_clear_previews()
 	_ability = ability
@@ -260,7 +262,8 @@ func _validate_ability(target: AbilityTarget) -> OrderResult:
 func _on_ability_tapped(cell: Vector2i, screen_position: Vector2) -> void:
 	var target := _ability_target_at(cell)
 	if target == null:
-		order_rejected.emit("Tap a target for %s." % _ability.display_name, screen_position)
+		var hint := "Tap a target for %s." % _ability.display_name
+		order_rejected.emit(hint, screen_position, hint)
 		return
 	if _mode == Mode.ABILITY_PREVIEW and _same_target(target, _ability_target):
 		_confirm([UseAbilityOrder.new(_state.turns.active_id(), _ability.id, target)])
@@ -273,7 +276,7 @@ func _on_ability_tapped(cell: Vector2i, screen_position: Vector2) -> void:
 func _preview_ability(target: AbilityTarget, anchor: Vector2, hovered: bool, reject_at: Vector2) -> void:
 	var check := _validate_ability(target)
 	if not check.is_ok():
-		order_rejected.emit(check.message, reject_at)
+		order_rejected.emit(check.message, reject_at, RejectionText.for_result(check))
 		return
 	var actor_id := _state.turns.active_id()
 	var preview := _services.abilities.preview(_state, UseAbilityOrder.new(actor_id, _ability.id, target))
@@ -360,9 +363,10 @@ func _on_enemy_tapped(target: BattleUnit, screen_position: Vector2) -> void:
 ## Previews an attack on `target` (tap or hover): the approach path and the damage preview. An enemy it can't
 ## attack is rejected at `reject_at` (the pointer) and changes nothing. `anchor` is where the HUD shows the preview.
 func _preview_attack(target: BattleUnit, anchor: Vector2, hovered: bool, reject_at: Vector2) -> void:
-	var plan := AttackPlanner.plan(_state, _services.pathfinder, _selected, target, _state.turns.can_move())
+	var may_move := _state.turns.can_move()
+	var plan := AttackPlanner.plan(_state, _services.pathfinder, _selected, target, may_move)
 	if not plan.ok:
-		order_rejected.emit(plan.message, reject_at)
+		order_rejected.emit(plan.message, reject_at, RejectionText.for_attack_plan(plan, may_move))
 		return
 	_clear_previews()
 	_attack_plan = plan
@@ -389,7 +393,7 @@ func _confirm(orders: Array) -> void:
 	_mode = Mode.IDLE
 	_after_play()
 	if outcome.rejection != "":
-		order_rejected.emit(outcome.rejection, NO_ANCHOR)
+		order_rejected.emit(outcome.rejection, NO_ANCHOR, "")
 
 
 func _after_play() -> void:

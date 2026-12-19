@@ -21,8 +21,8 @@ signal debug_toggled(on: bool)
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
 ]
-const HINT := "The active unit (gold) is selected. Tap a green cell to preview a move, tap it again to move " \
-	+ "(once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
+const HINT := "The active unit (gold) is selected. Tap a cell in the light outlined area around it to preview a " \
+	+ "move, tap it again to move (once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
 	+ "Tap other units to inspect them."
 ## The tooltip's confirm hints after a tapped preview (a hovered one is confirmed by one click).
 const TAP_AGAIN_ATTACK := "Tap again to attack"
@@ -34,7 +34,8 @@ const SIZE_NAMES := {MapSizeClass.SMALL: "Small", MapSizeClass.MEDIUM: "Medium",
 const BUTTON_HEIGHT := 52
 ## Width of the scrolling left column (the panel plus its scroll bar).
 const LEFT_WIDTH := 290
-## Width of the scrolling right column (turn order, abilities, End turn; the panel plus its scroll bar).
+## Width of the scrolling right column (round, VP and missions, abilities, End turn, turn 0's panel; the panel plus
+## its scroll bar).
 const RIGHT_WIDTH := 250
 ## Gap between the columns and the viewport edges.
 const MARGIN := 12
@@ -378,6 +379,8 @@ func _build_turn_panel() -> void:
 	panel.add_child(column)
 	deployment_panel = DeploymentPanel.new()
 	deployment_panel.visible = false
+	for widget in deployment_panel.debug_widgets():
+		mark_debug(widget)
 	column.add_child(deployment_panel)
 	_turn_widgets = VBoxContainer.new()
 	column.add_child(_turn_widgets)

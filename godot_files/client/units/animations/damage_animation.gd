@@ -23,8 +23,7 @@ func play(event: BattleEvent) -> void:
 	var popup := Label3D.new()
 	popup.text = ("CRIT -%d" if damage.critical else "-%d") % damage.amount
 	popup.modulate = Color(1.0, 0.85, 0.2) if damage.critical else Color(1.0, 0.35, 0.3)
-	popup.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	popup.no_depth_test = true
+	RenderOrder.world_label(popup)
 	popup.font_size = 56
 	popup.outline_size = 12
 	popup.pixel_size = 0.006

@@ -2,7 +2,8 @@ class_name DeploymentPanel
 extends VBoxContainer
 ## The HUD panel of turn 0 (docs/design/deployment.md): which side deploys, a hint and Ready, plus the demo's
 ## army editor (unit type and side pickers, Add unit, Remove selected). Built in code. It only emits signals;
-## BattleSandbox wires them to the DeploymentController and SandboxArmyEditor.
+## BattleSandbox wires them to the DeploymentController and SandboxArmyEditor. Its developer widgets (the hint and the
+## demo box) are listed by debug_widgets(); the HUD marks them (SandboxHud.mark_debug), so they follow the debug state.
 
 signal ready_pressed
 ## Demo: add a stack of this unit type for this side.
@@ -28,6 +29,8 @@ var _side_next: Button
 var _demo_side_label: Label
 var _add_button: Button
 var _remove_button: Button
+var _hint: Label
+var _demo_box: VBoxContainer
 
 
 func _init() -> void:
@@ -37,13 +40,12 @@ func _init() -> void:
 	add_child(title)
 	_side_label = Label.new()
 	add_child(_side_label)
-	var hint := Label.new()
-	hint.text = HINT
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(200, 0)
-	hint.modulate = Color(1, 1, 1, 0.7)
-	DebugUi.mark(hint)
-	add_child(hint)
+	_hint = Label.new()
+	_hint.text = HINT
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(200, 0)
+	_hint.modulate = Color(1, 1, 1, 0.7)
+	add_child(_hint)
 	_ready_button = Button.new()
 	_ready_button.text = "Ready"
 	_ready_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
@@ -52,10 +54,16 @@ func _init() -> void:
 	_build_demo_box()
 
 
+## The developer widgets (docs/design/combat-ui.md §3): the hint and the demo army box. The panel does not mark them
+## itself; its owner does (SandboxHud.mark_debug).
+func debug_widgets() -> Array[Control]:
+	return [_hint, _demo_box]
+
+
 ## Demo only: unit type ◀ ▶, side ◀ ▶, Add unit, Remove selected.
 func _build_demo_box() -> void:
 	var box := VBoxContainer.new()
-	DebugUi.mark(box)
+	_demo_box = box
 	add_child(box)
 	box.add_child(HSeparator.new())
 	var title := Label.new()

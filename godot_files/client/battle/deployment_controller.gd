@@ -10,11 +10,15 @@ extends Node
 signal selection_changed(unit: BattleUnit)
 ## A new side deploys now (also for the first side, once the phase has opened).
 signal side_changed(side: int)
-signal order_rejected(message: String)
+## Something was refused, as SandboxController.order_rejected: the developer `message` (debug status), the tap
+## `anchor` or NO_ANCHOR (no pointer: Ready, WAIT_MESSAGE), and the player's `tip` ("" with NO_ANCHOR).
+signal order_rejected(message: String, anchor: Vector2, tip: String)
 ## The last side was Ready and the battle-start events have played: round 1 is running.
 signal finished
 
 const NO_UNIT := -1
+## A rejection without a pointer position (the same value as SandboxController's).
+const NO_ANCHOR := SandboxController.NO_ANCHOR
 ## After the deploying side changes, input waits this long, so a double tap on Ready can't skip the next side's
 ## deployment (hot-seat: the device is handed over).
 const HANDOVER_SECONDS := 0.4
@@ -53,7 +57,7 @@ func open() -> void:
 ## Ready for the deploying side (the HUD's Ready button). Ignored, with WAIT_MESSAGE, while events play.
 func confirm_side() -> void:
 	if _busy:
-		order_rejected.emit(WAIT_MESSAGE)
+		order_rejected.emit(WAIT_MESSAGE, NO_ANCHOR, "")
 		return
 	if _state == null or not _state.deployment.is_open():
 		return
@@ -96,7 +100,8 @@ func _on_tap(screen_position: Vector2) -> void:
 		return
 	var anchor := DeploymentRules.anchor_covering(_state, selected, cell)
 	if anchor == Reachability.NO_ANCHOR:
-		order_rejected.emit("%s can't stand there: tap a highlighted cell." % selected.display_name())
+		order_rejected.emit("%s can't stand there: tap a highlighted cell." % selected.display_name(), screen_position,
+				RejectionText.CANT_DEPLOY)
 		return
 	await _run([RedeployOrder.new(selected.id, anchor)])
 
@@ -124,7 +129,7 @@ func _run(orders: Array) -> void:
 		await get_tree().create_timer(HANDOVER_SECONDS).timeout
 	_busy = false
 	if outcome.rejection != "":
-		order_rejected.emit(outcome.rejection)
+		order_rejected.emit(outcome.rejection, NO_ANCHOR, "")
 	_after_play()
 
 
