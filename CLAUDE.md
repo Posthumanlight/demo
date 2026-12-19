@@ -14,8 +14,9 @@ with a playable sandbox and a zoom/pan camera, and a deployment phase (turn 0) o
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
 multiplayer below are the **target design**; create missing directories following it. No export presets yet.
 
-**Game rules and specs live in `docs/design/`** (one doc per feature; start with its README). Read the
-relevant doc before changing rules, and update it in the same change as the code and tests.
+**Game rules and specs live in `docs/combat design/` (battles) and `docs/strategic design/` (adventure map,
+economy, heroes; mostly Draft)**, one doc per feature; start with each folder's README. Read the relevant doc
+before changing rules, and update it in the same change as the code and tests.
 
 ## Game structure
 
@@ -74,7 +75,7 @@ Target layout under `godot_files/`:
 - `BattleServices.create_default()` wires the stateless services: `MovementRulesFactory`, `Pathfinder`,
   `BattleOrderProcessor`, `StatChangeService`, `DamageService`, `VictoryRules`, `TurnSequencer`, `BattleEngine`.
   Composition roots (scenes, tests, later the server) use it.
-- **Turns** (`sim/turns/`, spec in `docs/design/turn-order-and-actions.md`):
+- **Turns** (`sim/turns/`, spec in `docs/combat design/turn-order-and-actions.md`):
   - **Submit orders through `BattleEngine`** (`services.engine.start_battle(state)` once, then
     `services.engine.submit(state, order)`). It checks that the battle is running and the order's
     `actor_id()` is the active actor (unit or commander), runs the handler, checks and pays the turn cost,
@@ -118,7 +119,7 @@ Target layout under `godot_files/`:
   with `BattleEventCodec.create_default()` / `BattleOrderCodec.create_default()` (`SimTypeCodec`).
   **Every new event or order type must be registered there**; `test_codecs.gd` finds every
   `BattleEvent` / `BattleOrder` subclass and fails if one is missing.
-- **Stats** (`sim/stats/`, spec in `docs/design/units-and-stats.md`):
+- **Stats** (`sim/stats/`, spec in `docs/combat design/units-and-stats.md`):
   - `StatCatalog` (`data/stats/stat_catalog.tres`) defines every stat and pool. `RulesData` wraps the
     `StatRegistry` and the compiled `unit_types` and `commander_types`. Create it once in a composition root
     (`RulesData.load_default()`)
@@ -143,7 +144,7 @@ Target layout under `godot_files/`:
   - A battle carries its rules (`BattleState.rules`). Resolve stat ids for a battle through
     `state.rules.stats` (units) or `actor.stats.registry()`, never through a separately loaded registry:
     stat indices differ between catalogs.
-- **Combat** (`sim/combat/`, spec in `docs/design/attacks-and-damage.md`):
+- **Combat** (`sim/combat/`, spec in `docs/combat design/attacks-and-damage.md`):
   - **Remove HP only through `DamageService.deal`** (`BattleServices.damage`). It rolls the crit, applies
     the result, handles death and returns `damage_dealt` / `unit_health_changed` / `unit_died` events.
     Future abilities, triggers and area damage build a `DamageRequest` and call it. A target that isn't a
@@ -157,7 +158,7 @@ Target layout under `godot_files/`:
     check from a hypothetical anchor). The order handler, client highlights, `AttackPlanner` (move-then-attack)
     and AI use it. The basic attack's definition is `BasicAttack.profile_for` → `AttackProfile`.
   - Distance between units: `Footprint.distance` (built on `GridMath.distance`).
-- **Line of sight** (`sim/sight/`, spec in `docs/design/attacks-and-damage.md` §3): binary, grid math only, never
+- **Line of sight** (`sim/sight/`, spec in `docs/combat design/attacks-and-damage.md` §3): binary, grid math only, never
   physics. **`sim/sight/` is the only line-of-sight code**: never copy the trace or the per-cell rule.
   - `LineOfSight.can_see(state, viewer, viewer_anchor, target)` is the one entry (attacks, unit-targeted abilities):
     exemption tags (`SightTags`: `ignores_line_of_sight`, `always_visible`; [Towering] / [Artillery] grant them),
@@ -170,7 +171,7 @@ Target layout under `godot_files/`:
   - Terrain: `TerrainDef.sight` (`CLEAR` / `BLOCKS` / `CONCEALS`; `BattleGrid.blocks_sight` / `conceals`).
     Only units hostile to the viewer block (`SightBlocking`), unless tagged `blocks_sight` / `never_blocks_sight`.
     There are no heights; how tall a wall looks is `TerrainPalette.heights` in the client.
-- **Tags** (`sim/tags/`, spec in `docs/design/tags.md`): every tag is defined in
+- **Tags** (`sim/tags/`, spec in `docs/combat design/tags.md`): every tag is defined in
   `data/tags/tag_catalog.tres` (`TagDef`, with `grants`). Units, abilities and conditions may only use defined
   tags (the compiler and `test_data_integrity.gd` check). Rules ask `has_tag()` or a `TagQuery` on any tag
   carrier (`BattleUnit` answers from its effective set: type tags expanded through `grants` plus runtime
@@ -180,7 +181,7 @@ Target layout under `godot_files/`:
   change state), evaluated against a `ConditionContext` (roles self, source, target, ability, event + state).
   Stat modifiers (`StatModifierDef.condition`), triggers and damage hooks all use them.
 - **Abilities** (`sim/abilities/`, `data/abilities/<id>.tres`, `AbilityDef`, spec in
-  `docs/design/abilities.md`): passives (modifiers + granted tags) and active abilities. Unit types list
+  `docs/combat design/abilities.md`): passives (modifiers + granted tags) and active abilities. Unit types list
   them (`abilities` / `abilities_removed`, inherited like tags).
   - An active ability is **data built from block Resources** (stateless, data and evaluator at once, like
     `Condition`): targeting (`UnitTargeting` / `CellTargeting` + `TargetFilter` + `AreaShape`: single,
@@ -217,7 +218,7 @@ Target layout under `godot_files/`:
     carried by `damage_dealt`. The stat pipeline fills it (`StatCalculator` takes an optional trace).
   - Client previews use `services.damage.preview(state, request)`, not `DamageCalculator` directly.
 - **Objectives and VP** (`sim/objectives/`, `data/objectives/<id>.tres`, spec in
-  `docs/design/objectives-and-victory.md`):
+  `docs/combat design/objectives-and-victory.md`):
   - A scenario's `ObjectiveSetup` (`BattleScenarioDef.objectives`, null = no VP play) holds the sites (one tile
     each), each side's primary (`PrimaryAssignment`), the secondary pool, the hand size, the VP cap and the
     round limit. `BattleFactory` validates it and builds `state.objectives` (`BattleObjectives`: plain,
@@ -239,7 +240,7 @@ Target layout under `godot_files/`:
   - Events: `site_captured`, `victory_points_scored`, `mission_dealt`, `mission_completed`,
     `mission_discarded` (registered in `BattleEventCodec`). Client: `SitesView` markers; the HUD's VP panel
     follows `victory_points_scored` totals during playback.
-- **Deployment / turn 0** (`sim/deployment/`, spec in `docs/design/deployment.md`): a battle whose scenario has
+- **Deployment / turn 0** (`sim/deployment/`, spec in `docs/combat design/deployment.md`): a battle whose scenario has
   deploy zones opens with turn 0. `BattleFactory` copies the zones into `state.deployment` (`BattleDeployment`:
   zone per side, deploying order, Ready flags; changed only by `TurnSequencer` and `ConfirmDeploymentHandler`).
   - `engine.start_battle` opens it (`TurnSequencer.open_deployment`, sides with a zone and a living unit,
@@ -255,7 +256,7 @@ Target layout under `godot_files/`:
     `SandboxController`), `DeploymentPanel` in the HUD; the sandbox hands over to `SandboxController` on
     `finished`. Demo add/remove never touches the sim: `SandboxArmyEditor` edits the scenario and the sandbox
     rebuilds the battle.
-- **Map generation** (`sim/mapgen/`, `data/mapgen/`, spec in `docs/design/procedural-battle-maps.md`):
+- **Map generation** (`sim/mapgen/`, `data/mapgen/`, spec in `docs/combat design/procedural-battle-maps.md`):
   - `MapGenerator` (`BattleServices.mapgen`, `GENERATOR_VERSION`) runs `MapGenStep`s (frame, blueprint, lanes,
     fill, features, cleanup) over a `MapCanvas`. **Every canvas write is an orbit write** through a `MapSymmetry`
     (`PointSymmetry`, `MirrorSymmetry`), so maps are exactly symmetric by construction; never write a single cell.
@@ -282,7 +283,7 @@ Target layout under `godot_files/`:
     (`MapGenAreaRule.grow_x` / `grow_y`, `rough_depth` / `rough_pct`) through `AreaShaper`; lane rows via
     `MapGenLanes.lateral`.
   - Bump `GENERATOR_VERSION` (now 2) when the golden maps (`tests/sim/mapgen/test_map_presets.gd`) change.
-- **Actors** (`sim/actors/`, specs in `docs/design/units-and-stats.md` and `commanders-in-battle.md`): the
+- **Actors** (`sim/actors/`, specs in `docs/combat design/units-and-stats.md` and `commanders-in-battle.md`): the
   things that take turns come in two sibling kinds, **units** (stacks on the grid) and **commanders** (one per
   side at most, off the grid).
   - The three class families mirror each other: data `ActorDef` → `UnitDef` / `CommanderDef`; compiled
@@ -334,7 +335,7 @@ Target layout under `godot_files/`:
     `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. Generic
     effects (path tweens, lunge, popups, squash when there is no death clip) live in the animations, so every
     figure kind animates the same way; projectiles, bursts and cell flashes are VFX.
-- **VFX** (spec in `docs/design/vfx.md`): client-only, never touches the sim.
+- **VFX** (spec in `docs/combat design/vfx.md`): client-only, never touches the sim.
   - `client/vfx/` is generic and knows nothing about battles. A `VfxDef` (`client/vfx/defs/<id>.tres`, `id` = file
     name) is up to three phases (`launch` / `travel` / `impact`), each a `PackedScene` whose root is a `VfxPiece`,
     plus a `VfxTrajectory` (null = `StraightTrajectory`) and timing (`travel_seconds(distance)`). A piece owns its
@@ -352,7 +353,7 @@ Target layout under `godot_files/`:
     particle lifetime. Shared particle materials and the soft-dot texture live in `client/vfx/materials/`.
   - Client content catalogs index by id through `IdCatalog.build` (`client/content/`). Tests: `VfxFixtures`
     (`tests/helpers/`) builds fast piece scenes, defs and a `BattleVfx`.
-- **Camera** (`client/camera/`, spec in `docs/design/camera.md`): generic, knows nothing about battles.
+- **Camera** (`client/camera/`, spec in `docs/combat design/camera.md`): generic, knows nothing about battles.
   - `CameraRig` (Node3D) keeps a `target` and a `current` `CameraPose` (focus, normalised zoom 0 = near, yaw) and
     eases `current` toward `target` (`advance`, frame-rate independent). Inputs change the target only through its
     verbs: `zoom_at(delta, screen_pos)` (the ground under the point stays there), `pan_screen(from, to)`,
@@ -367,7 +368,7 @@ Target layout under `godot_files/`:
     never names an input class (acyclic). Key actions are `CameraInputActions` (registered at runtime if missing).
   - A second finger emits `CameraRig.gesture_started`; the sandbox wires it to `SandboxController.cancel_tap()`, so a
     pinch is never a tap. `GroundPlane.intersect` is the one ray-vs-ground code (also `CellPicker`).
-- **Combat UI** (`client/battle/`, spec in `docs/design/combat-ui.md`): client-only.
+- **Combat UI** (`client/battle/`, spec in `docs/combat design/combat-ui.md`): client-only.
   - The board is three layers, each restylable alone. **Ground**: `GroundView` (one plane over the board plus the
     apron, `GroundStyle`) drawn by `ground.gdshader`; a retexture keeps its uniforms (`terrain_map` from
     `TerrainMap.build_image`, `board_cells`, `cell_size`, `apron_color`). **Obstacles**: `BoardView` blocks for raised

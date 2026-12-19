@@ -4,7 +4,7 @@ How a unit gets its 3D model. Rules data (`data/units/`) never refers to models;
 
 ## Layout
 
-Everything mirrors the unit's family folder (`docs/design/units-and-stats.md` §4.3):
+Everything mirrors the unit's family folder (`docs/combat design/units-and-stats.md` §4.3):
 
 | What | Where |
 |------|-------|
@@ -34,7 +34,7 @@ An upgrade without its own visual uses its base's model. A unit with no visual a
    - `unit_id`, `scene` (the `.glb`), `height` (1x1 infantry: 1.3), `yaw_degrees` (if the model doesn't face +Z),
      `vfx_tint` (colours tintable effects such as the default shot).
    - `vfx` (optional): action → effect, e.g. `attack_ranged` → `client/vfx/defs/fireball.tres`
-     (docs/design/vfx.md). Without it the unit uses the default effects.
+     (docs/combat design/vfx.md). Without it the unit uses the default effects.
    - `clips`: action → `ClipSpec`. Actions: `idle`, `move`, `attack` (or `attack_melee` / `attack_ranged`),
      `cast`, `hit`, `death`, `revive`. `attack_melee`, `attack_ranged` and `cast` fall back to `attack`.
    - Per clip: `from_seconds` / `to_seconds` pick a section, `speed` scales it, `impact` (share of the played
