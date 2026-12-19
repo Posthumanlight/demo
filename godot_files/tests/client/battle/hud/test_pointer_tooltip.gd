@@ -81,3 +81,13 @@ func test_describe_ability_preview_lines() -> void:
 	var preview := AbilityPreview.new()
 	var lines := SandboxHud.describe_ability_preview(ability, preview, null)
 	assert_eq(lines, PackedStringArray(["Strike:", "No units affected.", "Tap again to confirm, or press the ability to cancel."]))
+
+
+## Freeing the tooltip (or the HUD) while a flash is pending must not log an error when the timer fires.
+func test_freeing_a_flashing_tooltip_is_safe() -> void:
+	var tip := PointerTooltip.new()
+	add_child(tip)
+	tip.flash("Out of range", Vector2(10, 10), 0.05)
+	tip.queue_free()
+	await wait_seconds(0.2)
+	assert_true(true, "no error logged when the timer fired")

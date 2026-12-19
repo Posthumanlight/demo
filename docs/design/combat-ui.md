@@ -1,8 +1,8 @@
 # Combat UI
 
-**Status:** In progress (M15). §1 and §2 are implemented; the turn feed, the pointer tooltip and the debug toggle
-are being built. Behaviour is covered by tests in `godot_files/tests/client/battle/highlights/` and
-`godot_files/tests/client/battle/test_highlight_view.gd`.
+**Status:** In progress (M15). §1–§4 are implemented; the turn feed is being built. Behaviour is covered by tests
+in `godot_files/tests/client/battle/highlights/`, `godot_files/tests/client/battle/test_highlight_view.gd`,
+`godot_files/tests/client/battle/hud/` and `godot_files/tests/client/test_sandbox_hover.gd`.
 
 The combat UI shows the player what they can do on the battle board and what is about to happen: where a unit
 can go, what it can hit, which unit acts. It is presentation only: it never changes game state and plays no part
@@ -176,3 +176,50 @@ shown by default. The toggle itself is never hidden.
 
 A widget is debug when it is in the node group `debug_ui` (`DebugUi.mark`; `SandboxHud.mark_debug` also hides it
 at once while debug is hidden). New developer widgets only need that mark.
+
+## 4. Previews and rejections
+
+Attack and ability previews, and the reasons a target is refused, show in a small dark **tooltip at the pointer**
+(`PointerTooltip`). It never takes taps or clicks and always stays inside the screen. It shows what matters for
+the decision, the damage and the kills (e.g. `65 dmg, kills 5 of 8 | crit 20 %: 97 dmg, kills 8`); the damage
+breakdown (modifiers, defence) stays in the debug status text.
+
+### 4.1 Desktop: hover, then one click
+
+- Moving the mouse over an enemy the active unit can attack (from where it stands, or after a move) **previews
+  the attack at once**: the approach path, the chosen enemy outlined and pulsing, and the tooltip at the cursor,
+  following it. **One click** on that enemy attacks (moving first if needed).
+- While an ability is being aimed, hovering a valid target (a unit, or a cell for cell-targeted abilities)
+  previews it the same way: the area it would hit and the tooltip at the cursor. One click uses it.
+- Moving off the enemy (or the target) drops the preview: back to the selected unit, tooltip hidden.
+- Hovering an enemy it can't attack (out of range even after a move, no line of sight) or an invalid ability
+  target shows the **reason** in the tooltip at the cursor for a moment (1.5 s); nothing else changes. A reason
+  shows once per target the cursor enters, not on every mouse movement.
+- **Moves stay two clicks** (click a cell to preview the path, click it again to move): only attacks and ability
+  targets preview on hover.
+- Hover is ignored while events play, after the battle, when it is not the player's own active unit (inspecting
+  another unit, a commander's turn without an ability being aimed), and while a preview made by a click or tap is
+  shown (a click on another enemy pins its preview, as on touch).
+- Only real mouse movement with no button held is hover: mouse motion that a touch screen emulates and a camera
+  drag (right button) never preview. Hover never stops the camera inputs from seeing the movement.
+
+### 4.2 Touch: tap to preview, tap again to confirm
+
+- Tapping an enemy (or an ability target) previews it as before; the tooltip is **pinned beside the target**
+  (just above its footprint on screen, `SandboxController.TIP_LIFT` = 1.4 world units above the centre) and adds
+  "Tap again to attack" (or "Tap again to confirm" for an ability). Tapping the same target again confirms.
+- A tap on a target that is refused shows the reason in the tooltip where the tap landed, for a moment.
+
+### 4.3 When the tooltip hides
+
+- On any confirm (the attack or ability starts playing), when the preview is dropped (the cursor left the target,
+  a tap elsewhere, the ability cancelled) and whenever the turn changes.
+- A rejection without a pointer position (End turn refused, an order interrupted while it played, a missing
+  ability) goes only to the debug status text, never to the tooltip. "Wait for the animations" messages are debug
+  only too.
+
+In code: `SandboxController` emits `attack_previewed(preview, attacker, anchor, hovered)`,
+`ability_previewed(ability, preview, anchor, hovered)`, `order_rejected(message, anchor)` (`NO_ANCHOR` = no
+pointer) and `preview_cleared`; `BattleSandbox` routes them to `SandboxHud.show_preview_tip` /
+`show_rejection_tip` / `hide_tip` (text from `SandboxHud.attack_tip_text` / `ability_tip_text`) and to the debug
+status.

@@ -194,14 +194,25 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	var live := state
 	_controller.selection_changed.connect(hud.show_unit)
 	_controller.commander_active.connect(hud.show_commander)
-	_controller.order_rejected.connect(hud.show_message)
-	_controller.attack_previewed.connect(hud.show_attack_preview)
+	# Previews and rejections: the pointer tooltip (combat UI), with the details in the debug status.
+	_controller.order_rejected.connect(func(message: String, anchor: Vector2) -> void:
+		hud.show_message(message)
+		if anchor != SandboxController.NO_ANCHOR:
+			hud.show_rejection_tip(message, anchor))
+	_controller.attack_previewed.connect(
+		func(preview: DamagePreview, attacker: BattleUnit, anchor: Vector2, hovered: bool) -> void:
+			hud.show_attack_preview(preview, attacker)
+			hud.show_preview_tip(SandboxHud.attack_tip_text(preview, hovered), anchor, hovered))
+	_controller.preview_cleared.connect(hud.hide_tip)
+	_controller.turn_changed.connect(func(_current: BattleState) -> void: hud.hide_tip())
 	_controller.turn_changed.connect(hud.show_turns)
 	_controller.turn_changed.connect(func(current: BattleState) -> void:
 		hud.show_abilities(current.actor(current.turns.active_id()), current, services))
 	_controller.ability_aiming.connect(hud.show_ability_aiming)
-	_controller.ability_previewed.connect(func(ability: AbilityDef, preview: AbilityPreview) -> void:
-		hud.show_ability_preview(ability, preview, live))
+	_controller.ability_previewed.connect(
+		func(ability: AbilityDef, preview: AbilityPreview, anchor: Vector2, hovered: bool) -> void:
+			hud.show_ability_preview(ability, preview, live)
+			hud.show_preview_tip(SandboxHud.ability_tip_text(ability, preview, live, hovered), anchor, hovered))
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
 	_controller.start_battle()

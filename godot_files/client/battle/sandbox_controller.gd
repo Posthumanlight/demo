@@ -4,27 +4,38 @@ extends Node
 ## turn-order-and-actions.md). The active unit, whatever its side, is selected automatically:
 ##   tap reachable cell -> path preview -> tap it again -> move (once per turn)
 ##   tap enemy -> attack preview (approach path + damage preview) -> tap it again -> move if needed, attack
+##   desktop: hover an enemy (or an ability target) -> preview at the cursor -> one click -> attack (or use)
 ##   End turn -> the next unit in the order becomes active
 ## Tapping any other unit inspects it (info and footprint, no orders); tapping empty ground or the
 ## inspected unit again goes back to the active unit.
 ## Never edits sim state itself: orders go through BattleEngine and are animated from events.
-## Taps come from TapDetector (InputEventMouseButton, which also covers touch via mouse emulation).
+## Taps come from TapDetector (InputEventMouseButton, which also covers touch via mouse emulation); hover only from
+## real mouse motion with no button held (PointerKind.is_hover), so phones and camera drags never hover-preview.
+## Previews and rejections carry a screen anchor for the pointer tooltip (docs/design/combat-ui.md §4).
 
 signal selection_changed(unit: BattleUnit)
 ## The active actor is a commander: nothing is selected, its info is shown instead.
 signal commander_active(commander: BattleCommander)
-signal order_rejected(message: String)
-signal attack_previewed(preview: DamagePreview, attacker: BattleUnit)
+## An order or a target was refused. `anchor`: where to show it (the tap or the cursor), or NO_ANCHOR (no pointer).
+signal order_rejected(message: String, anchor: Vector2)
+## An attack is previewed. `anchor`: the cursor when `hovered`, else a point pinned above the target.
+signal attack_previewed(preview: DamagePreview, attacker: BattleUnit, anchor: Vector2, hovered: bool)
 ## The active unit or round changed (after every played order).
 signal turn_changed(state: BattleState)
 signal battle_ended(outcome: BattleOutcome)
 ## An ability's target was tapped: what it would do (AbilityService.preview).
 signal ability_aiming(ability: AbilityDef)
-signal ability_previewed(ability: AbilityDef, preview: AbilityPreview)
+signal ability_previewed(ability: AbilityDef, preview: AbilityPreview, anchor: Vector2, hovered: bool)
+## The attack or ability-target preview was dropped (the cursor left the target, a confirm, a cancel).
+signal preview_cleared
 
 enum Mode { IDLE, SELECTED, PREVIEW, ATTACK_PREVIEW, ANIMATING, OVER, ABILITY_TARGET, ABILITY_PREVIEW }
 
 const NO_TARGET := -1
+## A rejection without a pointer position (End turn, a missing ability): debug status only, no tooltip.
+const NO_ANCHOR := Vector2(-1, -1)
+## World height above a footprint's centre that a tapped preview's tooltip is pinned to (touch).
+const TIP_LIFT := 1.4
 
 var show_zoc := false:
 	set(value):
@@ -56,6 +67,10 @@ var _attack_plan: AttackPlanner.Plan
 var _ability: AbilityDef
 var _ability_target: AbilityTarget
 var _ability_preview: AbilityPreview
+## True while the attack / ability-target preview shown came from hover (the cursor leaving drops it).
+var _hover_preview := false
+## What the cursor was last over (a unit, a cell or nothing), so hover reacts only when that changes.
+var _hover_key := ""
 var _taps := TapDetector.new()
 
 
@@ -93,7 +108,8 @@ func select_ability(ability_id: StringName) -> void:
 	var actor := _state.actor(_state.turns.active_id())
 	var ability := _services.abilities.find(actor, ability_id)
 	if ability == null:
-		order_rejected.emit("%s has no ability '%s'" % [actor.display_name() if actor != null else "Nobody", ability_id])
+		order_rejected.emit("%s has no ability '%s'" % [actor.display_name() if actor != null else "Nobody", ability_id],
+				NO_ANCHOR)
 		return
 	_clear_previews()
 	_ability = ability
@@ -123,6 +139,67 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _taps.feed(event):
 		get_viewport().set_input_as_handled()
 		_on_tap(_taps.tap_position)
+	elif PointerKind.is_hover(event):
+		hover((event as InputEventMouseMotion).position)  # not handled: the camera inputs see it too
+
+
+## Desktop hover at `screen_position`: over an attackable enemy (or a valid ability target while aiming) previews it
+## at the cursor, over one that can't be targeted shows the reason there, elsewhere drops a hover preview. Ignored
+## while animating, after the battle, when not commanding, and while a tapped preview is shown.
+func hover(screen_position: Vector2) -> void:
+	if _state == null or _mode == Mode.ANIMATING or _mode == Mode.OVER or not _state.turns.has_started():
+		return
+	var aiming := _ability != null
+	if aiming:
+		if _mode == Mode.ABILITY_PREVIEW and not _hover_preview:
+			return
+	elif not (_mode == Mode.SELECTED or (_mode == Mode.ATTACK_PREVIEW and _hover_preview)) \
+			or not _is_commanding() or not _state.turns.can_act():
+		return
+	var cell := CellPicker.pick(_camera, screen_position, _state.grid)
+	var target: AbilityTarget = null
+	var enemy: BattleUnit = null
+	var key := ""
+	if cell != CellPicker.NO_CELL:
+		if aiming:
+			target = _ability_target_at(cell)
+			key = _target_key(target)
+		else:
+			var unit := _state.unit(_state.occupancy.unit_at(cell))
+			if unit != null and _state.relations.is_hostile(_selected.side, unit.side):
+				enemy = unit
+				key = "u%d" % unit.id
+	if key == _hover_key:
+		return
+	_drop_hover_preview()
+	if target != null:
+		_preview_ability(target, screen_position, true, screen_position)
+	elif enemy != null:
+		_preview_attack(enemy, screen_position, true, screen_position)
+	_hover_key = key  # after the preview, which starts from a clean slate
+
+
+## Drops a preview that came from hover: back to SELECTED (or to aiming), and tells the HUD.
+func _drop_hover_preview() -> void:
+	if not _hover_preview:
+		return
+	_hover_preview = false
+	if _ability != null:
+		_ability_target = null
+		_ability_preview = null
+		_mode = Mode.ABILITY_TARGET
+	else:
+		_attack_target_id = NO_TARGET
+		_attack_plan = null
+		_mode = Mode.SELECTED
+	_refresh_highlights()
+	preview_cleared.emit()
+
+
+static func _target_key(target: AbilityTarget) -> String:
+	if target == null:
+		return ""
+	return "u%d" % target.unit_id if target.is_unit() else "c%d,%d" % [target.cell.x, target.cell.y]
 
 
 func _on_tap(screen_position: Vector2) -> void:
@@ -133,11 +210,11 @@ func _on_tap(screen_position: Vector2) -> void:
 		_sync_to_turn()
 		return
 	if _ability != null:
-		_on_ability_tapped(cell)
+		_on_ability_tapped(cell, screen_position)
 		return
 	var unit_id := _state.occupancy.unit_at(cell)
 	if unit_id != OccupancyMap.EMPTY:
-		_on_unit_tapped(_state.unit(unit_id))
+		_on_unit_tapped(_state.unit(unit_id), screen_position)
 		return
 	if _is_commanding() and _reach != null:
 		var anchor := _reach.best_stop_covering(cell)
@@ -180,25 +257,47 @@ func _validate_ability(target: AbilityTarget) -> OrderResult:
 	return _services.engine.validate(_state, UseAbilityOrder.new(_state.turns.active_id(), _ability.id, target))
 
 
-func _on_ability_tapped(cell: Vector2i) -> void:
+func _on_ability_tapped(cell: Vector2i, screen_position: Vector2) -> void:
 	var target := _ability_target_at(cell)
 	if target == null:
-		order_rejected.emit("Tap a target for %s." % _ability.display_name)
+		order_rejected.emit("Tap a target for %s." % _ability.display_name, screen_position)
 		return
-	var actor_id := _state.turns.active_id()
 	if _mode == Mode.ABILITY_PREVIEW and _same_target(target, _ability_target):
-		_confirm([UseAbilityOrder.new(actor_id, _ability.id, target)])
+		_confirm([UseAbilityOrder.new(_state.turns.active_id(), _ability.id, target)])
 		return
+	_preview_ability(target, _pinned_anchor_for(target), false, screen_position)
+
+
+## Previews the aimed ability on `target` (tap or hover). An invalid target is rejected at `reject_at` (the pointer)
+## and changes nothing. `anchor` is where the HUD shows the preview.
+func _preview_ability(target: AbilityTarget, anchor: Vector2, hovered: bool, reject_at: Vector2) -> void:
 	var check := _validate_ability(target)
 	if not check.is_ok():
-		order_rejected.emit(check.message)
+		order_rejected.emit(check.message, reject_at)
 		return
+	var actor_id := _state.turns.active_id()
 	var preview := _services.abilities.preview(_state, UseAbilityOrder.new(actor_id, _ability.id, target))
 	_ability_target = target
 	_ability_preview = preview
+	_hover_preview = hovered
 	_mode = Mode.ABILITY_PREVIEW
 	_refresh_highlights()
-	ability_previewed.emit(_ability, preview)
+	ability_previewed.emit(_ability, preview, anchor, hovered)
+
+
+## Where a tapped preview's tooltip is pinned: above the aimed unit's (or corpse's) footprint, or the aimed cell.
+func _pinned_anchor_for(target: AbilityTarget) -> Vector2:
+	if not target.is_unit():
+		return _pinned_anchor(target.cell, 1)
+	var unit := _state.unit(target.unit_id)
+	if unit == null:
+		unit = _state.corpse(target.unit_id)
+	return _pinned_anchor(unit.anchor, unit.size()) if unit != null else NO_ANCHOR
+
+
+## The screen point TIP_LIFT above the centre of a size x size footprint at `anchor`.
+func _pinned_anchor(anchor: Vector2i, size: int) -> Vector2:
+	return _camera.unproject_position(BoardCoords.footprint_center(anchor, size) + Vector3.UP * TIP_LIFT)
 
 
 static func _same_target(a: AbilityTarget, b: AbilityTarget) -> bool:
@@ -207,10 +306,10 @@ static func _same_target(a: AbilityTarget, b: AbilityTarget) -> bool:
 	return a.unit_id == b.unit_id if a.is_unit() else a.cell == b.cell
 
 
-func _on_unit_tapped(tapped: BattleUnit) -> void:
+func _on_unit_tapped(tapped: BattleUnit, screen_position: Vector2) -> void:
 	if _is_commanding() and _state.turns.can_act() \
 			and _state.relations.is_hostile(_selected.side, tapped.side):
-		_on_enemy_tapped(tapped)
+		_on_enemy_tapped(tapped, screen_position)
 	elif tapped == _selected:
 		_sync_to_turn()
 	else:
@@ -241,21 +340,28 @@ func _preview_move(anchor: Vector2i) -> void:
 	_refresh_highlights()
 
 
-func _on_enemy_tapped(target: BattleUnit) -> void:
+func _on_enemy_tapped(target: BattleUnit, screen_position: Vector2) -> void:
 	if _mode == Mode.ATTACK_PREVIEW and target.id == _attack_target_id:
 		_confirm([_attack_plan.order(_selected.id, target.id)])  # one order: move (if needed) + attack
 		return
+	_preview_attack(target, _pinned_anchor(target.anchor, target.size()), false, screen_position)
+
+
+## Previews an attack on `target` (tap or hover): the approach path and the damage preview. An enemy it can't
+## attack is rejected at `reject_at` (the pointer) and changes nothing. `anchor` is where the HUD shows the preview.
+func _preview_attack(target: BattleUnit, anchor: Vector2, hovered: bool, reject_at: Vector2) -> void:
 	var plan := AttackPlanner.plan(_state, _services.pathfinder, _selected, target, _state.turns.can_move())
 	if not plan.ok:
-		order_rejected.emit(plan.message)
+		order_rejected.emit(plan.message, reject_at)
 		return
 	_clear_previews()
 	_attack_plan = plan
 	_attack_target_id = target.id
+	_hover_preview = hovered
 	_mode = Mode.ATTACK_PREVIEW
 	_refresh_highlights()
 	var request := DamageRequest.for_attack(_selected, target, BasicAttack.profile_for(_selected), plan.anchor)
-	attack_previewed.emit(_services.damage.preview(_state, request), _selected)
+	attack_previewed.emit(_services.damage.preview(_state, request), _selected, anchor, hovered)
 
 
 ## Submits the orders (OrderRunner: in sequence, stopping at the first rejection), plays every resulting event,
@@ -265,12 +371,15 @@ func _on_enemy_tapped(target: BattleUnit) -> void:
 func _confirm(orders: Array) -> void:
 	var outcome := OrderRunner.submit_all(_services.engine, _state, orders)
 	_mode = Mode.ANIMATING
+	_hover_preview = false
+	_hover_key = ""
 	_highlights.clear_all()
+	preview_cleared.emit()
 	await _events.play(outcome.events)
 	_mode = Mode.IDLE
 	_after_play()
 	if outcome.rejection != "":
-		order_rejected.emit(outcome.rejection)
+		order_rejected.emit(outcome.rejection, NO_ANCHOR)
 
 
 func _after_play() -> void:
@@ -313,13 +422,19 @@ func _show_commander_turn(commander: BattleCommander) -> void:
 	commander_active.emit(commander)
 
 
+## Drops every preview and aim. Tells the HUD when an attack or ability-target preview was shown.
 func _clear_previews() -> void:
+	var had_preview := _attack_target_id != NO_TARGET or _ability_target != null
+	_hover_preview = false
+	_hover_key = ""
 	_ability = null
 	_ability_target = null
 	_ability_preview = null
 	_preview_anchor = Reachability.NO_ANCHOR
 	_attack_target_id = NO_TARGET
 	_attack_plan = null
+	if had_preview:
+		preview_cleared.emit()
 
 
 func _refresh_highlights() -> void:

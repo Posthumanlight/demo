@@ -23,6 +23,9 @@ const SHOWN_STATS: Array[StringName] = [
 const HINT := "The active unit (gold) is selected. Tap a green cell to preview a move, tap it again to move " \
 	+ "(once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
 	+ "Tap other units to inspect them."
+## The tooltip's confirm hints after a tapped preview (a hovered one is confirmed by one click).
+const TAP_AGAIN_ATTACK := "Tap again to attack"
+const TAP_AGAIN_CONFIRM := "Tap again to confirm"
 ## How many upcoming actors the order bar lists.
 const ORDER_SHOWN := 8
 const PRESET_DIR := "res://data/mapgen/presets/"
@@ -776,13 +779,19 @@ static func source_name(source: StringName, attacker: BattleUnit) -> String:
 
 ## Preview of a pending ability: one line per affected unit (damage preview when it deals damage).
 func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> void:
-	_status.text = "
-".join(describe_ability_preview(ability, preview, state))
+	_status.text = "\n".join(describe_ability_preview(ability, preview, state))
 
 
 ## The ability preview's lines: one per affected unit (damage preview when it deals damage). Static so tests can
 ## check the wording.
 static func describe_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> PackedStringArray:
+	var lines := describe_ability_effect(ability, preview, state)
+	lines.append("Tap again to confirm, or press the ability to cancel.")
+	return lines
+
+
+## What the ability would do: its name, then one line per affected unit (damage preview when it deals damage).
+static func describe_ability_effect(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> PackedStringArray:
 	var lines := PackedStringArray(["%s:" % ability.display_name])
 	for id in preview.affected_ids:
 		var unit := state.unit(id)
@@ -793,8 +802,21 @@ static func describe_ability_preview(ability: AbilityDef, preview: AbilityPrevie
 		lines.append("%s: %s" % [who, describe_preview(damage) if damage != null else ability.display_name])
 	if preview.affected_ids.is_empty():
 		lines.append("No units affected.")
-	lines.append("Tap again to confirm, or press the ability to cancel.")
 	return lines
+
+
+## The tooltip's attack preview: damage and kills; a tapped (touch) preview adds how to confirm.
+static func attack_tip_text(preview: DamagePreview, hovered: bool) -> String:
+	var text := describe_preview(preview)
+	return text if hovered else "%s\n%s" % [text, TAP_AGAIN_ATTACK]
+
+
+## The tooltip's ability preview: what it would do; a tapped (touch) preview adds how to confirm.
+static func ability_tip_text(ability: AbilityDef, preview: AbilityPreview, state: BattleState, hovered: bool) -> String:
+	var lines := describe_ability_effect(ability, preview, state)
+	if not hovered:
+		lines.append(TAP_AGAIN_CONFIRM)
+	return "\n".join(lines)
 
 
 ## The pointer tooltip with an attack / ability preview: at the cursor (following it) or pinned at `anchor`.

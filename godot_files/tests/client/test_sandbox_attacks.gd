@@ -66,7 +66,10 @@ func test_tap_enemy_previews_then_attacks_and_ends_the_turn() -> void:
 	assert_eq(target.health.count, 6, "first tap on an enemy only previews")
 	# 30 damage, defence 2: floor(30 * 100 / 102) = 29 of 84 HP -> 2 killed.
 	assert_string_contains(_hud()._status.text, "29 dmg, kills 2 of 6")
+	assert_true(_hud()._tooltip.visible, "the preview is in the tooltip beside the target")
+	assert_eq(_hud()._tooltip.text(), "29 dmg, kills 2 of 6\nTap again to attack")
 	_tap(Vector2i(4, 2))
+	assert_false(_hud()._tooltip.visible, "confirming hides it")
 	await wait_seconds(1.5)
 	assert_eq(target.health.count, 4)
 	assert_eq(sandbox.state.unit(1).anchor, Vector2i(1, 1), "a ranged unit in range doesn't move")
@@ -160,6 +163,8 @@ func test_preview_wording() -> void:
 	assert_eq(SandboxHud.describe_preview(p), "65 dmg, kills 5 of 8")
 	p.crit_chance = 100
 	assert_eq(SandboxHud.describe_preview(p), "crit 100 %: 97 dmg, kills 8")
+	assert_eq(SandboxHud.attack_tip_text(p, true), "crit 100 %: 97 dmg, kills 8", "hovered: one click confirms")
+	assert_eq(SandboxHud.attack_tip_text(p, false), "crit 100 %: 97 dmg, kills 8\nTap again to attack")
 
 
 func test_preview_lists_anti_infantry_and_unit_info_shows_tags() -> void:

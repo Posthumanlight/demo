@@ -49,10 +49,13 @@ func show_at(text: String, anchor: Vector2, follow_mouse: bool) -> void:
 ## Shows `text` for `seconds`, then hides it. A newer show / flash / hide cancels the timer.
 func flash(text: String, anchor: Vector2, seconds := 1.5) -> void:
 	show_at(text, anchor, false)
-	var generation := _generation
-	get_tree().create_timer(seconds).timeout.connect(func() -> void:
-		if generation == _generation:
-			hide_tip())
+	# A method of this node (not a lambda): freeing the tooltip drops the connection with it.
+	get_tree().create_timer(seconds).timeout.connect(_on_flash_timeout.bind(_generation))
+
+
+func _on_flash_timeout(generation: int) -> void:
+	if generation == _generation:
+		hide_tip()
 
 
 func hide_tip() -> void:

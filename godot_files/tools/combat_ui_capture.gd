@@ -6,6 +6,8 @@ extends SceneTree
 ##   selection       the opening: the active unit selected, its reach shown
 ##   move_preview    the active unit's move previewed: path + destination
 ##   attack_targets  turns played until the active unit can attack an enemy from where it stands
+##   hover_attack    as attack_targets, then the mouse hovers the first attackable enemy: the preview tooltip at the
+##                   cursor, the target outlined (pulsing)
 ##   inspect         another unit of the active side tapped: selection (blue) and active (gold) apart
 ##   zoc             the enemy ZoC overlay switched on (stays on for later states)
 ##   debug_hidden    the Debug toggle switched off: only the real combat UI is left (stays off for later states)
@@ -59,6 +61,7 @@ func _preparers() -> Dictionary:
 		"selection": _prepare_selection,
 		"move_preview": _prepare_move_preview,
 		"attack_targets": _prepare_attack_targets,
+		"hover_attack": _prepare_hover_attack,
 		"inspect": _prepare_inspect,
 		"zoc": _prepare_zoc,
 		"debug_hidden": _prepare_debug_hidden,
@@ -109,6 +112,28 @@ func _prepare_attack_targets() -> void:
 		await process_frame
 		await _wait_while_busy()
 	printerr("attack_targets: no unit with a target within %d turns" % MAX_TURNS_ENDED)
+
+
+## Reaches a unit with a target (attack_targets), then moves a real (non-emulated) mouse over the first one through
+## the viewport, as a desktop player hovering it would.
+func _prepare_hover_attack() -> void:
+	await _prepare_attack_targets()
+	var state := _sandbox.state
+	var unit := state.unit(state.turns.active_id())
+	if unit == null:
+		printerr("hover_attack: a commander is active")
+		return
+	var targets := AttackTargeting.targets_for(state, unit)
+	if targets.is_empty():
+		printerr("hover_attack: the active unit has no target")
+		return
+	var target := state.unit(targets[0])
+	var camera := _sandbox.get_node("Camera3D") as Camera3D
+	var motion := InputEventMouseMotion.new()
+	motion.position = camera.unproject_position(BoardCoords.footprint_center(target.anchor, target.size()))
+	motion.global_position = motion.position
+	_sandbox.get_viewport().push_input(motion)
+	await process_frame
 
 
 ## The stoppable anchor (or the unit's own) nearest to any living enemy.
