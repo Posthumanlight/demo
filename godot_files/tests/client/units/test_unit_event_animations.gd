@@ -205,4 +205,5 @@ func test_damage_popup_starts_above_the_label() -> void:
 	if popups.size() == 1:
 		var popup := popups[0] as Label3D
 		assert_gte(popup.position.y, view.position.y + view.label_height() + DamageAnimation.LABEL_CLEARANCE)
+		assert_eq(popup.render_priority, RenderOrder.LABEL, "drawn over see-through blocks (RenderOrder)")
 	await wait_seconds(DamageAnimation.POPUP_SECONDS + 0.1)

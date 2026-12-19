@@ -8,6 +8,7 @@ const BIOME_PATH := "res://data/mapgen/biomes/plains.tres"
 @export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
 @export var terrain_palette: TerrainPalette
 @export var side_palette: SidePalette
+@export var ground_style: GroundStyle = preload("res://client/battle/ground/ground_style.tres")
 @export var camera_profile: CameraProfile = preload("res://client/camera/profiles/battle_camera.tres")
 ## Seed of the battle's random generator (crits). Fixed, so a sandbox session is reproducible.
 @export var random_seed := 1
@@ -75,6 +76,7 @@ func _ready() -> void:
 			_deployment.confirm_side())
 	_hud.deployment_panel.add_requested.connect(_on_add_requested)
 	_hud.deployment_panel.remove_requested.connect(_on_remove_requested)
+	_hud.turn_feed.actor_tapped.connect(_on_feed_actor_tapped)
 	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
 	if start_battle(scenario, random_seed):
@@ -95,16 +97,20 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_battle_seed = battle_seed
 	_army_rng.seed = battle_seed
 
-	# Tear down: the old controllers (they own the highlights' lifetime) and the old sites.
+	# Tear down: the old controllers (they own the highlights' lifetime), the old sites and the pointer tooltip (freed
+	# controllers emit no preview_cleared, and a battle opening in turn 0 has no turn change to hide it).
 	_free_controllers()
 	_highlights.clear_all()
+	_hud.hide_tip()
 	if _sites != null:
 		remove_child(_sites)
 		_sites.queue_free()
 	_hud.reset_toggles()
 
 	_palette = side_palette if side_palette else SidePalette.new()
-	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new())
+	_board.build(state.grid, terrain_palette if terrain_palette else TerrainPalette.new(),
+			ground_style if ground_style else GroundStyle.new())
+	_highlights.build(state.grid)
 	_units.build(state, _palette, _figures)
 	_sites = SitesView.new()
 	_sites.name = "SitesView"
@@ -153,7 +159,7 @@ func _begin_deployment(events: BattleEventPlayer) -> void:
 	var hud := _hud
 	var palette := _palette
 	_deployment.selection_changed.connect(hud.show_unit)
-	_deployment.order_rejected.connect(hud.show_message)
+	_deployment.order_rejected.connect(_on_order_rejected)
 	var live := state
 	_deployment.side_changed.connect(func(side: int) -> void:
 		hud.deployment_panel.show_side(side, palette)
@@ -191,17 +197,49 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	var live := state
 	_controller.selection_changed.connect(hud.show_unit)
 	_controller.commander_active.connect(hud.show_commander)
-	_controller.order_rejected.connect(hud.show_message)
-	_controller.attack_previewed.connect(hud.show_attack_preview)
+	# Previews and rejections: the pointer tooltip (combat UI), with the details in the debug status.
+	_controller.order_rejected.connect(_on_order_rejected)
+	_controller.attack_previewed.connect(
+		func(preview: DamagePreview, attacker: BattleUnit, anchor: Vector2, hovered: bool) -> void:
+			hud.show_attack_preview(preview, attacker)
+			hud.show_preview_tip(SandboxHud.attack_tip_text(preview, hovered), anchor, hovered))
+	_controller.preview_cleared.connect(hud.hide_tip)
+	_controller.turn_changed.connect(func(_current: BattleState) -> void: hud.hide_tip())
 	_controller.turn_changed.connect(hud.show_turns)
 	_controller.turn_changed.connect(func(current: BattleState) -> void:
 		hud.show_abilities(current.actor(current.turns.active_id()), current, services))
 	_controller.ability_aiming.connect(hud.show_ability_aiming)
-	_controller.ability_previewed.connect(func(ability: AbilityDef, preview: AbilityPreview) -> void:
-		hud.show_ability_preview(ability, preview, live))
+	_controller.ability_previewed.connect(
+		func(ability: AbilityDef, preview: AbilityPreview, anchor: Vector2, hovered: bool) -> void:
+			hud.show_ability_preview(ability, preview, live)
+			hud.show_preview_tip(SandboxHud.ability_tip_text(ability, preview, live, hovered), anchor, hovered))
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
 	_controller.start_battle()
+
+
+## Either controller refused something: the developer message goes to the (debug) status; with a pointer position,
+## the player's wording (`tip`, RejectionText) flashes in the tooltip there (docs/design/combat-ui.md §4.4).
+func _on_order_rejected(message: String, anchor: Vector2, tip: String) -> void:
+	_hud.show_message(message)
+	if anchor != SandboxController.NO_ANCHOR:
+		_hud.show_rejection_tip(tip, anchor)
+
+
+## A turn-feed icon was tapped (docs/design/combat-ui.md §5): a unit is inspected (info + selection) and pinged on
+## the board; a commander (off the board) only shows its info. The camera stays put. Ignored while events play.
+func _on_feed_actor_tapped(actor_id: int) -> void:
+	if _controller == null or _controller.is_busy() or state == null:
+		return
+	var actor := state.actor(actor_id)
+	var unit := actor as BattleUnit
+	if unit != null:
+		_controller.inspect(actor_id)
+		_highlights.ping(HighlightGrid.footprint_rect(unit.anchor, unit.size()))
+		return
+	var commander := actor as BattleCommander
+	if commander != null:
+		_hud.show_commander(commander)
 
 
 ## Demo: every shipped unit type, for the deployment panel's type picker.

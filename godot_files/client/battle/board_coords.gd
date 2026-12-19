@@ -31,5 +31,10 @@ static func board_rect(grid: BattleGrid) -> Rect2:
 	return Rect2(0.0, 0.0, grid.width * CELL_SIZE, grid.height * CELL_SIZE)
 
 
+## The board rectangle grown by `margin_cells` on every side: the ground (board + apron) in world X/Z.
+static func ground_rect(grid: BattleGrid, margin_cells: int) -> Rect2:
+	return board_rect(grid).grow(margin_cells * CELL_SIZE)
+
+
 static func obstacle_world_height(levels: int) -> float:
 	return levels * HEIGHT_STEP

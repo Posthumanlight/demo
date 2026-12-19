@@ -1,9 +1,10 @@
 class_name SandboxHud
 extends CanvasLayer
 ## Sandbox overlay. Left panel: selected-unit info, ZoC toggle, "active unit" button, status line (hints,
-## attack preview, rejections) and the battle seed. Right panel: the turn order (round, who acts next,
-## what the active unit has left), the End turn button and the battle result.
-## Built in code; anchored to the top corners so it works on phone and desktop aspect ratios.
+## attack preview, rejections) and the battle seed. Right panel: the round, what the active unit has left,
+## abilities, the End turn button and the battle result. Bottom centre, between the columns: the turn feed
+## (TurnFeed, who acts this round). Built in code; anchored to the corners so it works on phone and desktop aspect
+## ratios.
 
 signal zoc_toggled(enabled: bool)
 signal deselect_pressed
@@ -14,15 +15,18 @@ signal ability_pressed(ability_id: StringName)
 signal zones_toggled(enabled: bool)
 ## The Generate button: a battle on a new random map.
 signal generate_requested(preset_id: StringName, seed: int, size_class: int)
+## The Debug toggle (or F3) changed: true = the debug widgets are shown. ZoC and Zones are already off when hiding.
+signal debug_toggled(on: bool)
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
 ]
-const HINT := "The active unit (gold) is selected. Tap a green cell to preview a move, tap it again to move " \
-	+ "(once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
+const HINT := "The active unit (gold) is selected. Tap a cell in the light outlined area around it to preview a " \
+	+ "move, tap it again to move (once per turn). Tap an enemy to preview an attack, tap it again to attack (ends the turn). " \
 	+ "Tap other units to inspect them."
-## How many upcoming actors the order bar lists.
-const ORDER_SHOWN := 8
+## The tooltip's confirm hints after a tapped preview (a hovered one is confirmed by one click).
+const TAP_AGAIN_ATTACK := "Tap again to attack"
+const TAP_AGAIN_CONFIRM := "Tap again to confirm"
 const PRESET_DIR := "res://data/mapgen/presets/"
 ## The size button's cycle: Auto (from the armies), then the generator's classes.
 const SIZE_CYCLE: Array[int] = [MapSizeClass.AUTO, MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE]
@@ -30,17 +34,23 @@ const SIZE_NAMES := {MapSizeClass.SMALL: "Small", MapSizeClass.MEDIUM: "Medium",
 const BUTTON_HEIGHT := 52
 ## Width of the scrolling left column (the panel plus its scroll bar).
 const LEFT_WIDTH := 290
-## Width of the scrolling right column (turn order, abilities, End turn; the panel plus its scroll bar).
+## Width of the scrolling right column (round, VP and missions, abilities, End turn, turn 0's panel; the panel plus
+## its scroll bar).
 const RIGHT_WIDTH := 250
 ## Gap between the columns and the viewport edges.
 const MARGIN := 12
+## The column panels' background: dark and nearly opaque, so text reads over the ground.
+const PANEL_COLOR := Color(0.07, 0.08, 0.10, 0.9)
+const PANEL_RADIUS := 6
+const PANEL_PADDING := 8
 
 var _info: Label
 var _status: Label
 var _seed: Label
 var _round: Label
 var _turn_status: Label
-var _order_list: VBoxContainer
+## Who acts this round (docs/design/combat-ui.md §5): bottom centre, between the columns; hidden during turn 0.
+var turn_feed: TurnFeed
 var _ability_row: VBoxContainer
 var _ability_ids: Array[StringName] = []
 var _vp_button: Button
@@ -75,6 +85,11 @@ var deployment_panel: DeploymentPanel
 var _turn_widgets: VBoxContainer
 var _left_scroll: ScrollContainer
 var _right_scroll: ScrollContainer
+var _debug_toggle: DebugToggle
+## The preview / rejection tooltip at the pointer (real combat UI, not debug).
+var _tooltip: PointerTooltip
+## Whether the debug widgets (DebugUi group) are shown; re-applied after every rebuild.
+var _debug_shown := true
 
 
 func _ready() -> void:
@@ -84,16 +99,22 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
 
+	_debug_toggle = DebugToggle.new()
+	_debug_toggle.toggled_debug.connect(set_debug_shown)
+	box.add_child(_debug_toggle)
+
 	_info = Label.new()
 	box.add_child(_info)
 
 	_zoc_toggle = CheckButton.new()
 	_zoc_toggle.text = "Show enemy ZoC"
+	mark_debug(_zoc_toggle)
 	_zoc_toggle.toggled.connect(func(on: bool) -> void: zoc_toggled.emit(on))
 	box.add_child(_zoc_toggle)
 
 	var deselect := Button.new()
 	deselect.text = "Active unit"
+	mark_debug(deselect)
 	deselect.custom_minimum_size = Vector2(0, 44)
 	deselect.pressed.connect(func() -> void: deselect_pressed.emit())
 	box.add_child(deselect)
@@ -101,14 +122,25 @@ func _ready() -> void:
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(260, 0)
+	mark_debug(_status)
 	box.add_child(_status)
 
 	_seed = Label.new()
 	_seed.modulate = Color(1, 1, 1, 0.6)
+	mark_debug(_seed)
 	box.add_child(_seed)
 
 	_build_map_panel(box)
 	_build_turn_panel()
+	turn_feed = TurnFeed.new()
+	turn_feed.name = "TurnFeed"
+	turn_feed.set_panel_style(_panel_style())
+	# Clear of both columns (a margin each side), a margin above the bottom.
+	turn_feed.set_insets(2 * MARGIN + LEFT_WIDTH, 2 * MARGIN + RIGHT_WIDTH, MARGIN)
+	add_child(turn_feed)
+	_tooltip = PointerTooltip.new()
+	_tooltip.set_panel_style(_panel_style())
+	add_child(_tooltip)
 	show_unit(null)
 	get_viewport().size_changed.connect(_fit_columns)
 	_fit_columns()
@@ -136,9 +168,51 @@ func _add_column(on_right: bool, width: int) -> ScrollContainer:
 	scroll.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	add_child(scroll)
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _panel_style())
 	scroll.add_child(panel)
 	panel.minimum_size_changed.connect(_fit_columns)
 	return scroll
+
+
+## The one background both columns use: dark, nearly opaque, rounded, with a little padding.
+static func _panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_COLOR
+	style.set_corner_radius_all(PANEL_RADIUS)
+	style.set_content_margin_all(PANEL_PADDING)
+	return style
+
+
+## Puts a widget in the debug group and, when debug is hidden now, hides it (so widgets added later follow the state).
+func mark_debug(node: Control) -> void:
+	DebugUi.mark(node)
+	if not _debug_shown:
+		node.visible = false
+
+
+func debug_shown() -> bool:
+	return _debug_shown
+
+
+## Shows or hides every debug widget. Hiding also switches the ZoC and Zones overlays off (showing does not bring
+## them back); the columns shrink to what is left.
+func set_debug_shown(on: bool) -> void:
+	_debug_shown = on
+	_debug_toggle.set_pressed_no_signal(on)
+	_apply_debug()
+	if not on:
+		if _zoc_toggle.button_pressed:
+			_zoc_toggle.set_pressed_no_signal(false)
+			zoc_toggled.emit(false)
+		if _zones_toggle.button_pressed:
+			_zones_toggle.set_pressed_no_signal(false)
+			zones_toggled.emit(false)
+	debug_toggled.emit(on)
+
+
+func _apply_debug() -> void:
+	DebugUi.set_visible(get_tree(), _debug_shown)
+	_fit_columns()
 
 
 ## Sizes both columns to their content's height, capped at the viewport height minus the top and bottom margins
@@ -159,6 +233,10 @@ func _fit_column(scroll: ScrollContainer) -> void:
 ## The map panel: preset cycle, size cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
 func _build_map_panel(box: VBoxContainer) -> void:
 	_load_presets()
+	var parent := box
+	box = VBoxContainer.new()
+	mark_debug(box)
+	parent.add_child(box)
 	box.add_child(HSeparator.new())
 	_zones_toggle = CheckButton.new()
 	_zones_toggle.text = "Zones"
@@ -290,6 +368,7 @@ func reset_toggles() -> void:
 	_zones_toggle.set_pressed_no_signal(false)
 	_zoc_toggle.set_pressed_no_signal(false)
 	_result.visible = false
+	_apply_debug()
 
 
 func _build_turn_panel() -> void:
@@ -300,6 +379,8 @@ func _build_turn_panel() -> void:
 	panel.add_child(column)
 	deployment_panel = DeploymentPanel.new()
 	deployment_panel.visible = false
+	for widget in deployment_panel.debug_widgets():
+		mark_debug(widget)
 	column.add_child(deployment_panel)
 	_turn_widgets = VBoxContainer.new()
 	column.add_child(_turn_widgets)
@@ -329,8 +410,6 @@ func _build_turn_panel() -> void:
 	_missions_box.add_child(_missions_list)
 	_ability_row = VBoxContainer.new()
 	box.add_child(_ability_row)
-	_order_list = VBoxContainer.new()
-	box.add_child(_order_list)
 
 	_end_turn = Button.new()
 	_end_turn.text = "End turn"
@@ -346,36 +425,23 @@ func _build_turn_panel() -> void:
 	box.add_child(_result)
 
 
-## Shows turn 0's panel instead of the turn widgets (or back).
+## Shows turn 0's panel instead of the turn widgets and the turn feed (or back).
 func show_deployment(on: bool) -> void:
 	deployment_panel.visible = on
 	_turn_widgets.visible = not on
+	turn_feed.visible = not on
 
 
-## Side colours for the order bar (the same palette as the units on the board).
+## Side colours for the turn feed and the missions (the same palette as the units on the board).
 func set_side_palette(palette: SidePalette) -> void:
 	_palette = palette
 
 
-## Round, the actors still to act this round (active first) and what the active unit has left.
+## Round, the actors still to act this round (the turn feed, active first) and what the active unit has left.
 func show_turns(state: BattleState) -> void:
 	var turns := state.turns
 	_round.text = "Round %d" % turns.round_number if turns.has_started() else "Battle not started"
-	for child in _order_list.get_children():
-		child.queue_free()
-	var shown := 0
-	for id in turns.remaining():
-		var actor := state.actor(id)
-		if actor == null:
-			continue
-		var line := Label.new()
-		var marker := "> " if turns.is_active(id) else "   "
-		line.text = marker + describe_actor(actor)
-		line.modulate = _palette.color_for(actor.side)
-		_order_list.add_child(line)
-		shown += 1
-		if shown >= ORDER_SHOWN:
-			break
+	turn_feed.show_state(state, _palette)
 	var running := turns.has_started() and not state.is_over()
 	_end_turn.disabled = not running
 	_turn_status.text = _turn_status_text(state) if running else ""
@@ -454,12 +520,10 @@ func _turn_status_text(state: BattleState) -> String:
 		"ready" if turns.can_move() else "used", maxi(turns.actions_allowed - turns.actions_used, 0), turns.actions_allowed]
 
 
-## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander. Static so tests can check it.
+## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander (the turn feed's wording, kept in
+## TurnFeedModel). Static so tests can check it.
 static func describe_actor(actor: BattleActor) -> String:
-	var unit := actor as BattleUnit
-	if unit != null:
-		return "%s x%d  #%d" % [unit.display_name(), unit.health.count, unit.id]
-	return "[Cmd] %s  #%d" % [actor.display_name(), actor.id]
+	return TurnFeedModel.describe_actor(actor)
 
 
 ## The battle is over: winner banner, no more turns.
@@ -707,6 +771,19 @@ static func source_name(source: StringName, attacker: BattleUnit) -> String:
 
 ## Preview of a pending ability: one line per affected unit (damage preview when it deals damage).
 func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> void:
+	_status.text = "\n".join(describe_ability_preview(ability, preview, state))
+
+
+## The ability preview's lines: one per affected unit (damage preview when it deals damage). Static so tests can
+## check the wording.
+static func describe_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> PackedStringArray:
+	var lines := describe_ability_effect(ability, preview, state)
+	lines.append("Tap again to confirm, or press the ability to cancel.")
+	return lines
+
+
+## What the ability would do: its name, then one line per affected unit (damage preview when it deals damage).
+static func describe_ability_effect(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> PackedStringArray:
 	var lines := PackedStringArray(["%s:" % ability.display_name])
 	for id in preview.affected_ids:
 		var unit := state.unit(id)
@@ -717,8 +794,35 @@ func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: B
 		lines.append("%s: %s" % [who, describe_preview(damage) if damage != null else ability.display_name])
 	if preview.affected_ids.is_empty():
 		lines.append("No units affected.")
-	lines.append("Tap again to confirm, or press the ability to cancel.")
-	_status.text = "\n".join(lines)
+	return lines
+
+
+## The tooltip's attack preview: damage and kills; a tapped (touch) preview adds how to confirm.
+static func attack_tip_text(preview: DamagePreview, hovered: bool) -> String:
+	var text := describe_preview(preview)
+	return text if hovered else "%s\n%s" % [text, TAP_AGAIN_ATTACK]
+
+
+## The tooltip's ability preview: what it would do; a tapped (touch) preview adds how to confirm.
+static func ability_tip_text(ability: AbilityDef, preview: AbilityPreview, state: BattleState, hovered: bool) -> String:
+	var lines := describe_ability_effect(ability, preview, state)
+	if not hovered:
+		lines.append(TAP_AGAIN_CONFIRM)
+	return "\n".join(lines)
+
+
+## The pointer tooltip with an attack / ability preview: at the cursor (following it) or pinned at `anchor`.
+func show_preview_tip(text: String, anchor: Vector2, follow: bool) -> void:
+	_tooltip.show_at(text, anchor, follow)
+
+
+## A rejection at the tapped / hovered point, for a moment.
+func show_rejection_tip(text: String, anchor: Vector2) -> void:
+	_tooltip.flash(text, anchor)
+
+
+func hide_tip() -> void:
+	_tooltip.hide_tip()
 
 
 func show_seed(random_seed: int) -> void:

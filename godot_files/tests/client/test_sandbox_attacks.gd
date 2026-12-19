@@ -66,7 +66,10 @@ func test_tap_enemy_previews_then_attacks_and_ends_the_turn() -> void:
 	assert_eq(target.health.count, 6, "first tap on an enemy only previews")
 	# 30 damage, defence 2: floor(30 * 100 / 102) = 29 of 84 HP -> 2 killed.
 	assert_string_contains(_hud()._status.text, "29 dmg, kills 2 of 6")
+	assert_true(_hud()._tooltip.visible, "the preview is in the tooltip beside the target")
+	assert_eq(_hud()._tooltip.text(), "29 dmg, kills 2 of 6\nTap again to attack")
 	_tap(Vector2i(4, 2))
+	assert_false(_hud()._tooltip.visible, "confirming hides it")
 	await wait_seconds(1.5)
 	assert_eq(target.health.count, 4)
 	assert_eq(sandbox.state.unit(1).anchor, Vector2i(1, 1), "a ranged unit in range doesn't move")
@@ -113,11 +116,12 @@ func test_ally_tap_inspects_instead_of_attacking() -> void:
 	assert_eq(sandbox.state.turns.active_id(), 1, "inspecting doesn't change the turn")
 
 
-func test_order_bar_lists_the_round() -> void:
+func test_turn_feed_lists_the_round() -> void:
 	var hud := _hud()
 	assert_eq(hud._round.text, "Round 1")
 	await wait_process_frames(1)
-	assert_eq(hud._order_list.get_child_count(), 4)
+	hud.turn_feed.set_expanded(true)
+	assert_eq(hud.turn_feed.shown_actor_ids().size(), 4)
 	await _end_turns_until(3)
 	await _end_turns_until(1)
 	assert_eq(hud._round.text, "Round 2")
@@ -160,6 +164,8 @@ func test_preview_wording() -> void:
 	assert_eq(SandboxHud.describe_preview(p), "65 dmg, kills 5 of 8")
 	p.crit_chance = 100
 	assert_eq(SandboxHud.describe_preview(p), "crit 100 %: 97 dmg, kills 8")
+	assert_eq(SandboxHud.attack_tip_text(p, true), "crit 100 %: 97 dmg, kills 8", "hovered: one click confirms")
+	assert_eq(SandboxHud.attack_tip_text(p, false), "crit 100 %: 97 dmg, kills 8\nTap again to attack")
 
 
 func test_preview_lists_anti_infantry_and_unit_info_shows_tags() -> void:
@@ -196,13 +202,14 @@ func _commander_scenario() -> BattleScenarioDef:
 		.scenario()
 
 
-func test_commander_turn_shows_in_the_order_bar_and_ends_with_the_button() -> void:
+func test_commander_turn_shows_in_the_turn_feed_and_ends_with_the_button() -> void:
 	await _load(_commander_scenario())
 	var hud := _hud()
 	var commander := sandbox.state.commander_of(1)
 	assert_eq(sandbox.state.turns.active_id(), commander.id)
 	await wait_process_frames(1)
-	assert_string_contains((hud._order_list.get_child(0) as Label).text, "[Cmd]")
+	assert_eq(hud.turn_feed.shown_actor_ids()[0], commander.id, "the commander leads the turn feed")
+	assert_true((hud.turn_feed.icons()[0] as ActorIcon).is_commander_badge_shown())
 	assert_true(hud._turn_status.text.begins_with("Commander's turn: TP 10/10"), hud._turn_status.text)
 	assert_null(controller._selected, "a commander's turn selects no unit")
 	assert_string_contains(hud._info.text, "Tactics Points: 10/10")

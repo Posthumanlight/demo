@@ -17,6 +17,10 @@ extends Resource
 	&"high_wall": 2,
 	&"forest": 1,
 }
+## Opacity per terrain (visual only); terrain not listed is opaque. Forest is passable, so it is see-through.
+@export var alphas: Dictionary[StringName, float] = {
+	&"forest": 0.45,
+}
 @export var fallback := Color(1.0, 0.0, 1.0)
 
 
@@ -26,3 +30,7 @@ func color_for(terrain_id: StringName) -> Color:
 
 func height_for(terrain_id: StringName) -> int:
 	return heights.get(terrain_id, 0)
+
+
+func alpha_for(terrain_id: StringName) -> float:
+	return alphas.get(terrain_id, 1.0)

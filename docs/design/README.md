@@ -26,6 +26,7 @@ Game-design specifications for Metawars, one file per feature.
 |-----|---------|--------|
 | [camera.md](camera.md) | Camera zoom and pan: controls (touch, wheel, keys), zoom curve, bounds | Implemented for the battle screen (rotation, adventure-map camera: Future) |
 | [vfx.md](vfx.md) | Visual effects: launch / travel / impact pieces, unit and ability effects, defaults, Android budget | Implemented for attacks and abilities (arc trajectory, hit/death effects, quality setting: Future) |
+| [combat-ui.md](combat-ui.md) | Battle screen UI: highlights, grid, ground/apron, debug toggle, tooltips, turn feed | Implemented |
 
 Decisions marked **Proposed** inside a doc are defaults chosen while writing; each is listed in that doc's
 *Open questions* until confirmed.

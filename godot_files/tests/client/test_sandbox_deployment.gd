@@ -130,11 +130,41 @@ func test_tap_outside_the_zone_moves_nothing() -> void:
 	assert_eq(sandbox.state.unit(2).anchor, Vector2i(0, 3))
 
 
+func test_tap_outside_the_zone_shows_the_reason_at_the_tap() -> void:
+	await _tap(Vector2i(0, 3))
+	watch_signals(_deployment())
+	await _tap(Vector2i(4, 3))
+	var params: Array = get_signal_parameters(_deployment(), "order_rejected")
+	assert_eq(params[1], camera.unproject_position(BoardCoords.cell_center(Vector2i(4, 3))), "at the tap")
+	var tip := _hud()._tooltip
+	assert_true(tip.visible, "shown in the tooltip, even with debug hidden")
+	assert_eq(tip.text(), "Can't deploy there")
+	assert_eq(_hud()._status.text, params[0], "the full message stays in the debug status")
+
+
+func test_ready_wait_message_is_debug_only() -> void:
+	_hud().deployment_panel._ready_button.pressed.emit()
+	_hud().deployment_panel._ready_button.pressed.emit()
+	assert_eq(_hud()._status.text, DeploymentController.WAIT_MESSAGE)
+	assert_false(_hud()._tooltip.visible, "no pointer: no tooltip")
+	await _settle()
+
+
 func test_the_enemy_can_be_inspected_but_not_moved() -> void:
 	await _tap(Vector2i(6, 1))
 	assert_eq(_deployment().selected_unit_id(), 3, "selected (for Remove), not movable")
 	await _tap(Vector2i(5, 1))
 	assert_eq(sandbox.state.unit(3).anchor, Vector2i(6, 1))
+
+
+func test_selected_unit_is_a_footprint() -> void:
+	await _tap(Vector2i(1, 1))
+	assert_eq(_deployment().selected_unit_id(), 1)
+	var highlights := sandbox.get_node("HighlightView") as HighlightView
+	var expected: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	assert_eq(highlights.cells_in(HighlightView.LAYER_SELECTION), expected)
+	for cell in expected:
+		assert_eq(highlights.key_at(cell), HighlightGrid.footprint_key(Vector2i(0, 0)), "one 2x2 outline %s" % cell)
 
 
 func test_ready_hands_turn_0_to_side_2() -> void:

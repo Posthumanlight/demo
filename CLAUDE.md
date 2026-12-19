@@ -367,6 +367,27 @@ Target layout under `godot_files/`:
     never names an input class (acyclic). Key actions are `CameraInputActions` (registered at runtime if missing).
   - A second finger emits `CameraRig.gesture_started`; the sandbox wires it to `SandboxController.cancel_tap()`, so a
     pinch is never a tap. `GroundPlane.intersect` is the one ray-vs-ground code (also `CellPicker`).
+- **Combat UI** (`client/battle/`, spec in `docs/design/combat-ui.md`): client-only.
+  - The board is three layers, each restylable alone. **Ground**: `GroundView` (one plane over the board plus the
+    apron, `GroundStyle`) drawn by `ground.gdshader`; a retexture keeps its uniforms (`terrain_map` from
+    `TerrainMap.build_image`, `board_cells`, `cell_size`, `apron_color`). **Obstacles**: `BoardView` blocks for raised
+    terrain only; see-through terrain (`TerrainPalette.alphas`, forest) is alpha-blended above the overlay.
+    Transparent draw order is fixed by `RenderOrder` priorities (overlay −1 < see-through blocks and VFX 0 < world
+    labels 1/2), never by distance: every `Label3D` goes through `RenderOrder.world_label`.
+    **Overlay**: `HighlightView` = one quad (`OverlaySurface`) drawn by `overlay.gdshader` from a per-cell RGBA8 data
+    texture (`HighlightGrid`: R/G = layer bits 0–15, B = footprint key, A reserved), plus the grid and board edge.
+  - Controllers use only `HighlightView.show_cells` / `show_footprints` / `clear` / `clear_all` (`ping` is called
+    only by `BattleSandbox`, for the turn feed); tests read `cells_in(layer)`. **Layers are data**:
+    `highlight_theme.tres` rows (`HighlightLayerStyle`: kind, fill, edge, pattern, pulse; order = draw order, ≤ 16). A new layer is a theme row + a `LAYER_` constant. *Footprint* layers
+    outline each unit (units only); *area* layers outline the region. Chosen cells (`destination`) are an area layer,
+    so a footprint key always belongs to the unit standing there. The ping survives `clear_all`.
+  - HUD components live in `client/battle/hud/`; `SandboxHud` composes them. Debug-only widgets are marked with
+    `SandboxHud.mark_debug(node)` (`DebugUi` group, toggled by `DebugToggle` / F3); real UI is never marked.
+    `PointerTooltip` shows previews / rejections at a screen point, rejections in the player's words (`RejectionText`,
+    keyed by `OrderResult.Code`; the sim's message only in the debug status). Hover is real mouse motion only
+    (`PointerKind.is_hover`: no emulated touch, no button held). `TurnFeed` (bottom centre, `SandboxHud.turn_feed`)
+    draws `TurnFeedModel.entries(state)` as `ActorIcon`s; its root ignores the mouse so the board beside the strip
+    stays tappable. HUD controls take no focus (arrow keys pan the camera) and are ≥ 52 px for touch.
 - **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
@@ -447,6 +468,12 @@ Godot executable (4.7.2, console build, not on PATH):
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
 - Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
+- Capture combat-UI screenshots (windowed; states listed in the script's header):
+  `godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection,feed_expanded --capture=<dir> [--window=1280x720]`.
+  That form is for Git Bash. In PowerShell put `--%` after `& $g` so nothing in the rest of the line is parsed (Windows
+  PowerShell 5.1 can drop a bare `--`); `--%` also stops `$variables` expanding, so write the path out:
+  `& $g --% --path godot_files -s res://tools/combat_ui_capture.gd -- --states=feed_expanded --capture=C:/tmp/shots`.
+  `--window=1560x720` is a 19.5:9 phone in landscape (the same scaled size as 2340x1080).
 - Run a scene/server headless: `godot --headless --path godot_files res://path/to/scene.tscn`
 - Re-import assets / rebuild `.godot` cache headlessly: `godot --headless --path godot_files --import`.
   Run this after adding scripts with a new `class_name` or new assets, before running headless tests.

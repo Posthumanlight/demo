@@ -49,7 +49,7 @@ func _commander_scenario() -> BattleScenarioDef:
 
 func _area_count() -> int:
 	var highlights := sandbox.get_node("HighlightView") as HighlightView
-	return highlights._layers[HighlightView.LAYER_ABILITY_AREA].multimesh.instance_count
+	return highlights.cells_in(HighlightView.LAYER_ABILITY_AREA).size()
 
 
 func test_commander_turn_lists_four_abilities_and_strike_shows_its_cost() -> void:
@@ -75,6 +75,9 @@ func test_strike_previews_then_hits_and_spends_tactics_points() -> void:
 	assert_eq(controller._mode, SandboxController.Mode.ABILITY_PREVIEW)
 	assert_string_contains(_hud()._status.text, "dmg")
 	assert_eq(_area_count(), 1)
+	assert_true(_hud()._tooltip.visible)
+	assert_string_contains(_hud()._tooltip.text(), "dmg")
+	assert_true(_hud()._tooltip.text().ends_with("Tap again to confirm"), _hud()._tooltip.text())
 	_tap(Vector2i(6, 1))
 	await wait_seconds(1.5)
 	assert_lt(enemy.health.count, 4)

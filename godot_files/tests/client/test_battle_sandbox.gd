@@ -36,41 +36,23 @@ func _end_turns_until(unit_id: int) -> void:
 	fail_test("unit %d never became active" % unit_id)
 
 
-func test_battle_starts_with_the_fastest_unit_selected() -> void:
-	# Demo speeds: gunship 9, veteran 7, troopers 6, magi noviate 5 (id 8), walker 4, titan 2; commanders
-	# (ids 9, 10) join the order.
-	assert_eq(sandbox.state.turns.round_number, 1)
-	assert_eq(sandbox.state.turns.order, [4, 3, 9, 1, 10, 5, 6, 8, 2, 7])
-	assert_eq(sandbox.state.turns.active_id(), 4)
-	assert_eq(controller._selected, sandbox.state.unit(4))
-	var hud := sandbox.get_node("SandboxHud") as SandboxHud
-	assert_eq(hud._round.text, "Round 1")
-	assert_false(hud._end_turn.disabled)
-
-
-func test_end_turn_button_passes_to_the_next_unit() -> void:
-	var hud := sandbox.get_node("SandboxHud") as SandboxHud
-	hud._end_turn.pressed.emit()
-	await wait_process_frames(2)
-	assert_eq(sandbox.state.turns.active_id(), 3)
-	assert_eq(controller._selected, sandbox.state.unit(3))
-
-
-func test_inactive_units_can_be_inspected_but_not_moved() -> void:
-	var trooper := sandbox.state.unit(1)
-	_tap(Vector2i(1, 8))
-	assert_eq(controller._selected, trooper, "tapping shows the unit")
-	_tap(Vector2i(1, 6))
-	_tap(Vector2i(1, 6))
-	await wait_seconds(0.5)
-	assert_eq(trooper.anchor, Vector2i(1, 8), "only the active unit takes orders")
-	assert_eq(controller._selected, sandbox.state.unit(4), "tapping empty ground goes back to the active unit")
+## How many distinct raised terrain types the live grid has (each is one block layer of the BoardView).
+func _raised_terrain_types() -> int:
+	var palette := TerrainPalette.new()
+	var seen: Dictionary = {}
+	var grid := sandbox.state.grid
+	for y in grid.height:
+		for x in grid.width:
+			var id := grid.terrain_at(Vector2i(x, y)).id
+			if palette.height_for(id) > 0:
+				seen[id] = true
+	return seen.size()
 
 
 func test_scene_builds_board_and_all_units() -> void:
 	assert_not_null(sandbox.state)
 	assert_eq(sandbox.get_node("UnitsView").get_child_count(), sandbox.state.sorted_unit_ids().size())
-	assert_eq(sandbox.get_node("BoardView").get_child_count(), 6, "one layer per terrain type (forest included)")
+	assert_eq(sandbox.get_node("BoardView").get_child_count(), 1 + _raised_terrain_types(), "the ground plus one block layer per raised terrain type")
 
 
 func test_picking_maps_cell_centres_back_to_cells() -> void:

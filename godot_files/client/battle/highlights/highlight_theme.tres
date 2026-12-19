@@ -1,0 +1,114 @@
+[gd_resource type="Resource" script_class="HighlightTheme" format=3]
+
+[ext_resource type="Script" path="res://client/battle/highlights/highlight_theme.gd" id="1_theme"]
+[ext_resource type="Script" path="res://client/battle/highlights/highlight_layer_style.gd" id="2_style"]
+
+[sub_resource type="Resource" id="Layer_deploy"]
+script = ExtResource("2_style")
+id = &"deploy"
+fill = Color(0, 0.9, 1, 0.2)
+edge = Color(0, 0.9, 1, 1)
+edge_width = 0.06
+
+[sub_resource type="Resource" id="Layer_ability_range"]
+script = ExtResource("2_style")
+id = &"ability_range"
+fill = Color(0.6, 0.2, 1, 0.14)
+edge = Color(0.6, 0.2, 1, 0.9)
+edge_width = 0.05
+
+[sub_resource type="Resource" id="Layer_reach"]
+script = ExtResource("2_style")
+id = &"reach"
+fill = Color(1.6, 2, 1.4, 0.4)
+edge = Color(1.2, 1.4, 0.6, 1)
+edge_width = 0.09
+
+[sub_resource type="Resource" id="Layer_pass_only"]
+script = ExtResource("2_style")
+id = &"pass_only"
+fill = Color(0, 0, 0, 0)
+pattern = 1
+pattern_color = Color(1, 0.8, 0, 0.5)
+
+[sub_resource type="Resource" id="Layer_zoc"]
+script = ExtResource("2_style")
+id = &"zoc"
+fill = Color(1, 0.1, 0, 0.12)
+edge = Color(1, 0.1, 0, 0.85)
+edge_width = 0.04
+pattern = 1
+pattern_color = Color(1, 0.1, 0, 0.4)
+
+[sub_resource type="Resource" id="Layer_ability_area"]
+script = ExtResource("2_style")
+id = &"ability_area"
+fill = Color(0.6, 0.2, 1, 0.4)
+edge = Color(0.8, 0.3, 1.5, 1)
+edge_width = 0.07
+
+[sub_resource type="Resource" id="Layer_path"]
+script = ExtResource("2_style")
+id = &"path"
+fill = Color(0, 0, 0, 0)
+pattern = 2
+pattern_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="Resource" id="Layer_attack_target"]
+script = ExtResource("2_style")
+id = &"attack_target"
+kind = 1
+fill = Color(1, 0.1, 0, 0.25)
+edge = Color(1, 0.1, 0, 1)
+edge_width = 0.1
+
+[sub_resource type="Resource" id="Layer_active"]
+script = ExtResource("2_style")
+id = &"active"
+kind = 1
+fill = Color(0.85, 0.6, 0, 0.35)
+edge = Color(0.85, 0.6, 0, 1)
+edge_width = 0.18
+
+[sub_resource type="Resource" id="Layer_selection"]
+script = ExtResource("2_style")
+id = &"selection"
+kind = 1
+fill = Color(0, 0.4, 1, 0.15)
+edge = Color(0, 0.4, 1, 1)
+edge_width = 0.06
+
+[sub_resource type="Resource" id="Layer_target"]
+script = ExtResource("2_style")
+id = &"target"
+kind = 1
+fill = Color(1, 1, 1, 0.35)
+edge = Color(1.3, 1.3, 1.3, 1)
+edge_width = 0.11
+pulse = true
+
+[sub_resource type="Resource" id="Layer_destination"]
+script = ExtResource("2_style")
+id = &"destination"
+fill = Color(1, 1, 1, 0.35)
+edge = Color(1.3, 1.3, 1.3, 1)
+edge_width = 0.11
+pulse = true
+
+[sub_resource type="Resource" id="Layer_ping"]
+script = ExtResource("2_style")
+id = &"ping"
+kind = 1
+fill = Color(1, 1, 1, 0.1)
+edge = Color(0.3, 1.1, 1.3, 1)
+edge_width = 0.16
+pulse = true
+
+[resource]
+script = ExtResource("1_theme")
+layers = Array[ExtResource("2_style")]([SubResource("Layer_deploy"), SubResource("Layer_ability_range"), SubResource("Layer_reach"), SubResource("Layer_pass_only"), SubResource("Layer_zoc"), SubResource("Layer_ability_area"), SubResource("Layer_path"), SubResource("Layer_attack_target"), SubResource("Layer_active"), SubResource("Layer_selection"), SubResource("Layer_target"), SubResource("Layer_destination"), SubResource("Layer_ping")])
+grid_color = Color(0, 0, 0, 0.12)
+grid_width_px = 1.0
+grid_fade_px = Vector2(6, 14)
+border_color = Color(0.95, 0.92, 0.8, 0.7)
+border_width = 0.05
