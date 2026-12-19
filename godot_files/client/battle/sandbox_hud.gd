@@ -82,6 +82,8 @@ var _turn_widgets: VBoxContainer
 var _left_scroll: ScrollContainer
 var _right_scroll: ScrollContainer
 var _debug_toggle: DebugToggle
+## The preview / rejection tooltip at the pointer (real combat UI, not debug).
+var _tooltip: PointerTooltip
 ## Whether the debug widgets (DebugUi group) are shown; re-applied after every rebuild.
 var _debug_shown := true
 
@@ -126,6 +128,9 @@ func _ready() -> void:
 
 	_build_map_panel(box)
 	_build_turn_panel()
+	_tooltip = PointerTooltip.new()
+	_tooltip.set_panel_style(_panel_style())
+	add_child(_tooltip)
 	show_unit(null)
 	get_viewport().size_changed.connect(_fit_columns)
 	_fit_columns()
@@ -771,6 +776,13 @@ static func source_name(source: StringName, attacker: BattleUnit) -> String:
 
 ## Preview of a pending ability: one line per affected unit (damage preview when it deals damage).
 func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> void:
+	_status.text = "
+".join(describe_ability_preview(ability, preview, state))
+
+
+## The ability preview's lines: one per affected unit (damage preview when it deals damage). Static so tests can
+## check the wording.
+static func describe_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: BattleState) -> PackedStringArray:
 	var lines := PackedStringArray(["%s:" % ability.display_name])
 	for id in preview.affected_ids:
 		var unit := state.unit(id)
@@ -782,7 +794,21 @@ func show_ability_preview(ability: AbilityDef, preview: AbilityPreview, state: B
 	if preview.affected_ids.is_empty():
 		lines.append("No units affected.")
 	lines.append("Tap again to confirm, or press the ability to cancel.")
-	_status.text = "\n".join(lines)
+	return lines
+
+
+## The pointer tooltip with an attack / ability preview: at the cursor (following it) or pinned at `anchor`.
+func show_preview_tip(text: String, anchor: Vector2, follow: bool) -> void:
+	_tooltip.show_at(text, anchor, follow)
+
+
+## A rejection at the tapped / hovered point, for a moment.
+func show_rejection_tip(text: String, anchor: Vector2) -> void:
+	_tooltip.flash(text, anchor)
+
+
+func hide_tip() -> void:
+	_tooltip.hide_tip()
 
 
 func show_seed(random_seed: int) -> void:

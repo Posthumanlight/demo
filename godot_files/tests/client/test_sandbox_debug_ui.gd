@@ -99,8 +99,9 @@ func test_hiding_hides_every_marked_widget_and_nothing_else() -> void:
 		if control.is_in_group(DebugUi.GROUP):
 			continue
 		if control == hud._vp_button or control == hud._vp_breakdown or control == hud._toast \
-				or control == hud._missions_box or control == hud._result or control == hud.deployment_panel:
-			continue  # shown by their own state (no VP play, no result, turn 0 over)
+				or control == hud._missions_box or control == hud._result or control == hud.deployment_panel \
+				or control == hud._tooltip or hud._tooltip.is_ancestor_of(control):
+			continue  # shown by their own state (no VP play, no result, turn 0 over, no tip showing)
 		assert_true(control.visible or _hidden_by_parent(control, hud), "%s stays visible" % control.name)
 	assert_true(hud._info.is_visible_in_tree())
 	assert_true(hud._end_turn.is_visible_in_tree())
