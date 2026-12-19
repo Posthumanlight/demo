@@ -8,6 +8,7 @@ extends SceneTree
 ##   attack_targets  turns played until the active unit can attack an enemy from where it stands
 ##   inspect         another unit of the active side tapped: selection (blue) and active (gold) apart
 ##   zoc             the enemy ZoC overlay switched on (stays on for later states)
+##   debug_hidden    the Debug toggle switched off: only the real combat UI is left (stays off for later states)
 ## The battle is driven through the controller (moves, End turn, taps; some private hooks, it is a dev tool); game
 ## data is untouched.
 
@@ -60,6 +61,7 @@ func _preparers() -> Dictionary:
 		"attack_targets": _prepare_attack_targets,
 		"inspect": _prepare_inspect,
 		"zoc": _prepare_zoc,
+		"debug_hidden": _prepare_debug_hidden,
 	}
 
 
@@ -156,6 +158,11 @@ func _prepare_zoc() -> void:
 	var controller := _controller()
 	controller.deselect()
 	controller.show_zoc = true
+	await process_frame
+
+
+func _prepare_debug_hidden() -> void:
+	(_sandbox.get_node("SandboxHud") as SandboxHud).set_debug_shown(false)
 	await process_frame
 
 

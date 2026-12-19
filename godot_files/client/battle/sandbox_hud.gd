@@ -14,6 +14,8 @@ signal ability_pressed(ability_id: StringName)
 signal zones_toggled(enabled: bool)
 ## The Generate button: a battle on a new random map.
 signal generate_requested(preset_id: StringName, seed: int, size_class: int)
+## The Debug toggle (or F3) changed: true = the debug widgets are shown. ZoC and Zones are already off when hiding.
+signal debug_toggled(on: bool)
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
@@ -34,6 +36,10 @@ const LEFT_WIDTH := 290
 const RIGHT_WIDTH := 250
 ## Gap between the columns and the viewport edges.
 const MARGIN := 12
+## The column panels' background: dark and nearly opaque, so text reads over the ground.
+const PANEL_COLOR := Color(0.07, 0.08, 0.10, 0.9)
+const PANEL_RADIUS := 6
+const PANEL_PADDING := 8
 
 var _info: Label
 var _status: Label
@@ -75,6 +81,9 @@ var deployment_panel: DeploymentPanel
 var _turn_widgets: VBoxContainer
 var _left_scroll: ScrollContainer
 var _right_scroll: ScrollContainer
+var _debug_toggle: DebugToggle
+## Whether the debug widgets (DebugUi group) are shown; re-applied after every rebuild.
+var _debug_shown := true
 
 
 func _ready() -> void:
@@ -84,16 +93,22 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
 
+	_debug_toggle = DebugToggle.new()
+	_debug_toggle.toggled_debug.connect(set_debug_shown)
+	box.add_child(_debug_toggle)
+
 	_info = Label.new()
 	box.add_child(_info)
 
 	_zoc_toggle = CheckButton.new()
 	_zoc_toggle.text = "Show enemy ZoC"
+	mark_debug(_zoc_toggle)
 	_zoc_toggle.toggled.connect(func(on: bool) -> void: zoc_toggled.emit(on))
 	box.add_child(_zoc_toggle)
 
 	var deselect := Button.new()
 	deselect.text = "Active unit"
+	mark_debug(deselect)
 	deselect.custom_minimum_size = Vector2(0, 44)
 	deselect.pressed.connect(func() -> void: deselect_pressed.emit())
 	box.add_child(deselect)
@@ -101,10 +116,12 @@ func _ready() -> void:
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(260, 0)
+	mark_debug(_status)
 	box.add_child(_status)
 
 	_seed = Label.new()
 	_seed.modulate = Color(1, 1, 1, 0.6)
+	mark_debug(_seed)
 	box.add_child(_seed)
 
 	_build_map_panel(box)
@@ -136,9 +153,51 @@ func _add_column(on_right: bool, width: int) -> ScrollContainer:
 	scroll.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	add_child(scroll)
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _panel_style())
 	scroll.add_child(panel)
 	panel.minimum_size_changed.connect(_fit_columns)
 	return scroll
+
+
+## The one background both columns use: dark, nearly opaque, rounded, with a little padding.
+static func _panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_COLOR
+	style.set_corner_radius_all(PANEL_RADIUS)
+	style.set_content_margin_all(PANEL_PADDING)
+	return style
+
+
+## Puts a widget in the debug group and, when debug is hidden now, hides it (so widgets added later follow the state).
+func mark_debug(node: Control) -> void:
+	DebugUi.mark(node)
+	if not _debug_shown:
+		node.visible = false
+
+
+func debug_shown() -> bool:
+	return _debug_shown
+
+
+## Shows or hides every debug widget. Hiding also switches the ZoC and Zones overlays off (showing does not bring
+## them back); the columns shrink to what is left.
+func set_debug_shown(on: bool) -> void:
+	_debug_shown = on
+	_debug_toggle.set_pressed_no_signal(on)
+	_apply_debug()
+	if not on:
+		if _zoc_toggle.button_pressed:
+			_zoc_toggle.set_pressed_no_signal(false)
+			zoc_toggled.emit(false)
+		if _zones_toggle.button_pressed:
+			_zones_toggle.set_pressed_no_signal(false)
+			zones_toggled.emit(false)
+	debug_toggled.emit(on)
+
+
+func _apply_debug() -> void:
+	DebugUi.set_visible(get_tree(), _debug_shown)
+	_fit_columns()
 
 
 ## Sizes both columns to their content's height, capped at the viewport height minus the top and bottom margins
@@ -159,6 +218,10 @@ func _fit_column(scroll: ScrollContainer) -> void:
 ## The map panel: preset cycle, size cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
 func _build_map_panel(box: VBoxContainer) -> void:
 	_load_presets()
+	var parent := box
+	box = VBoxContainer.new()
+	mark_debug(box)
+	parent.add_child(box)
 	box.add_child(HSeparator.new())
 	_zones_toggle = CheckButton.new()
 	_zones_toggle.text = "Zones"
@@ -290,6 +353,7 @@ func reset_toggles() -> void:
 	_zones_toggle.set_pressed_no_signal(false)
 	_zoc_toggle.set_pressed_no_signal(false)
 	_result.visible = false
+	_apply_debug()
 
 
 func _build_turn_panel() -> void:

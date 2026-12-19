@@ -156,3 +156,23 @@ the new board. Commanders are off the board, so pinging one shows nothing.
 
 Every new battle rebuilds the overlay at the new board's size, with every layer empty. Before that, nothing is
 drawn.
+
+## 3. Debug UI
+
+The sandbox HUD mixes developer widgets with the real combat UI. A **Debug** toggle (the first row of the left
+column, always visible, 52 px tall; **F3** does the same) shows or hides every developer widget at once. It is
+shown by default. The toggle itself is never hidden.
+
+- **Debug (hidden by the toggle):** the "Active unit" button, the hint / status text (including damage breakdown
+  lines and "wait for the animations" messages), the ZoC toggle, the seed label, the map generator panel (Zones
+  toggle, preset, size, seed, Generate, provenance) and, on turn 0, the deployment hint and the "Demo army" box.
+- **Real (always shown):** unit info, round and turn status, the VP panel and its toast, missions, abilities,
+  End turn, the order list (until the turn feed replaces it), the battle result, and on turn 0 the title, the
+  deploying side and Ready.
+- Hiding debug switches the **ZoC and Zones overlays off**; showing it again does not turn them back on.
+- The choice survives a rebuilt battle (Generate, army edits): a hidden debug UI stays hidden, and widgets
+  marked later start hidden while it is hidden. The HUD columns shrink to the visible content.
+- Both HUD columns have a dark, nearly opaque panel (alpha 0.9) so text stays readable over the ground.
+
+A widget is debug when it is in the node group `debug_ui` (`DebugUi.mark`; `SandboxHud.mark_debug` also hides it
+at once while debug is hidden). New developer widgets only need that mark.

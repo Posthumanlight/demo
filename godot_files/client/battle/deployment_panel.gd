@@ -42,6 +42,7 @@ func _init() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(200, 0)
 	hint.modulate = Color(1, 1, 1, 0.7)
+	DebugUi.mark(hint)
 	add_child(hint)
 	_ready_button = Button.new()
 	_ready_button.text = "Ready"
@@ -53,18 +54,21 @@ func _init() -> void:
 
 ## Demo only: unit type ◀ ▶, side ◀ ▶, Add unit, Remove selected.
 func _build_demo_box() -> void:
-	add_child(HSeparator.new())
+	var box := VBoxContainer.new()
+	DebugUi.mark(box)
+	add_child(box)
+	box.add_child(HSeparator.new())
 	var title := Label.new()
 	title.text = "Demo army"
-	add_child(title)
-	var type_row := _picker_row()
+	box.add_child(title)
+	var type_row := _picker_row(box)
 	_type_prev = _small_button("◀", type_row, func() -> void: _step_unit(-1))
 	_type_label = Label.new()
 	_type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_type_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	type_row.add_child(_type_label)
 	_type_next = _small_button("▶", type_row, func() -> void: _step_unit(1))
-	var side_row := _picker_row()
+	var side_row := _picker_row(box)
 	_side_prev = _small_button("◀", side_row, func() -> void: _step_side(-1))
 	_demo_side_label = Label.new()
 	_demo_side_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -77,18 +81,18 @@ func _build_demo_box() -> void:
 	_add_button.pressed.connect(func() -> void:
 		if not _unit_ids.is_empty() and not _sides.is_empty():
 			add_requested.emit(selected_unit_id(), selected_side()))
-	add_child(_add_button)
+	box.add_child(_add_button)
 	_remove_button = Button.new()
 	_remove_button.text = "Remove selected"
 	_remove_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
 	_remove_button.pressed.connect(func() -> void: remove_requested.emit())
-	add_child(_remove_button)
+	box.add_child(_remove_button)
 	_refresh_demo()
 
 
-func _picker_row() -> HBoxContainer:
+func _picker_row(box: VBoxContainer) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	add_child(row)
+	box.add_child(row)
 	return row
 
 
