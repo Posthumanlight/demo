@@ -116,11 +116,12 @@ func test_ally_tap_inspects_instead_of_attacking() -> void:
 	assert_eq(sandbox.state.turns.active_id(), 1, "inspecting doesn't change the turn")
 
 
-func test_order_bar_lists_the_round() -> void:
+func test_turn_feed_lists_the_round() -> void:
 	var hud := _hud()
 	assert_eq(hud._round.text, "Round 1")
 	await wait_process_frames(1)
-	assert_eq(hud._order_list.get_child_count(), 4)
+	hud.turn_feed.set_expanded(true)
+	assert_eq(hud.turn_feed.shown_actor_ids().size(), 4)
 	await _end_turns_until(3)
 	await _end_turns_until(1)
 	assert_eq(hud._round.text, "Round 2")
@@ -201,13 +202,14 @@ func _commander_scenario() -> BattleScenarioDef:
 		.scenario()
 
 
-func test_commander_turn_shows_in_the_order_bar_and_ends_with_the_button() -> void:
+func test_commander_turn_shows_in_the_turn_feed_and_ends_with_the_button() -> void:
 	await _load(_commander_scenario())
 	var hud := _hud()
 	var commander := sandbox.state.commander_of(1)
 	assert_eq(sandbox.state.turns.active_id(), commander.id)
 	await wait_process_frames(1)
-	assert_string_contains((hud._order_list.get_child(0) as Label).text, "[Cmd]")
+	assert_eq(hud.turn_feed.shown_actor_ids()[0], commander.id, "the commander leads the turn feed")
+	assert_true((hud.turn_feed.icons()[0] as ActorIcon).is_commander_badge_shown())
 	assert_true(hud._turn_status.text.begins_with("Commander's turn: TP 10/10"), hud._turn_status.text)
 	assert_null(controller._selected, "a commander's turn selects no unit")
 	assert_string_contains(hud._info.text, "Tactics Points: 10/10")

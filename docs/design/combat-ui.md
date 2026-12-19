@@ -1,8 +1,8 @@
 # Combat UI
 
-**Status:** In progress (M15). §1–§4 are implemented; the turn feed is being built. Behaviour is covered by tests
-in `godot_files/tests/client/battle/highlights/`, `godot_files/tests/client/battle/test_highlight_view.gd`,
-`godot_files/tests/client/battle/hud/` and `godot_files/tests/client/test_sandbox_hover.gd`.
+**Status:** Implemented (M15). Behaviour is covered by tests in `godot_files/tests/client/battle/highlights/`,
+`godot_files/tests/client/battle/test_highlight_view.gd`, `godot_files/tests/client/battle/hud/`,
+`godot_files/tests/client/test_sandbox_hover.gd` and `godot_files/tests/client/test_sandbox_turn_panel.gd`.
 
 The combat UI shows the player what they can do on the battle board and what is about to happen: where a unit
 can go, what it can hit, which unit acts. It is presentation only: it never changes game state and plays no part
@@ -167,7 +167,7 @@ shown by default. The toggle itself is never hidden.
   lines and "wait for the animations" messages), the ZoC toggle, the seed label, the map generator panel (Zones
   toggle, preset, size, seed, Generate, provenance) and, on turn 0, the deployment hint and the "Demo army" box.
 - **Real (always shown):** unit info, round and turn status, the VP panel and its toast, missions, abilities,
-  End turn, the order list (until the turn feed replaces it), the battle result, and on turn 0 the title, the
+  End turn, the turn feed (§5), the battle result, and on turn 0 the title, the
   deploying side and Ready.
 - Hiding debug switches the **ZoC and Zones overlays off**; showing it again does not turn them back on.
 - The choice survives a rebuilt battle (Generate, army edits): a hidden debug UI stays hidden, and widgets
@@ -223,3 +223,61 @@ In code: `SandboxController` emits `attack_previewed(preview, attacker, anchor, 
 pointer) and `preview_cleared`; `BattleSandbox` routes them to `SandboxHud.show_preview_tip` /
 `show_rejection_tip` / `hide_tip` (text from `SandboxHud.attack_tip_text` / `ability_tip_text`) and to the debug
 status.
+
+## 5. Turn-order feed
+
+A strip of actor icons at the **bottom centre** of the battle screen shows who acts, in the HoMM5 manner. It
+replaces the old text list of the turn order. It is real combat UI (never hidden by the Debug toggle), and it is
+hidden during turn 0 (deployment), when nobody takes turns yet.
+
+### 5.1 What it shows
+
+- **Collapsed** (the default): the actor whose turn it is (a big icon) and the next one. When the active actor is
+  the last of the round, an **"End of round"** tile takes the second place.
+- **Expanded**: every turn still to come **this round**, then the "End of round" tile. Later rounds are never
+  forecast (the order of the next round depends on what happens in this one).
+- An expand button (52 px, `▸` to expand, `▾` to collapse) sits at the strip's right end. The choice is kept when
+  the feed refreshes (after every turn) and when the battle is rebuilt (Generate, army edits).
+- The entries are the round's remaining turns in order, active first (`TurnState.remaining()`): actors that left the
+  battle (dead stacks, a commander whose side is gone) are skipped, and an actor with an **extra turn** appears again
+  where that turn falls.
+- The feed refreshes when the turn changes (after events have played). Before the battle starts and once it is over
+  it shows nothing.
+
+### 5.2 Icons
+
+Until units have portraits, each icon is a placeholder:
+
+| Part | Meaning |
+|------|---------|
+| Dark square, **side-colour frame** | The actor's side (the same palette as the units' base rings) |
+| Two letters | Initials: the first letter of each of the first two words of the name, upper-case ("Magi Noviate" -> MN); a one-word name gives its first two letters ("Trooper" -> TR) |
+| Count badge, bottom right | Creatures in the stack (units only) |
+| "Cmd" badge, top left | A commander |
+| Size | 64 px; the active actor's icon is 80 px with a wider frame |
+
+On desktop, hovering an icon shows the actor's name, count and id as a tooltip ("Trooper x10  #3"); nothing
+depends on it.
+
+### 5.3 Tapping an icon
+
+- A **unit**: it is inspected exactly as if it were tapped on the board (selection outline, its info in the unit
+  panel; the active unit gets its orders back) and **pinged** (§2.3: a pulsing outline around it for 2 seconds). The
+  camera does not move.
+- A **commander**: its info shows in the unit panel; nothing is pinged (commanders are off the board).
+- Taps are ignored while events play.
+
+### 5.4 Layout
+
+- The strip is centred between the two HUD columns, a margin above the bottom edge, and never overlaps the columns:
+  at 1280x720 and on a 19.5:9 phone in landscape (e.g. 2340x1080), whatever the columns hold.
+- It is only as wide as its content. When the content is wider than the space between the columns (expanded on a
+  narrow screen), the icons **scroll horizontally** (touch drag, mouse wheel or the scroll bar) and the expand button
+  stays in place.
+- Only the strip takes taps: the board to its left and right stays tappable. The feed takes no keyboard focus (the
+  arrow keys pan the camera).
+- The strip uses the HUD columns' dark panel (alpha 0.9), so it reads over the ground.
+
+In code: `TurnFeedModel.entries(state)` builds the `TurnFeedEntry` list; `TurnFeed` (in `SandboxHud.turn_feed`)
+draws `ActorIcon`s and emits `actor_tapped(actor_id)`; `BattleSandbox` routes a unit to
+`SandboxController.inspect(id)` and `HighlightView.ping`, a commander to `SandboxHud.show_commander`.

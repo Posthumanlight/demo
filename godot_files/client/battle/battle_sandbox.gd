@@ -76,6 +76,7 @@ func _ready() -> void:
 			_deployment.confirm_side())
 	_hud.deployment_panel.add_requested.connect(_on_add_requested)
 	_hud.deployment_panel.remove_requested.connect(_on_remove_requested)
+	_hud.turn_feed.actor_tapped.connect(_on_feed_actor_tapped)
 	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
 	if start_battle(scenario, random_seed):
@@ -216,6 +217,22 @@ func _begin_battle(events: BattleEventPlayer) -> void:
 	_controller.turn_changed.connect(hud.show_objectives)
 	_controller.battle_ended.connect(func(outcome: BattleOutcome) -> void: hud.show_outcome(outcome, live))
 	_controller.start_battle()
+
+
+## A turn-feed icon was tapped (docs/design/combat-ui.md §5): a unit is inspected (info + selection) and pinged on
+## the board; a commander (off the board) only shows its info. The camera stays put. Ignored while events play.
+func _on_feed_actor_tapped(actor_id: int) -> void:
+	if _controller == null or _controller.is_busy() or state == null:
+		return
+	var actor := state.actor(actor_id)
+	var unit := actor as BattleUnit
+	if unit != null:
+		_controller.inspect(actor_id)
+		_highlights.ping(HighlightGrid.footprint_rect(unit.anchor, unit.size()))
+		return
+	var commander := actor as BattleCommander
+	if commander != null:
+		_hud.show_commander(commander)
 
 
 ## Demo: every shipped unit type, for the deployment panel's type picker.

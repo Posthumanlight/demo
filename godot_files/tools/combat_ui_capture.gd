@@ -1,7 +1,9 @@
 extends SceneTree
 ## Screenshots of fixed battle-UI states, for checking the combat UI's look (docs/design/combat-ui.md). Windowed:
-##   godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection --capture=<dir>
-## Opens the battle sandbox, waits for the opening to play, then puts it in each state and saves
+##   godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection --capture=<dir> [--window=WxH]
+## (From PowerShell 5.1, which drops a bare `--`, stop its parsing first: `& $g --% --path godot_files -s ... -- ...`.)
+## `--window` sets the window size first (e.g. 1280x720; 1560x720 is a 19.5:9 phone in landscape at the same scaled
+## size as 2340x1080). Opens the battle sandbox, waits for the opening to play, then puts it in each state and saves
 ## `<dir>/<state>.png`. States, in the order given (they share one battle):
 ##   selection       the opening: the active unit selected, its reach shown
 ##   move_preview    the active unit's move previewed: path + destination
@@ -11,6 +13,10 @@ extends SceneTree
 ##   inspect         another unit of the active side tapped: selection (blue) and active (gold) apart
 ##   zoc             the enemy ZoC overlay switched on (stays on for later states)
 ##   debug_hidden    the Debug toggle switched off: only the real combat UI is left (stays off for later states)
+##   feed_collapsed  the turn feed collapsed: the active actor and the next one
+##   feed_expanded   the turn feed expanded: the rest of the round (scrolls when it does not fit)
+##   feed_ping       the turn feed collapsed, then the first unit icon that is not the active actor tapped: that unit
+##                   pinged (pulsing outline) and selected, its info in the unit panel
 ## The battle is driven through the controller (moves, End turn, taps; some private hooks, it is a dev tool); game
 ## data is untouched.
 
@@ -37,13 +43,26 @@ func _initialize() -> void:
 			printerr("unknown state '%s' (have: %s)" % [state, ", ".join(_preparers().keys())])
 			quit(1)
 			return
+	var window := Vector2i.ZERO
+	if args.has("window"):
+		var parts := String(args["window"]).split("x")
+		window = Vector2i(int(parts[0]), int(parts[1])) if parts.size() == 2 else Vector2i.ZERO
+		if window.x <= 0 or window.y <= 0:
+			printerr("bad --window '%s' (want WxH, e.g. 1280x720)" % args["window"])
+			quit(1)
+			return
+	_run(String(args["capture"]), states, window)
+
+
+func _run(dir: String, states: PackedStringArray, window: Vector2i) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	if window != Vector2i.ZERO:
+		DisplayServer.window_set_size(window)
+		await process_frame
+		await process_frame
+		print("window ", DisplayServer.window_get_size(), ", viewport ", root.get_visible_rect().size)
 	_sandbox = load(SANDBOX_SCENE).instantiate()
 	root.add_child(_sandbox)
-	_run(String(args["capture"]), states)
-
-
-func _run(dir: String, states: PackedStringArray) -> void:
-	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait_for_opening()
 	for state in states:
 		await (_preparers()[state] as Callable).call()
@@ -65,6 +84,9 @@ func _preparers() -> Dictionary:
 		"inspect": _prepare_inspect,
 		"zoc": _prepare_zoc,
 		"debug_hidden": _prepare_debug_hidden,
+		"feed_collapsed": _prepare_feed_collapsed,
+		"feed_expanded": _prepare_feed_expanded,
+		"feed_ping": _prepare_feed_ping,
 	}
 
 
@@ -187,8 +209,48 @@ func _prepare_zoc() -> void:
 
 
 func _prepare_debug_hidden() -> void:
-	(_sandbox.get_node("SandboxHud") as SandboxHud).set_debug_shown(false)
+	_hud().set_debug_shown(false)
 	await process_frame
+
+
+func _prepare_feed_collapsed() -> void:
+	_controller().deselect()
+	_hud().turn_feed.set_expanded(false)
+	await process_frame
+
+
+func _prepare_feed_expanded() -> void:
+	_controller().deselect()
+	_hud().turn_feed.set_expanded(true)
+	await process_frame
+
+
+## Taps the first icon of a unit that is not the active actor, as a player would (collapsed if it shows there).
+func _prepare_feed_ping() -> void:
+	var feed := _hud().turn_feed
+	_controller().deselect()
+	feed.set_expanded(false)
+	var icon := _inactive_unit_icon(feed)
+	if icon == null:
+		feed.set_expanded(true)
+		icon = _inactive_unit_icon(feed)
+	if icon == null:
+		printerr("feed_ping: no unit icon besides the active actor")
+		return
+	icon.pressed.emit()
+	await process_frame
+
+
+func _inactive_unit_icon(feed: TurnFeed) -> ActorIcon:
+	var state := _sandbox.state
+	for icon: ActorIcon in feed.icons():
+		if state.unit(icon.actor_id()) != null and not state.turns.is_active(icon.actor_id()):
+			return icon
+	return null
+
+
+func _hud() -> SandboxHud:
+	return _sandbox.get_node("SandboxHud") as SandboxHud
 
 
 func _controller() -> SandboxController:

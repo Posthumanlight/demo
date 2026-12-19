@@ -321,6 +321,16 @@ func _is_commanding() -> bool:
 	return _mode != Mode.OVER and _selected != null and _state.turns.is_active(_selected.id)
 
 
+## Selects unit `unit_id` as tapping it on the board would (the turn feed's icons): its info and selection; the
+## active unit gets its orders back. Ignored while events play and for an id that is not a living unit.
+func inspect(unit_id: int) -> void:
+	if _state == null or _mode == Mode.ANIMATING:
+		return
+	var unit := _state.unit(unit_id)
+	if unit != null:
+		_select(unit)
+
+
 func _select(unit: BattleUnit) -> void:
 	_selected = unit
 	_reach = null

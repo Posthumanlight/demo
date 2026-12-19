@@ -1,9 +1,10 @@
 class_name SandboxHud
 extends CanvasLayer
 ## Sandbox overlay. Left panel: selected-unit info, ZoC toggle, "active unit" button, status line (hints,
-## attack preview, rejections) and the battle seed. Right panel: the turn order (round, who acts next,
-## what the active unit has left), the End turn button and the battle result.
-## Built in code; anchored to the top corners so it works on phone and desktop aspect ratios.
+## attack preview, rejections) and the battle seed. Right panel: the round, what the active unit has left,
+## abilities, the End turn button and the battle result. Bottom centre, between the columns: the turn feed
+## (TurnFeed, who acts this round). Built in code; anchored to the corners so it works on phone and desktop aspect
+## ratios.
 
 signal zoc_toggled(enabled: bool)
 signal deselect_pressed
@@ -26,8 +27,6 @@ const HINT := "The active unit (gold) is selected. Tap a green cell to preview a
 ## The tooltip's confirm hints after a tapped preview (a hovered one is confirmed by one click).
 const TAP_AGAIN_ATTACK := "Tap again to attack"
 const TAP_AGAIN_CONFIRM := "Tap again to confirm"
-## How many upcoming actors the order bar lists.
-const ORDER_SHOWN := 8
 const PRESET_DIR := "res://data/mapgen/presets/"
 ## The size button's cycle: Auto (from the armies), then the generator's classes.
 const SIZE_CYCLE: Array[int] = [MapSizeClass.AUTO, MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE]
@@ -49,7 +48,8 @@ var _status: Label
 var _seed: Label
 var _round: Label
 var _turn_status: Label
-var _order_list: VBoxContainer
+## Who acts this round (docs/design/combat-ui.md §5): bottom centre, between the columns; hidden during turn 0.
+var turn_feed: TurnFeed
 var _ability_row: VBoxContainer
 var _ability_ids: Array[StringName] = []
 var _vp_button: Button
@@ -131,6 +131,12 @@ func _ready() -> void:
 
 	_build_map_panel(box)
 	_build_turn_panel()
+	turn_feed = TurnFeed.new()
+	turn_feed.name = "TurnFeed"
+	turn_feed.set_panel_style(_panel_style())
+	# Clear of both columns (a margin each side), a margin above the bottom.
+	turn_feed.set_insets(2 * MARGIN + LEFT_WIDTH, 2 * MARGIN + RIGHT_WIDTH, MARGIN)
+	add_child(turn_feed)
 	_tooltip = PointerTooltip.new()
 	_tooltip.set_panel_style(_panel_style())
 	add_child(_tooltip)
@@ -401,8 +407,6 @@ func _build_turn_panel() -> void:
 	_missions_box.add_child(_missions_list)
 	_ability_row = VBoxContainer.new()
 	box.add_child(_ability_row)
-	_order_list = VBoxContainer.new()
-	box.add_child(_order_list)
 
 	_end_turn = Button.new()
 	_end_turn.text = "End turn"
@@ -418,36 +422,23 @@ func _build_turn_panel() -> void:
 	box.add_child(_result)
 
 
-## Shows turn 0's panel instead of the turn widgets (or back).
+## Shows turn 0's panel instead of the turn widgets and the turn feed (or back).
 func show_deployment(on: bool) -> void:
 	deployment_panel.visible = on
 	_turn_widgets.visible = not on
+	turn_feed.visible = not on
 
 
-## Side colours for the order bar (the same palette as the units on the board).
+## Side colours for the turn feed and the missions (the same palette as the units on the board).
 func set_side_palette(palette: SidePalette) -> void:
 	_palette = palette
 
 
-## Round, the actors still to act this round (active first) and what the active unit has left.
+## Round, the actors still to act this round (the turn feed, active first) and what the active unit has left.
 func show_turns(state: BattleState) -> void:
 	var turns := state.turns
 	_round.text = "Round %d" % turns.round_number if turns.has_started() else "Battle not started"
-	for child in _order_list.get_children():
-		child.queue_free()
-	var shown := 0
-	for id in turns.remaining():
-		var actor := state.actor(id)
-		if actor == null:
-			continue
-		var line := Label.new()
-		var marker := "> " if turns.is_active(id) else "   "
-		line.text = marker + describe_actor(actor)
-		line.modulate = _palette.color_for(actor.side)
-		_order_list.add_child(line)
-		shown += 1
-		if shown >= ORDER_SHOWN:
-			break
+	turn_feed.show_state(state, _palette)
 	var running := turns.has_started() and not state.is_over()
 	_end_turn.disabled = not running
 	_turn_status.text = _turn_status_text(state) if running else ""
@@ -526,12 +517,10 @@ func _turn_status_text(state: BattleState) -> String:
 		"ready" if turns.can_move() else "used", maxi(turns.actions_allowed - turns.actions_used, 0), turns.actions_allowed]
 
 
-## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander. Static so tests can check it.
+## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander (the turn feed's wording, kept in
+## TurnFeedModel). Static so tests can check it.
 static func describe_actor(actor: BattleActor) -> String:
-	var unit := actor as BattleUnit
-	if unit != null:
-		return "%s x%d  #%d" % [unit.display_name(), unit.health.count, unit.id]
-	return "[Cmd] %s  #%d" % [actor.display_name(), actor.id]
+	return TurnFeedModel.describe_actor(actor)
 
 
 ## The battle is over: winner banner, no more turns.
