@@ -33,16 +33,15 @@ const TERRAIN_BY_CHAR := {
 	"^": "res://data/terrain/forest.tres",
 }
 
-## [unit id, side, anchor, count]. Sides 1 and 2 are allied; side 3 is hostile to both.
+## [unit id, side, anchor, count]. Sides 1 and 2 are allied; side 3 is hostile to both. Every side fields the
+## Empire's modelled units: a Magi Noviate stack and an Assassin stack.
 const PLACEMENTS := [
-	[&"trooper", 1, Vector2i(1, 8), 10],
-	[&"walker", 1, Vector2i(5, 7), 2],
-	[&"veteran_trooper", 2, Vector2i(4, 9), 6],
-	[&"gunship", 2, Vector2i(1, 10), 1],
-	[&"trooper", 3, Vector2i(6, 1), 12],
-	[&"trooper", 3, Vector2i(8, 2), 8],
-	[&"titan", 3, Vector2i(12, 6), 1],
-	[&"magi_noviate", 1, Vector2i(0, 7), 6],  # last, so the earlier units keep their ids
+	[&"magi_noviate", 1, Vector2i(0, 7), 6],
+	[&"assassin", 1, Vector2i(1, 8), 4],
+	[&"magi_noviate", 2, Vector2i(4, 9), 6],
+	[&"assassin", 2, Vector2i(6, 10), 4],
+	[&"magi_noviate", 3, Vector2i(6, 1), 6],
+	[&"assassin", 3, Vector2i(8, 2), 4],
 ]
 
 ## [commander id, side]. Side 3 has none, so it has no Tactics Points.

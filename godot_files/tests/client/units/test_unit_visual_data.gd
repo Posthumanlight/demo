@@ -7,6 +7,8 @@ const IMPORT_SCRIPT := "res://tools/import/meshy_unit_import.gd"
 ## Triangle budget per unit model, times footprint size squared.
 const TRIANGLES_PER_CELL := 6000
 const MAX_TEXTURE_SIZE := 1024
+## Units that ship with a 3D model (docs/art/unit-models.md).
+const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"assassin"]
 
 
 func _models() -> PackedStringArray:
@@ -85,8 +87,10 @@ func _visual_paths() -> PackedStringArray:
 	return ContentIndex.files(UnitVisualCatalog.VISUALS_ROOT)
 
 
-func test_the_shipped_catalog_has_the_magi_noviate() -> void:
-	assert_true(UnitVisualCatalog.load_default().ids().has(&"magi_noviate"))
+func test_the_shipped_catalog_has_every_modelled_unit() -> void:
+	var ids := UnitVisualCatalog.load_default().ids()
+	for id in MODELLED_UNITS:
+		assert_true(ids.has(id), String(id))
 
 
 ## A visual mirrors its unit's file: visuals/<faction>/<family>/<id>.tres <-> data/units/<faction>/<family>/<id>.tres.
@@ -133,3 +137,46 @@ func test_magi_noviate_shoots_fireballs() -> void:
 	if shot != null:
 		assert_eq(shot.id, &"fireball")
 		assert_true(shot.launch != null and shot.travel != null and shot.impact != null, "flare, fireball, burst")
+
+
+## A melee lunge window is both shares or neither, and brackets the impact (docs/art/unit-models.md).
+func test_every_lunge_window_brackets_the_impact() -> void:
+	for path in _visual_paths():
+		var visual: UnitVisualDef = load(path)
+		for action: StringName in visual.clips:
+			var spec: ClipSpec = visual.clips[action]
+			var label := "%s: %s" % [path, action]
+			assert_gte(spec.reach, 0.0, label)
+			assert_eq(spec.lunge_in < 0.0, spec.lunge_out < 0.0, "%s: lunge_in and lunge_out together" % label)
+			if spec.lunge_in >= 0.0:
+				assert_true(spec.lunge_in <= spec.impact and spec.impact <= spec.lunge_out and spec.lunge_out <= 1.0,
+					"%s: lunge_in <= impact <= lunge_out <= 1" % label)
+
+
+func test_assassin_steps_in_for_both_strikes() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	var attack: ClipSpec = UnitVisualCatalog.load_default().visual_for(load(units[&"assassin"])).clips[UnitAction.ATTACK]
+	assert_gt(attack.reach, 0.0, "the weapon's reach is known")
+	assert_true(attack.lunge_in >= 0.0 and attack.lunge_in < 0.25, "in close before the first thrust (f8 = 0.25)")
+	assert_true(attack.lunge_out > 0.6, "still close through the left stab's hold (f21 = 0.66)")
+
+
+## The daggers are bone-attached meshes (docs/art/unit-models.md), so they follow the hands in every clip.
+func test_assassin_stabs_with_both_daggers() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	var visual := UnitVisualCatalog.load_default().visual_for(load(units[&"assassin"]))
+	assert_not_null(visual)
+	if visual == null:
+		return
+	var model: Node = autofree(visual.scene.instantiate())
+	var player := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var stab := ClipResolver.resolve(visual, UnitAction.ATTACK_MELEE, player.get_animation_list())
+	assert_not_null(stab)
+	if stab != null:
+		assert_eq(stab.clip, &"Attack_Dual_Stab")
+	assert_null(visual.vfx_for(UnitAction.ATTACK_MELEE), "no projectile")
+	for dagger in ["DaggerLeft", "DaggerRight"]:
+		var mesh := model.find_child(dagger, true, false)
+		assert_true(mesh is MeshInstance3D, dagger)
+		if mesh != null:
+			assert_true(mesh.get_parent() is BoneAttachment3D, "%s follows a hand bone" % dagger)

@@ -53,6 +53,67 @@ func test_model_is_scaled_to_the_visual_height() -> void:
 	assert_almost_eq(_figure.model_height(), 1.3, 0.001)
 
 
+## FakeModel's box is 0.6 wide and 0.4 deep, scaled by 1.3 / 2.0: the smaller half-side is the radius.
+func test_body_radius_is_the_smaller_half_side() -> void:
+	_spawn(_standard_def())
+	assert_almost_eq(_figure.body_radius(), 0.2 * 0.65, 0.0001)
+
+
+## A prop bound to a bone (a weapon) neither heightens nor widens the body.
+func test_props_on_bones_are_not_part_of_the_body() -> void:
+	var def := _standard_def()
+	def.scene = _with_tall_prop(def.scene)
+	_spawn(def)
+	assert_almost_eq(_figure.model_height(), 1.3, 0.001)
+	assert_almost_eq(_figure.body_radius(), 0.2 * 0.65, 0.0001)
+
+
+func test_an_attack_reports_its_scaled_reach_and_lunge_window() -> void:
+	var attack := _spec(&"Atk", 2.0)  # 0.5 s played
+	attack.reach = 1.0
+	attack.lunge_in = 0.2
+	attack.lunge_out = 0.8
+	_spawn(_def({UnitAction.IDLE: _spec(&"Idle", 1.0, -1.0, true), UnitAction.ATTACK: attack}))
+	var timing := _figure.play(UnitAction.ATTACK_MELEE)
+	assert_almost_eq(timing.reach, 0.65, 0.0001, "model units x the figure's scale")
+	assert_almost_eq(timing.lunge_in, 0.1, 0.0001)
+	assert_almost_eq(timing.lunge_out, 0.4, 0.0001)
+
+
+func test_a_clip_without_a_window_reports_none() -> void:
+	_spawn(_standard_def())
+	var timing := _figure.play(UnitAction.ATTACK_MELEE)
+	assert_eq(timing.reach, 0.0)
+	assert_false(timing.has_lunge_window())
+
+
+## `scene` plus a skeleton holding a 5 m tall, 3 m wide mesh on a bone attachment.
+func _with_tall_prop(scene: PackedScene) -> PackedScene:
+	var root: Node3D = scene.instantiate()
+	var skeleton := Skeleton3D.new()
+	skeleton.name = "Skeleton3D"
+	skeleton.add_bone("Hand")
+	root.add_child(skeleton)
+	skeleton.owner = root
+	var attachment := BoneAttachment3D.new()
+	attachment.name = "HandAttachment"
+	skeleton.add_child(attachment)
+	attachment.owner = root
+	attachment.bone_name = "Hand"
+	var prop := MeshInstance3D.new()
+	prop.name = "Prop"
+	var box := BoxMesh.new()
+	box.size = Vector3(3.0, 5.0, 3.0)
+	prop.mesh = box
+	prop.position = Vector3(0.0, 4.0, 0.0)
+	attachment.add_child(prop)
+	prop.owner = root
+	var packed := PackedScene.new()
+	packed.pack(root)
+	root.free()
+	return packed
+
+
 func test_idles_after_creation() -> void:
 	_spawn(_standard_def())
 	await wait_process_frames(1)

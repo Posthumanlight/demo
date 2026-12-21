@@ -111,7 +111,7 @@ Victory (victory-and-match-setup.md)
 | Players | 2–8, any mix of humans and AI, in free-for-all or teams | Battles already support N sides and alliances. |
 | Heroes per player | 1 at start, at most 3 ([heroes.md](heroes.md)) | Pillar 2. |
 | Match length | 60–120 days on a standard map | HoMM-like pace with daily turns. |
-| Turn duration (day deadline) | **Chosen at match setup, from 1 minute to unlimited** ([victory-and-match-setup.md](victory-and-match-setup.md)); the day resolves **as soon as every player is Ready** | The group picks its own pace: a live session with short deadlines, or a slow async match. |
+| Turn durations | **Chosen at match setup** ([victory-and-match-setup.md](victory-and-match-setup.md)): map turn 1 minute – unlimited, battle turn 20 seconds – unlimited; the day resolves **as soon as every player is Ready** | The group picks its own pace: a live session with short deadlines, or a slow async match. |
 | Orders per day | A few minutes of input per player | Pillar 6. |
 
 Every day still waits for its slowest player and its slowest battle, up to the deadline the match chose.

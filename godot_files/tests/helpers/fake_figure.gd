@@ -20,5 +20,9 @@ func top_height() -> float:
 	return 1.0
 
 
+func body_radius() -> float:
+	return 0.2
+
+
 func played(action: StringName) -> bool:
 	return calls.has(String(action))

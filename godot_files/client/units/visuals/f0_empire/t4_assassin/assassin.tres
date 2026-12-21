@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="UnitVisualDef" format=3]
+
+[ext_resource type="Script" path="res://client/units/clip_spec.gd" id="1_clip"]
+[ext_resource type="PackedScene" uid="uid://bo0kbyri6qwwe" path="res://assets/units/f0_empire/t4_assassin/assassin.glb" id="2_model"]
+[ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_visual"]
+
+[sub_resource type="Resource" id="clip_idle"]
+script = ExtResource("1_clip")
+clip = &"Idle_5"
+loop = true
+
+[sub_resource type="Resource" id="clip_move"]
+script = ExtResource("1_clip")
+clip = &"Running"
+speed = 1.2
+loop = true
+
+[sub_resource type="Resource" id="clip_attack"]
+script = ExtResource("1_clip")
+clip = &"Attack_Dual_Stab"
+impact = 0.56
+reach = 0.98
+lunge_in = 0.14
+lunge_out = 0.68
+
+[sub_resource type="Resource" id="clip_hit"]
+script = ExtResource("1_clip")
+clip = &"Sword_Parry_Backward_4"
+
+[sub_resource type="Resource" id="clip_death"]
+script = ExtResource("1_clip")
+clip = &"dying_backwards"
+speed = 1.4
+
+[resource]
+script = ExtResource("3_visual")
+unit_id = &"assassin"
+scene = ExtResource("2_model")
+clips = Dictionary[StringName, ExtResource("1_clip")]({
+&"attack": SubResource("clip_attack"),
+&"death": SubResource("clip_death"),
+&"hit": SubResource("clip_hit"),
+&"idle": SubResource("clip_idle"),
+&"move": SubResource("clip_move")
+})

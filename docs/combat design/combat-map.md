@@ -377,14 +377,18 @@ y 0  ............^^^.
 
 | Unit | Side | Size | Move | Mode | Tags | Start |
 |------|------|------|------|------|------|-------|
-| Trooper | 1 | 1x1 | 5 | ground | | (1, 8) |
-| Walker | 1 | 2x2 | 4 | ground | | (5, 7) |
-| Trooper | 2 | 1x1 | 5 | ground | | (4, 9) |
-| Gunship | 2 | 2x2 | 6 | flying | | (1, 10) |
-| Trooper | 3 | 1x1 | 5 | ground | | (6, 1) |
-| Trooper | 3 | 1x1 | 5 | ground | | (8, 2) |
-| Titan | 3 | 3x3 | 3 | ground | `ignores_zoc`, [Towering] (from [Titan]) | (12, 6) |
-| Magi Noviate (Empire, ranged 4, first 3D model) | 1 | 1x1 | 4 | ground | | (0, 7) |
+Every side fields the Empire's two modelled units: a Magi Noviate stack (ranged, 6 creatures) and an Assassin stack
+(melee, 4 creatures). The demo-only units (trooper, walker, gunship, titan) stay in `data/units/demo/` for tests and
+the deployment panel's type picker.
+
+| Unit | Side | Size | Move | Mode | Count | Start |
+|------|------|------|------|------|-------|-------|
+| Magi Noviate | 1 | 1x1 | 4 | ground | 6 | (0, 7) |
+| Assassin | 1 | 1x1 | 6 | ground | 4 | (1, 8) |
+| Magi Noviate | 2 | 1x1 | 4 | ground | 6 | (4, 9) |
+| Assassin | 2 | 1x1 | 6 | ground | 4 | (6, 10) |
+| Magi Noviate | 3 | 1x1 | 4 | ground | 6 | (6, 1) |
+| Assassin | 3 | 1x1 | 6 | ground | 4 | (8, 2) |
 
 Overlay colours: see [combat-ui.md §2](combat-ui.md#2-highlights) (the highlight layers, their looks and draw
 order).

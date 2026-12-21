@@ -49,6 +49,34 @@ func test_unit_files_follow_family_layout() -> void:
 		assert_not_null(ancestor, "%s: must descend from its family base '%s'" % [path, base.id])
 
 
+## A shipped unit type as a stack on a battle (3x3 board, so the titan fits).
+func _unit(id: StringName) -> BattleUnit:
+	var state := BattleBuilder.new().map(["...", "...", "..."]) \
+		.typed_unit(TestContent.unit_def(id), 1, Vector2i(0, 0)).build()
+	return state.unit(1)
+
+
+func test_titan_ignores_zoc_and_is_towering() -> void:
+	var titan := _unit(&"titan")
+	assert_true(titan.has_tag(&"ignores_zoc"))
+	assert_true(titan.has_tag(&"towering"))
+	assert_true(titan.has_tag(SightTags.IGNORES_LINE_OF_SIGHT))
+	assert_true(titan.has_tag(SightTags.ALWAYS_VISIBLE))
+
+
+func test_gunship_flies() -> void:
+	assert_eq(_unit(&"gunship").movement_mode(), UnitDef.MODE_FLYING)
+
+
+func test_veteran_inherits_from_trooper() -> void:
+	var veteran := _unit(&"veteran_trooper")
+	var trooper := _unit(&"trooper")
+	assert_gt(veteran.stats.value(StatIds.ATTACK), trooper.stats.value(StatIds.ATTACK), "overridden")
+	assert_eq(veteran.stats.value(StatIds.DEFENCE), trooper.stats.value(StatIds.DEFENCE), "inherited")
+	assert_true(veteran.has_tag(&"infantry"), "inherited tag")
+	assert_true(veteran.has_tag(&"veteran"), "added tag")
+
+
 func test_every_commander_definition_compiles() -> void:
 	var rules := RulesData.load_default()
 	assert_not_null(rules)

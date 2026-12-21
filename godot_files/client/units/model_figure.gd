@@ -9,6 +9,9 @@ var _available := PackedStringArray()
 var _current: ClipSpec
 var _dead := false
 var _model_height := 0.0
+var _body_radius := 0.0
+## Model units -> board metres.
+var _scale := 1.0
 
 
 static func create(def: UnitVisualDef) -> ModelFigure:
@@ -20,11 +23,13 @@ static func create(def: UnitVisualDef) -> ModelFigure:
 	figure.add_child(pivot)
 	var model: Node3D = def.scene.instantiate()
 	pivot.add_child(model)
-	var raw_height := _measure_height(model)
-	var scale_factor := fit_scale(raw_height, def.height)
+	var body := _measure_body(model)
+	var scale_factor := fit_scale(body.size.y, def.height)
 	pivot.scale = Vector3.ONE * scale_factor
 	pivot.rotation.y = deg_to_rad(def.yaw_degrees)
-	figure._model_height = raw_height * scale_factor
+	figure._scale = scale_factor
+	figure._model_height = body.size.y * scale_factor
+	figure._body_radius = minf(body.size.x, body.size.z) * 0.5 * scale_factor
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		figure._player = players[0]
@@ -52,7 +57,12 @@ func play(action: StringName) -> FigureTiming:
 	if action == UnitAction.DEATH:
 		_dead = true
 	var seconds := spec.played_seconds(_player.get_animation(spec.clip).length)
-	return FigureTiming.new(seconds, seconds * spec.impact, seconds * spec.wait)
+	var timing := FigureTiming.new(seconds, seconds * spec.impact, seconds * spec.wait)
+	timing.reach = spec.reach * _scale
+	if spec.lunge_in >= 0.0 and spec.lunge_out >= 0.0:
+		timing.lunge_in = seconds * spec.lunge_in
+		timing.lunge_out = seconds * spec.lunge_out
+	return timing
 
 
 func set_moving(moving: bool) -> void:
@@ -63,9 +73,14 @@ func top_height() -> float:
 	return _def.height
 
 
-## The model's height on the board after scaling (its mesh bounds).
+## The model's height on the board after scaling (its body bounds).
 func model_height() -> float:
 	return _model_height
+
+
+## Half the smaller horizontal side of the body bounds, on the board (spread arms don't count).
+func body_radius() -> float:
+	return _body_radius
 
 
 func _start(spec: ClipSpec) -> void:
@@ -83,16 +98,28 @@ func _on_animation_finished(_clip: StringName) -> void:
 		play(UnitAction.IDLE)
 
 
-## Height of the union of the model's mesh bounds, in the model root's space.
-static func _measure_height(model: Node3D) -> float:
+## Union of the body's mesh bounds, in the model root's space. Meshes on a bone attachment (weapons, props) are not
+## part of the body.
+static func _measure_body(model: Node3D) -> AABB:
 	var bounds := AABB()
 	var first := true
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
+		if _on_bone_attachment(mesh_instance, model):
+			continue
 		var box := _transform_to(mesh_instance, model) * mesh_instance.get_aabb()
 		bounds = box if first else bounds.merge(box)
 		first = false
-	return bounds.size.y
+	return bounds
+
+
+static func _on_bone_attachment(node: Node, root: Node) -> bool:
+	var current := node.get_parent()
+	while current != null and current != root:
+		if current is BoneAttachment3D:
+			return true
+		current = current.get_parent()
+	return false
 
 
 static func _transform_to(node: Node3D, root: Node3D) -> Transform3D:

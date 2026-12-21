@@ -55,7 +55,7 @@ game as in the editor whatever the piece's `hold_seconds`. A piece faces its des
 | Event | Effect |
 |-------|--------|
 | Ranged attack | The attacker's `attack_ranged` effect, played at its clip's impact from its chest to the target's chest |
-| Melee attack | The attacker lunges; its `attack_melee` effect's impact plays on the target at the lunge's peak |
+| Melee attack | The attacker steps toward the target (`MeleeLunge`). Its `attack_melee` effect's impact plays on the target at the strike: the clip's `impact` when the clip declares a lunge window, else the lunge's peak |
 | Ability used | The ability's effect from the caster to the aim point, then its **cell piece** on every covered cell |
 
 - **Units** list effects per action on their visual (`UnitVisualDef.vfx`, keyed like clips). An action without
@@ -94,7 +94,8 @@ The renderer is Compatibility on every platform, and Android is the tight one. `
 
 ## 6. Examples
 
-- **Magi Noviate's fireball** (`fireball.tres`): an ember flare at the hand; a yellow-white core with a soft
+- **Magi Noviate's fireball** (`fireball.tres`): an ember flare at the hand; a yellow-white droplet core (round head
+  toward the target, a tapered tail behind) with a soft
   orange glow, a flame trail and falling sparks, flying at 9 cells per second (0.12–0.6 s); a spark burst, a
   flame puff and a little smoke on the target, holding playback for 0.1 s.
 

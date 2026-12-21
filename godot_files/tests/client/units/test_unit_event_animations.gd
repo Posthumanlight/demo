@@ -92,6 +92,7 @@ func test_melee_attack_plays_impact_vfx_at_lunge_peak() -> void:
 	await _play(AttackEvent.new(1, 3, true))
 	assert_eq(_spawned, ["Impact"] as Array[String])
 	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(3))), 0.0, 0.0001)
+	await wait_seconds(MeleeLunge.LUNGE_SECONDS + 0.1)
 	assert_eq(_stage.view(1).position, home)
 
 
@@ -100,11 +101,82 @@ func test_melee_attack_without_vfx_spawns_nothing() -> void:
 	assert_eq(_spawned, [] as Array[String])
 
 
+## Playback moves on at the strike (the damage plays while the attacker is close); it steps back on its own.
 func test_melee_attack_lunges_and_returns_home() -> void:
 	var home := _stage.view(1).position
 	await _play(AttackEvent.new(1, 3, true))
 	assert_true(_figure(1).played(UnitAction.ATTACK_MELEE))
+	assert_almost_eq(_stage.view(1).position.distance_to(home.lerp(_stage.view(3).position, MeleeLunge.LUNGE_SHARE)),
+		0.0, 0.001, "still at the peak when playback moves on")
+	await wait_seconds(MeleeLunge.LUNGE_SECONDS + 0.1)
 	assert_eq(_stage.view(1).position, home)
+
+
+## Attack clip: 0.6 s, steps in at 0.05 s, strikes at 0.3 s, steps back at 0.45 s; the weapon reaches 0.3 m.
+func _windowed_attack(attacker_id: int) -> FigureTiming:
+	var timing := FigureTiming.new(0.6, 0.3, 0.6)
+	timing.reach = 0.3
+	timing.lunge_in = 0.05
+	timing.lunge_out = 0.45
+	_figure(attacker_id).timing = timing
+	return timing
+
+
+func test_melee_attack_with_a_lunge_window_holds_the_planned_peak_then_returns() -> void:
+	var timing := _windowed_attack(1)
+	var home := _stage.view(1).position
+	var peak := MeleeLunge.plan(timing, home, _stage.view(3).position, _figure(3).body_radius()).peak
+	assert_false(peak.is_equal_approx(home.lerp(_stage.view(3).position, MeleeLunge.LUNGE_SHARE)),
+		"setup: the reach-aware step differs from the generic bump")
+	_play(AttackEvent.new(1, 3, true))
+	await wait_seconds(0.25)
+	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "in close before the strike")
+	await wait_seconds(0.12)
+	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "still close after the strike")
+	await wait_seconds(0.4)
+	assert_eq(_stage.view(1).position, home)
+
+
+func test_melee_attack_with_a_lunge_window_plays_its_impact_at_the_strike() -> void:
+	_windowed_attack(1)
+	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
+	_play(AttackEvent.new(1, 3, true))
+	await wait_seconds(0.2)
+	assert_eq(_spawned, [] as Array[String], "not before the strike")
+	await wait_seconds(0.2)
+	assert_eq(_spawned, ["Impact"] as Array[String])
+	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(3))), 0.0, 0.0001)
+	await wait_seconds(0.4)
+
+
+func test_melee_playback_moves_on_at_the_strike_before_the_step_back() -> void:
+	var timing := _windowed_attack(1)
+	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
+	var home := _stage.view(1).position
+	var peak := MeleeLunge.plan(timing, home, _stage.view(3).position, _figure(3).body_radius()).peak
+	await _play(AttackEvent.new(1, 3, true))
+	assert_eq(_spawned, ["Impact"] as Array[String], "the strike has landed")
+	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "not stepped back yet")
+	await wait_seconds(0.4)
+	assert_eq(_stage.view(1).position, home)
+
+
+## Another animation that moves the attacker owns its position: the late step back leaves it alone.
+func test_a_moved_attacker_is_not_pulled_back_home() -> void:
+	_windowed_attack(1)
+	await _play(AttackEvent.new(1, 3, true))
+	var elsewhere := _stage.position_for(1, Vector2i(0, 1))
+	_stage.view(1).position = elsewhere
+	await wait_seconds(0.4)
+	assert_eq(_stage.view(1).position, elsewhere)
+
+
+func test_an_attacker_removed_before_its_step_back_is_left_alone() -> void:
+	_windowed_attack(1)
+	await _play(AttackEvent.new(1, 3, true))
+	_stage.take_view(1).free()
+	await wait_seconds(0.4)
+	assert_eq(_stage.get_child_count(), 2)
 
 
 func test_damage_plays_hit_on_the_target() -> void:

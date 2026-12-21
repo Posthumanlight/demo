@@ -36,7 +36,7 @@ func test_request_reads_alliances_and_footprints_from_the_template() -> void:
 	assert_eq(request.alliances.size(), 2)
 	assert_eq(request.alliances[0], PackedInt32Array([1, 2]))
 	assert_eq(request.alliances[1], PackedInt32Array([3]))
-	assert_eq(request.max_footprint, 3, "the titan is 3x3")
+	assert_eq(request.max_footprint, 1, "magi and assassins are 1x1")
 	assert_eq(request.seed, 7)
 	assert_true(request.validate().is_empty(), str(request.validate()))
 
@@ -303,6 +303,7 @@ func test_deep_zones_still_get_the_centre_site() -> void:
 		var request := GeneratedScenarioBuilder.request_for(template, _preset(id), _biome, 3, _rules)
 		request.size_class = MapSizeClass.LARGE
 		request.deploy_area = [110, 110] as Array[int]
+		request.max_footprint = 3  # deep zones sized for a 3x3 stack, whatever the demo fields
 		var generated := _services.mapgen.generate(request)
 		assert_gte(generated.sites.size(), 1, "%s: at least one site" % id)
 		assert_true(generated.metrics.centre_fallback_site, "%s: the centre fallback placed it" % id)

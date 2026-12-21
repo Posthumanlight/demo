@@ -55,34 +55,18 @@ func test_forest_patch_conceals() -> void:
 	assert_false(state.grid.conceals(Vector2i(15, 1)))
 
 
-func test_titan_has_ignores_zoc_tag() -> void:
-	assert_true(_unit_of_type(&"titan").has_tag(&"ignores_zoc"))
-
-
-func test_titan_is_towering() -> void:
-	var titan := _unit_of_type(&"titan")
-	assert_true(titan.has_tag(&"towering"))
-	assert_true(titan.has_tag(SightTags.IGNORES_LINE_OF_SIGHT))
-	assert_true(titan.has_tag(SightTags.ALWAYS_VISIBLE))
-
-
-func test_gunship_flies() -> void:
-	assert_eq(_unit_of_type(&"gunship").movement_mode(), UnitDef.MODE_FLYING)
-
-
-func test_stacks_have_counts() -> void:
-	assert_eq(_unit_of_type(&"trooper").health.count, 10)
-	assert_eq(_unit_of_type(&"titan").health.count, 1)
-
-
-func test_veteran_inherits_from_trooper() -> void:
-	var veteran := _unit_of_type(&"veteran_trooper")
-	var trooper := _unit_of_type(&"trooper")
-	assert_not_null(veteran)
-	assert_gt(veteran.stats.value(StatIds.ATTACK), trooper.stats.value(StatIds.ATTACK), "overridden")
-	assert_eq(veteran.stats.value(StatIds.DEFENCE), trooper.stats.value(StatIds.DEFENCE), "inherited")
-	assert_true(veteran.has_tag(&"infantry"), "inherited tag")
-	assert_true(veteran.has_tag(&"veteran"), "added tag")
+## Every side fields one Magi Noviate stack (6) and one Assassin stack (4), and nothing else.
+func test_every_side_has_a_magi_noviate_and_an_assassin_stack() -> void:
+	var by_side := {}
+	for u in state.sorted_units():
+		var stacks: Array = by_side.get(u.side, [])
+		stacks.append("%s x%d" % [u.type.id, u.health.count])
+		by_side[u.side] = stacks
+	for side: int in [1, 2, 3]:
+		var stacks: Array = by_side.get(side, [])
+		stacks.sort()
+		assert_eq(stacks, ["assassin x4", "magi_noviate x6"], "side %d" % side)
+	assert_eq(state.sorted_units().size(), 6)
 
 
 func test_each_side_has_one_commander_and_side_two_has_full_tactics_points() -> void:
@@ -127,6 +111,25 @@ func test_the_magi_noviate_is_in_the_sandbox() -> void:
 		return
 	assert_eq(magi.side, 1)
 	assert_eq(magi.size(), 1)
-	assert_eq(magi.stats.value(StatIds.ATTACK_RANGE), 4, "a ranged caster")
+	assert_false(BasicAttack.profile_for(magi).is_melee, "a ranged caster")
 	assert_true(magi.type.abilities.all(func(a: AbilityDef) -> bool: return a.kind != AbilityDef.Kind.ACTIVE),
 		"no active abilities")
+
+
+func test_the_assassin_is_in_the_sandbox() -> void:
+	var assassin := _unit_of_type(&"assassin")
+	assert_not_null(assassin)
+	if assassin == null:
+		return
+	assert_eq(assassin.side, 1)
+	assert_eq(assassin.size(), 1)
+	assert_true(BasicAttack.profile_for(assassin).is_melee, "a melee striker")
+	var expected := {
+		StatIds.HP: 30, StatIds.ATTACK: 15, StatIds.DEFENCE: 30, StatIds.MOVEMENT: 6, StatIds.SPEED: 10,
+		StatIds.CRIT_CHANCE: 25, StatIds.CRIT_MULTIPLIER: 175, StatIds.ARMOR_PENETRATION: 0,
+	}
+	for stat: StringName in expected:
+		assert_eq(assassin.stats.value(stat), expected[stat], String(stat))
+	assert_true(assassin.has_tag(&"infantry"))
+	assert_true(assassin.has_tag(&"human"))
+	assert_true(assassin.type.abilities.is_empty(), "no abilities")

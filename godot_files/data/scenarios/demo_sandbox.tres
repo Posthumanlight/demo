@@ -1,132 +1,117 @@
 [gd_resource type="Resource" script_class="BattleScenarioDef" format=3]
 
-[ext_resource type="Script" path="res://sim/data/commander_placement.gd" id="1_qmkef"]
-[ext_resource type="Resource" path="res://data/commanders/field_commander.tres" id="2_8rp6r"]
-[ext_resource type="Resource" path="res://data/commanders/tactician.tres" id="3_fdd8d"]
-[ext_resource type="Script" path="res://sim/data/deploy_zone.gd" id="4_r5ga4"]
-[ext_resource type="Resource" path="res://data/maps/demo_battle_map.tres" id="5_k0ati"]
-[ext_resource type="Script" path="res://sim/objectives/primary_assignment.gd" id="6_3arsn"]
-[ext_resource type="Resource" path="res://data/objectives/take_sites.tres" id="7_4kqi3"]
-[ext_resource type="Resource" path="res://data/objectives/destroy_enemy.tres" id="8_1f6q4"]
-[ext_resource type="Script" path="res://sim/objectives/objective_setup.gd" id="9_3pqnt"]
-[ext_resource type="Script" path="res://sim/objectives/objective_def.gd" id="10_live2"]
-[ext_resource type="Resource" path="res://data/objectives/secure_site.tres" id="11_smvt4"]
-[ext_resource type="Resource" path="res://data/objectives/hunt_type.tres" id="12_ljj2e"]
-[ext_resource type="Resource" path="res://data/objectives/hunt_tag.tres" id="13_63sw1"]
-[ext_resource type="Script" path="res://sim/objectives/objective_site.gd" id="14_vvowj"]
-[ext_resource type="Script" path="res://sim/data/unit_placement.gd" id="15_6r5w0"]
-[ext_resource type="Resource" path="res://data/units/demo/trooper/trooper.tres" id="16_ks4el"]
-[ext_resource type="Resource" path="res://data/units/demo/walker/walker.tres" id="17_eut7e"]
-[ext_resource type="Resource" path="res://data/units/demo/trooper/veteran_trooper.tres" id="18_h8bu0"]
-[ext_resource type="Resource" path="res://data/units/demo/gunship/gunship.tres" id="19_txq54"]
-[ext_resource type="Resource" path="res://data/units/demo/titan/titan.tres" id="20_400px"]
-[ext_resource type="Resource" path="res://data/units/f0_empire/t2_magi_noviate/magi_noviate.tres" id="21_cn81c"]
-[ext_resource type="Script" path="res://sim/data/battle_scenario_def.gd" id="22_w4udb"]
+[ext_resource type="Script" path="res://sim/data/commander_placement.gd" id="1_pb22t"]
+[ext_resource type="Resource" path="res://data/commanders/field_commander.tres" id="2_h6sgu"]
+[ext_resource type="Resource" path="res://data/commanders/tactician.tres" id="3_2is53"]
+[ext_resource type="Script" path="res://sim/data/deploy_zone.gd" id="4_rx0mp"]
+[ext_resource type="Resource" path="res://data/maps/demo_battle_map.tres" id="5_qmkef"]
+[ext_resource type="Script" path="res://sim/objectives/primary_assignment.gd" id="6_8rp6r"]
+[ext_resource type="Resource" path="res://data/objectives/take_sites.tres" id="7_fdd8d"]
+[ext_resource type="Resource" path="res://data/objectives/destroy_enemy.tres" id="8_r5ga4"]
+[ext_resource type="Script" path="res://sim/objectives/objective_setup.gd" id="9_k0ati"]
+[ext_resource type="Script" path="res://sim/objectives/objective_def.gd" id="10_3arsn"]
+[ext_resource type="Resource" path="res://data/objectives/secure_site.tres" id="11_4kqi3"]
+[ext_resource type="Resource" path="res://data/objectives/hunt_type.tres" id="12_1f6q4"]
+[ext_resource type="Resource" path="res://data/objectives/hunt_tag.tres" id="13_3pqnt"]
+[ext_resource type="Script" path="res://sim/objectives/objective_site.gd" id="14_live2"]
+[ext_resource type="Script" path="res://sim/data/unit_placement.gd" id="15_smvt4"]
+[ext_resource type="Resource" path="res://data/units/f0_empire/t2_magi_noviate/magi_noviate.tres" id="16_ljj2e"]
+[ext_resource type="Resource" path="res://data/units/f0_empire/t4_assassin/assassin.tres" id="17_63sw1"]
+[ext_resource type="Script" path="res://sim/data/battle_scenario_def.gd" id="18_vvowj"]
 
-[sub_resource type="Resource" id="Resource_xm27b"]
-script = ExtResource("1_qmkef")
-commander = ExtResource("2_8rp6r")
+[sub_resource type="Resource" id="Resource_6r5w0"]
+script = ExtResource("1_pb22t")
+commander = ExtResource("2_h6sgu")
 
-[sub_resource type="Resource" id="Resource_yav87"]
-script = ExtResource("1_qmkef")
+[sub_resource type="Resource" id="Resource_ks4el"]
+script = ExtResource("1_pb22t")
 side = 2
-commander = ExtResource("3_fdd8d")
+commander = ExtResource("3_2is53")
 
-[sub_resource type="Resource" id="Resource_2jlew"]
-script = ExtResource("6_3arsn")
-objective = ExtResource("7_4kqi3")
+[sub_resource type="Resource" id="Resource_eut7e"]
+script = ExtResource("6_8rp6r")
+objective = ExtResource("7_fdd8d")
 
-[sub_resource type="Resource" id="Resource_sffjp"]
-script = ExtResource("6_3arsn")
+[sub_resource type="Resource" id="Resource_h8bu0"]
+script = ExtResource("6_8rp6r")
 side = 2
-objective = ExtResource("8_1f6q4")
+objective = ExtResource("8_r5ga4")
 
-[sub_resource type="Resource" id="Resource_ncaxv"]
-script = ExtResource("6_3arsn")
+[sub_resource type="Resource" id="Resource_txq54"]
+script = ExtResource("6_8rp6r")
 side = 3
-objective = ExtResource("7_4kqi3")
+objective = ExtResource("7_fdd8d")
 
-[sub_resource type="Resource" id="Resource_c8sij"]
-script = ExtResource("14_vvowj")
+[sub_resource type="Resource" id="Resource_400px"]
+script = ExtResource("14_live2")
 id = &"A"
 display_name = "Site A"
 cell = Vector2i(2, 3)
 
-[sub_resource type="Resource" id="Resource_130bw"]
-script = ExtResource("14_vvowj")
+[sub_resource type="Resource" id="Resource_cn81c"]
+script = ExtResource("14_live2")
 id = &"B"
 display_name = "Site B"
 cell = Vector2i(9, 6)
 
-[sub_resource type="Resource" id="Resource_leeck"]
-script = ExtResource("14_vvowj")
+[sub_resource type="Resource" id="Resource_w4udb"]
+script = ExtResource("14_live2")
 id = &"C"
 display_name = "Site C"
 cell = Vector2i(14, 10)
 
-[sub_resource type="Resource" id="Resource_rd1r4"]
-script = ExtResource("9_3pqnt")
-sites = Array[ExtResource("14_vvowj")]([SubResource("Resource_c8sij"), SubResource("Resource_130bw"), SubResource("Resource_leeck")])
-primaries = Array[ExtResource("6_3arsn")]([SubResource("Resource_2jlew"), SubResource("Resource_sffjp"), SubResource("Resource_ncaxv")])
-secondary_pool = Array[ExtResource("10_live2")]([ExtResource("11_smvt4"), ExtResource("12_ljj2e"), ExtResource("13_63sw1")])
+[sub_resource type="Resource" id="Resource_xm27b"]
+script = ExtResource("9_k0ati")
+sites = Array[ExtResource("14_live2")]([SubResource("Resource_400px"), SubResource("Resource_cn81c"), SubResource("Resource_w4udb")])
+primaries = Array[ExtResource("6_8rp6r")]([SubResource("Resource_eut7e"), SubResource("Resource_h8bu0"), SubResource("Resource_txq54")])
+secondary_pool = Array[ExtResource("10_3arsn")]([ExtResource("11_4kqi3"), ExtResource("12_1f6q4"), ExtResource("13_3pqnt")])
 vp_cap = 60
 round_limit = 8
 
-[sub_resource type="Resource" id="Resource_dw11v"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("16_ks4el")
+[sub_resource type="Resource" id="Resource_yav87"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("16_ljj2e")
+anchor = Vector2i(0, 7)
+count = 6
+
+[sub_resource type="Resource" id="Resource_2jlew"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("17_63sw1")
 anchor = Vector2i(1, 8)
-count = 10
+count = 4
 
-[sub_resource type="Resource" id="Resource_2msos"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("17_eut7e")
-anchor = Vector2i(5, 7)
-count = 2
-
-[sub_resource type="Resource" id="Resource_4okh5"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("18_h8bu0")
+[sub_resource type="Resource" id="Resource_sffjp"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("16_ljj2e")
 side = 2
 anchor = Vector2i(4, 9)
 count = 6
 
-[sub_resource type="Resource" id="Resource_xvwrd"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("19_txq54")
+[sub_resource type="Resource" id="Resource_ncaxv"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("17_63sw1")
 side = 2
-anchor = Vector2i(1, 10)
+anchor = Vector2i(6, 10)
+count = 4
 
-[sub_resource type="Resource" id="Resource_a5ox1"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("16_ks4el")
+[sub_resource type="Resource" id="Resource_c8sij"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("16_ljj2e")
 side = 3
 anchor = Vector2i(6, 1)
-count = 12
-
-[sub_resource type="Resource" id="Resource_rf12f"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("16_ks4el")
-side = 3
-anchor = Vector2i(8, 2)
-count = 8
-
-[sub_resource type="Resource" id="Resource_0k67l"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("20_400px")
-side = 3
-anchor = Vector2i(12, 6)
-
-[sub_resource type="Resource" id="Resource_7sig7"]
-script = ExtResource("15_6r5w0")
-unit = ExtResource("21_cn81c")
-anchor = Vector2i(0, 7)
 count = 6
 
+[sub_resource type="Resource" id="Resource_130bw"]
+script = ExtResource("15_smvt4")
+unit = ExtResource("17_63sw1")
+side = 3
+anchor = Vector2i(8, 2)
+count = 4
+
 [resource]
-script = ExtResource("22_w4udb")
-map = ExtResource("5_k0ati")
-placements = Array[ExtResource("15_6r5w0")]([SubResource("Resource_dw11v"), SubResource("Resource_2msos"), SubResource("Resource_4okh5"), SubResource("Resource_xvwrd"), SubResource("Resource_a5ox1"), SubResource("Resource_rf12f"), SubResource("Resource_0k67l"), SubResource("Resource_7sig7")])
-commanders = Array[ExtResource("1_qmkef")]([SubResource("Resource_xm27b"), SubResource("Resource_yav87")])
+script = ExtResource("18_vvowj")
+map = ExtResource("5_qmkef")
+placements = Array[ExtResource("15_smvt4")]([SubResource("Resource_yav87"), SubResource("Resource_2jlew"), SubResource("Resource_sffjp"), SubResource("Resource_ncaxv"), SubResource("Resource_c8sij"), SubResource("Resource_130bw")])
+commanders = Array[ExtResource("1_pb22t")]([SubResource("Resource_6r5w0"), SubResource("Resource_ks4el")])
 alliances = Array[PackedInt32Array]([PackedInt32Array(1, 2)])
-objectives = SubResource("Resource_rd1r4")
+objectives = SubResource("Resource_xm27b")

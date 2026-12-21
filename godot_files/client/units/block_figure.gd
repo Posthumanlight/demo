@@ -4,6 +4,7 @@ extends UnitFigure
 ## It has no clips; the event animations use their generic effects (lunge, squash) for it.
 
 var _top := 0.0
+var _radius := 0.0
 
 
 static func create(size: int, color: Color, lift: float) -> BlockFigure:
@@ -21,8 +22,13 @@ static func create(size: int, color: Color, lift: float) -> BlockFigure:
 	body.position = Vector3(0.0, body_height * 0.5 + lift, 0.0)
 	figure.add_child(body)
 	figure._top = body_height + lift
+	figure._radius = width * 0.5
 	return figure
 
 
 func top_height() -> float:
 	return _top
+
+
+func body_radius() -> float:
+	return _radius

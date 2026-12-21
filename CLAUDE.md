@@ -321,20 +321,27 @@ Target layout under `godot_files/`:
 - **Unit visuals and animation** (`client/units/`):
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
     `height` (1x1 infantry 1.3), `yaw_degrees`, `vfx` / `vfx_tint` (see VFX) and `clips`: semantic `UnitAction` → `ClipSpec`
-    (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares). `UnitAction.FALLBACK` is the
+    (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares; melee `reach` in model units and
+    the `lunge_in` / `lunge_out` window, docs/art/unit-models.md step 5). `UnitAction.FALLBACK` is the
     one fallback table (`attack_melee` / `attack_ranged` / `cast` → `attack`); `ClipResolver.resolve` picks a clip
     the model actually has (a missing clip = unmapped, no error). `UnitVisualCatalog` (load once in the composition
     root) finds a unit's visual by id, else its nearest ancestor's (upgrades look like their base).
   - `UnitFigure` (Node3D, front = +Z) has two interchangeable kinds: `ModelFigure` (the model, scaled to `height`;
-    one-shots return to idle, death holds its pose) and `BlockFigure` (the placeholder box). Figures only
-    `play(action) -> FigureTiming` (duration / impact / wait; `none()` = nothing to play) and `set_moving`.
+    one-shots return to idle, death holds its pose; its body bounds skip meshes on a `BoneAttachment3D`, so weapons
+    don't change its size) and `BlockFigure` (the placeholder box). Figures only
+    `play(action) -> FigureTiming` (duration / impact / wait, plus melee `reach` in board metres and the lunge
+    window; `none()` = nothing to play), `set_moving` and report `top_height` / `body_radius`.
     `FigureFactory` is the one place that picks the kind. `UnitView` = figure + side-coloured base ring + label;
     `face(point)` turns the figure only.
   - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
     code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
     `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. Generic
     effects (path tweens, lunge, popups, squash when there is no death clip) live in the animations, so every
-    figure kind animates the same way; projectiles, bursts and cell flashes are VFX.
+    figure kind animates the same way; projectiles, bursts and cell flashes are VFX. The melee lunge is
+    `MeleeLunge` (pure: how far to step, from the reach and the target's `body_radius`, and when to step in, strike
+    and step back); without a reach or window it is the generic bump at `impact`. Playback moves on at the strike
+    (the damage plays while the attacker is close); the step back runs on its own and skips an attacker that a later
+    animation moved or removed.
 - **VFX** (spec in `docs/combat design/vfx.md`): client-only, never touches the sim.
   - `client/vfx/` is generic and knows nothing about battles. A `VfxDef` (`client/vfx/defs/<id>.tres`, `id` = file
     name) is up to three phases (`launch` / `travel` / `impact`), each a `PackedScene` whose root is a `VfxPiece`,
@@ -462,6 +469,9 @@ Target layout under `godot_files/`:
 Godot executable (4.7.2, console build, not on PATH):
 `D:\army\core\Godot_v4.7.2-stable_win64_console.exe`. Below, `godot` stands for that path. In PowerShell:
 `$g = "D:\army\core\Godot_v4.7.2-stable_win64_console.exe"; & $g ...`. Run from the repo root.
+
+Blender 5.3.1 (for model edits, headless only; not on PATH): `D:\army\core\blender-5.3.1-windows-x64\blender.exe`.
+Run scripts with `blender --background --factory-startup --python <script.py> -- <args>` (see `docs/art/unit-models.md`).
 
 - Open editor: `godot --path godot_files -e`
 - Run the client: `godot --path godot_files` (opens the battle sandbox)

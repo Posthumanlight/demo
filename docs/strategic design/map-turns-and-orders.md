@@ -89,19 +89,9 @@ Every phase produces events; the client plays them back as the day's animation (
 
 ## 4. Movement
 
-### 4.1 Time within the day
-
-Each army has a daily budget of **movement points** (MP, [armies.md](armies.md)). Every step of its path costs MP
-([adventure-map.md](adventure-map.md) §6). An army moves at an even pace through the day: a step finishes at
-the **time** `spent MP / daily MP`, a fraction of the day between 0 and 1.
-
-- A fast army on a road finishes more steps by midday than a slow one in a swamp. An army that uses half its MP
-  stops at midday and stands still for the rest of the day.
-- Times are compared as integer fractions (`a/b < c/d` ⇔ `a·d < c·b`), never as floats.
-
 ### 4.2 Lock-step resolution
 
-1. Collect every army's step-finish times. The day's **time points** are all of them, in increasing order.
+1. Collect every army's step-finish times. The day are all of them, in increasing order.
 2. At each time point, every army whose step finishes then enters its next tile, **all at once**.
 3. Then the contact check (§4.3) runs over the new positions, then visits (§4.5).
 4. An army in contact stops: its remaining path is dropped and its remaining MP is lost for the day.
@@ -112,7 +102,7 @@ army-id order, but nothing depends on that order.
 
 ### 4.3 Contact
 
-**Two hostile armies are in contact when, at any time point, they stand on the same tile or on adjacent tiles
+**Two hostile player armies are in contact when, they stand in the same region. Contact with the neutral army is only on direct neighbour tiles.
 (8-neighbours).** Hostile = at war ([diplomacy.md](diplomacy.md)) or neutral guards. Contact starts a battle
 (§5).
 
@@ -183,9 +173,14 @@ Turn = day and "the day waits for every battle" make waiting the main pacing ris
 | A player sits on a battle vs neutrals | The deadline auto-resolves it (§5). **Proposed.** |
 | Everyone is fast | The day resolves as soon as all are Ready (§1); battles end as fast as they are played. |
 
-Deadlines are match settings ([victory-and-match-setup.md](victory-and-match-setup.md)): the **turn duration**
-is chosen at match setup, from 1 minute to unlimited. The battle activation deadline is a second setting with the
-same range. **Proposed.** With an unlimited duration none of the deadline measures above apply: the match simply
+Deadlines are two match settings chosen at setup ([victory-and-match-setup.md](victory-and-match-setup.md)):
+
+| Setting | Range |
+|---------|-------|
+| **Map turn duration** (a day's orders) | 1 minute to unlimited |
+| **Battle turn duration** (one activation) | 20 seconds to unlimited |
+
+With an unlimited duration the deadline measures above don't apply to that part of the game: the match simply
 waits for its players.
 
 ---
@@ -254,8 +249,7 @@ fight only if one of them steps next to the other. Submission order plays no par
 - Late arrivals join a battle already formed that day (§4.4)? (Proposed: yes.)
 - Same visit tile at the same time, not hostile (§4.5): lowest army id wins? (Proposed: yes; alternative: a draw.)
 - No "follow army" orders (§4.6)? (Proposed: none in v1.)
-- Missed-day and activation deadlines, AI takeover after 3 missed days (§6)?
-- Battle activation deadline as its own match setting, separate from the turn duration (§6)? (Proposed: yes;
-  one minute for a whole day's orders may be fine while one minute per battle activation is not, or the reverse.)
+- What happens when a deadline passes: AI takeover after 3 missed days, AI plays a missed activation (§6)?
+  (The two durations themselves are settled: map turn 1 min – unlimited, battle turn 20 s – unlimited.)
 - Deadline auto-resolve of battles vs neutrals (§6): the agreed rule is "the day always waits for every battle";
   this adds a cap so one absent player can't freeze the match. Keep it?

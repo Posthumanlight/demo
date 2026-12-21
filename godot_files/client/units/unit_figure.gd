@@ -20,3 +20,9 @@ func set_moving(_moving: bool) -> void:
 func top_height() -> float:
 	push_error("UnitFigure.top_height not overridden")
 	return 0.0
+
+
+## Horizontal radius of the body on the board (how close a melee weapon must get to touch it).
+func body_radius() -> float:
+	push_error("UnitFigure.body_radius not overridden")
+	return 0.0

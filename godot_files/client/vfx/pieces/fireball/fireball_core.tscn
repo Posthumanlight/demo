@@ -31,6 +31,15 @@ height = 0.18
 radial_segments = 12
 rings = 6
 
+[sub_resource type="CylinderMesh" id="CylinderMesh_tail"]
+top_radius = 0.0
+bottom_radius = 0.085
+height = 0.24
+radial_segments = 12
+rings = 1
+cap_top = false
+cap_bottom = false
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
 shading_mode = 0
 albedo_color = Color(1, 0.95, 0.69, 1)
@@ -53,6 +62,12 @@ hide_on_stop = Array[NodePath]([NodePath("Core"), NodePath("Glow")])
 [node name="Core" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("SphereMesh_core")
+material_override = SubResource("StandardMaterial3D_core")
+
+[node name="Tail" type="MeshInstance3D" parent="Core"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.15)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_tail")
 material_override = SubResource("StandardMaterial3D_core")
 
 [node name="Glow" type="MeshInstance3D" parent="."]

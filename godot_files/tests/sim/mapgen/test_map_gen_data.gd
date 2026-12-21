@@ -235,9 +235,9 @@ func _demo_footprints() -> Dictionary[int, PackedInt32Array]:
 
 func test_for_armies_demo() -> void:
 	var r := MapGenRequest.for_armies(_preset(), _biome(), _alliances([[1, 2], [3]]), _demo_footprints(), 77)
-	assert_eq(r.max_footprint, 3, "titan")
-	# 1+2: trooper 1, walker 4, veteran 1, gunship 4, magi noviate 1. 3: trooper 1, trooper 1, titan 9.
-	assert_eq(r.deploy_area, [11, 11] as Array[int])
+	assert_eq(r.max_footprint, 1, "magi and assassins are 1x1")
+	# Each side: magi noviate 1, assassin 1. Alliance 1+2 has two sides, alliance 3 one.
+	assert_eq(r.deploy_area, [4, 2] as Array[int])
 	assert_eq(r.size_class, MapSizeClass.SMALL)
 	assert_eq(r.seed, 77)
 	assert_eq(r.validate(), PackedStringArray())
