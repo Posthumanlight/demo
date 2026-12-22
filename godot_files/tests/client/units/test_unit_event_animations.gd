@@ -86,102 +86,154 @@ func test_ranged_attack_plays_the_units_own_vfx() -> void:
 	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(2))), 0.0, 0.0001)
 
 
-func test_melee_attack_plays_impact_vfx_at_lunge_peak() -> void:
-	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
-	var home := _stage.view(1).position
-	await _play(AttackEvent.new(1, 3, true))
-	assert_eq(_spawned, ["Impact"] as Array[String])
-	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(3))), 0.0, 0.0001)
-	await wait_seconds(MeleeLunge.LUNGE_SECONDS + 0.1)
-	assert_eq(_stage.view(1).position, home)
-
-
 func test_melee_attack_without_vfx_spawns_nothing() -> void:
 	await _play(AttackEvent.new(1, 3, true))
 	assert_eq(_spawned, [] as Array[String])
 
 
-## Playback moves on at the strike (the damage plays while the attacker is close); it steps back on its own.
-func test_melee_attack_lunges_and_returns_home() -> void:
-	var home := _stage.view(1).position
+## Where unit `id`'s figure is, relative to its cell.
+func _offset(id: int) -> Vector3:
+	return _stage.view(id).figure().position
+
+
+## Unit 1 at (0, 0) attacks unit 3 next to it (+X).
+func _lunge(timing: FigureTiming) -> MeleeLunge:
+	return MeleeLunge.plan(timing, 1.0, _figure(1).hit_volume(), _figure(1).top_height(), _figure(3).hit_volume())
+
+
+func test_melee_attack_bumps_the_target_and_returns() -> void:
 	await _play(AttackEvent.new(1, 3, true))
 	assert_true(_figure(1).played(UnitAction.ATTACK_MELEE))
-	assert_almost_eq(_stage.view(1).position.distance_to(home.lerp(_stage.view(3).position, MeleeLunge.LUNGE_SHARE)),
-		0.0, 0.001, "still at the peak when playback moves on")
-	await wait_seconds(MeleeLunge.LUNGE_SECONDS + 0.1)
+	var bump := 1.0 - 2.0 * FakeFigure.BODY_RADIUS + StrikeContact.BITE
+	assert_almost_eq(_offset(1).x, bump, 0.02, "touching when playback moves on")
+	await wait_seconds(0.4)
+	assert_almost_eq(_offset(1).length(), 0.0, 0.0001)
+
+
+## The view (its ring and label) stays on the cell: only the figure lunges.
+func test_the_attackers_view_stays_on_its_cell() -> void:
+	var home := _stage.view(1).position
+	await _play(AttackEvent.new(1, 3, true))
 	assert_eq(_stage.view(1).position, home)
+	await wait_seconds(0.4)
 
 
-## Attack clip: 0.6 s, steps in at 0.05 s, strikes at 0.3 s, steps back at 0.45 s; the weapon reaches 0.3 m.
-func _windowed_attack(attacker_id: int) -> FigureTiming:
-	var timing := FigureTiming.new(0.6, 0.3, 0.6)
-	timing.reach = 0.3
+func test_the_target_turns_to_its_attacker() -> void:
+	_stage.view(3).face(_stage.view(3).position + Vector3(1.0, 0.0, 0.0))
+	await _play(AttackEvent.new(1, 3, true))
+	assert_almost_eq(absf(angle_difference(_figure(3).rotation.y, -PI / 2.0)), 0.0, 0.05, "faces -X at the strike")
+	await wait_seconds(0.4)
+
+
+func test_a_ranged_attack_does_not_turn_the_target() -> void:
+	var yaw := _figure(2).rotation.y
+	await _play(AttackEvent.new(1, 2, false))
+	assert_almost_eq(_figure(2).rotation.y, yaw, 0.0001)
+
+
+## Attack clip: 0.7 s with strikes at 0.2 s (reach 0.5) and 0.4 s (reach 0.6), in close from 0.05 s to 0.5 s.
+func _two_strikes(attacker_id: int) -> FigureTiming:
+	var timing := FigureTiming.new(0.7, 0.4, 0.7)
+	timing.add_strike(0.2, Vector3(0.0, 0.6, 0.2), Vector3(0.0, 0.6, 0.5))
+	timing.add_strike(0.4, Vector3(0.0, 0.6, 0.3), Vector3(0.0, 0.6, 0.6))
 	timing.lunge_in = 0.05
-	timing.lunge_out = 0.45
+	timing.lunge_out = 0.5
 	_figure(attacker_id).timing = timing
 	return timing
 
 
-func test_melee_attack_with_a_lunge_window_holds_the_planned_peak_then_returns() -> void:
-	var timing := _windowed_attack(1)
-	var home := _stage.view(1).position
-	var peak := MeleeLunge.plan(timing, home, _stage.view(3).position, _figure(3).body_radius()).peak
-	assert_false(peak.is_equal_approx(home.lerp(_stage.view(3).position, MeleeLunge.LUNGE_SHARE)),
-		"setup: the reach-aware step differs from the generic bump")
-	_play(AttackEvent.new(1, 3, true))
-	await wait_seconds(0.25)
-	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "in close before the strike")
-	await wait_seconds(0.12)
-	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "still close after the strike")
-	await wait_seconds(0.4)
-	assert_eq(_stage.view(1).position, home)
-
-
-func test_melee_attack_with_a_lunge_window_plays_its_impact_at_the_strike() -> void:
-	_windowed_attack(1)
-	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
-	_play(AttackEvent.new(1, 3, true))
-	await wait_seconds(0.2)
-	assert_eq(_spawned, [] as Array[String], "not before the strike")
-	await wait_seconds(0.2)
-	assert_eq(_spawned, ["Impact"] as Array[String])
-	assert_almost_eq(_spawned_at["Impact"].distance_to(EventAnimation.chest(_stage.view(3))), 0.0, 0.0001)
-	await wait_seconds(0.4)
-
-
-func test_melee_playback_moves_on_at_the_strike_before_the_step_back() -> void:
-	var timing := _windowed_attack(1)
-	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
-	var home := _stage.view(1).position
-	var peak := MeleeLunge.plan(timing, home, _stage.view(3).position, _figure(3).body_radius()).peak
+func test_playback_moves_on_at_the_last_strike_with_the_weapon_in_the_target() -> void:
+	var lunge := _lunge(_two_strikes(1))
+	var started := Time.get_ticks_msec()
 	await _play(AttackEvent.new(1, 3, true))
-	assert_eq(_spawned, ["Impact"] as Array[String], "the strike has landed")
-	assert_almost_eq(_stage.view(1).position.distance_to(peak), 0.0, 0.001, "not stepped back yet")
+	assert_almost_eq((Time.get_ticks_msec() - started) / 1000.0, 0.4, 0.08)
+	assert_almost_eq(_offset(1).x, lunge.offset_at(0.4), 0.02)
+	await wait_seconds(0.5)
+	assert_almost_eq(_offset(1).length(), 0.0, 0.0001, "stepped back on its own")
+
+
+## Each strike plays the effect where the weapon meets the body, and the target recoils from it.
+func test_every_strike_plays_its_effect_and_knocks_the_target() -> void:
+	_two_strikes(1)
+	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: VfxFixtures.def(false, false, true)})
+	_play(AttackEvent.new(1, 3, true))
+	await wait_seconds(0.12)
+	assert_eq(_spawned, [] as Array[String], "not before the first strike")
+	await wait_seconds(0.15)
+	assert_eq(_spawned, ["Impact"] as Array[String])
+	var near_side := _stage.view(3).position + Vector3(-FakeFigure.BODY_RADIUS, 0.6, 0.0)
+	assert_almost_eq(_spawned_at["Impact"].distance_to(near_side), 0.0, 0.01, "on the target's near side")
+	assert_not_null(_stage.view(3)._knock_tween, "knocked at the first strike already")
+	assert_false(_figure(3).played(UnitAction.HIT), "the hit clip belongs to the damage, at the last strike")
+	await wait_seconds(0.25)
+	assert_eq(_spawned, ["Impact", "Impact"] as Array[String])
 	await wait_seconds(0.4)
-	assert_eq(_stage.view(1).position, home)
 
 
-## Another animation that moves the attacker owns its position: the late step back leaves it alone.
-func test_a_moved_attacker_is_not_pulled_back_home() -> void:
-	_windowed_attack(1)
+## An effect's hold doesn't delay the target's reaction.
+func test_a_melee_effects_hold_does_not_hold_playback() -> void:
+	var effect := VfxFixtures.def(false, false, true)
+	effect.impact_hold_seconds = 1.0
+	_unit_vfx(&"u1", {UnitAction.ATTACK_MELEE: effect})
+	var started := Time.get_ticks_msec()
+	await _play(AttackEvent.new(1, 3, true))
+	assert_lt((Time.get_ticks_msec() - started) / 1000.0, 0.5)
+	await wait_seconds(0.4)
+
+
+## A later move owns the view; the rest of the lunge only brings the figure back over it.
+func test_an_attacker_that_moves_while_stepping_back_ends_on_its_new_cell() -> void:
+	_two_strikes(1)
 	await _play(AttackEvent.new(1, 3, true))
 	var elsewhere := _stage.position_for(1, Vector2i(0, 1))
 	_stage.view(1).position = elsewhere
-	await wait_seconds(0.4)
+	await wait_seconds(0.5)
 	assert_eq(_stage.view(1).position, elsewhere)
+	assert_almost_eq(_offset(1).length(), 0.0, 0.0001)
 
 
-func test_an_attacker_removed_before_its_step_back_is_left_alone() -> void:
-	_windowed_attack(1)
+func test_an_attacker_removed_while_stepping_back_is_left_alone() -> void:
+	_two_strikes(1)
 	await _play(AttackEvent.new(1, 3, true))
 	_stage.take_view(1).free()
-	await wait_seconds(0.4)
+	await wait_seconds(0.5)
 	assert_eq(_stage.get_child_count(), 2)
+
+
+func test_an_attacker_removed_before_its_strike_does_not_hang_playback() -> void:
+	_two_strikes(1)
+	var done := [false]
+	var run := func() -> void:
+		await _play(AttackEvent.new(1, 3, true))
+		done[0] = true
+	run.call()
+	await wait_seconds(0.1)
+	_stage.take_view(1).free()
+	await wait_seconds(0.5)
+	assert_true(done[0])
 
 
 func test_damage_plays_hit_on_the_target() -> void:
 	await _play(DamageDealtEvent.new(1, 2, 5, false, 0))
 	assert_true(_figure(2).played(UnitAction.HIT))
+
+
+## Every figure kind recoils from its damager, clip or not.
+func test_damage_knocks_the_target_away_from_its_source() -> void:
+	_figure(2).timing = FigureTiming.none()
+	_play(DamageDealtEvent.new(1, 2, 5, false, 0))
+	_stage.view(2)._knock_tween.custom_step(UnitView.KNOCK_OUT_SECONDS)
+	assert_almost_eq(_offset(2).distance_to(Vector3(UnitView.KNOCK, 0.0, 0.0)), 0.0, 0.001)
+	await wait_seconds(0.4)
+	assert_almost_eq(_offset(2).length(), 0.0, 0.0001)
+
+
+## Damage from a commander, a trigger without a source, or the unit itself has no direction.
+func test_damage_without_a_source_on_the_board_does_not_knock() -> void:
+	for source: int in [DamageDealtEvent.NO_SOURCE, 99, 2]:
+		_play(DamageDealtEvent.new(source, 2, 5, false, 0))
+		assert_null(_stage.view(2)._knock_tween, "source %d" % source)
+		await wait_seconds(0.4)
 
 
 func test_health_change_updates_the_label() -> void:

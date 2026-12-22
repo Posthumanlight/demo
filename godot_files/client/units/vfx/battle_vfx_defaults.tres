@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://client/abilities/ability_visual_def.gd" id="2_ability"]
 [ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="3_def"]
 [ext_resource type="Resource" path="res://client/vfx/defs/default_shot.tres" id="4_shot"]
+[ext_resource type="Resource" path="res://client/vfx/defs/melee_hit.tres" id="6_melee"]
 [ext_resource type="PackedScene" path="res://client/vfx/pieces/default/cell_flash.tscn" id="5_flash"]
 
 [sub_resource type="Resource" id="Resource_ability"]
@@ -13,6 +14,7 @@ cell_piece = ExtResource("5_flash")
 [resource]
 script = ExtResource("1_defaults")
 attack = Dictionary[StringName, ExtResource("3_def")]({
+&"attack_melee": ExtResource("6_melee"),
 &"attack_ranged": ExtResource("4_shot")
 })
 ability = SubResource("Resource_ability")

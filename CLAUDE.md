@@ -320,28 +320,35 @@ Target layout under `godot_files/`:
   `await player.play(result.events)`.
 - **Unit visuals and animation** (`client/units/`):
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
-    `height` (1x1 infantry 1.3), `yaw_degrees`, `vfx` / `vfx_tint` (see VFX) and `clips`: semantic `UnitAction` → `ClipSpec`
-    (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares; melee `reach` in model units and
-    the `lunge_in` / `lunge_out` window, docs/art/unit-models.md step 5). `UnitAction.FALLBACK` is the
+    `height` (1x1 infantry 1.3), `yaw_degrees`, `vfx` / `vfx_tint` (see VFX), `hurt_body` (see Melee contact) and `clips`: semantic
+    `UnitAction` → `ClipSpec` (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares; melee
+    `strikes` and the `lunge_in` / `lunge_out` window). `UnitAction.FALLBACK` is the
     one fallback table (`attack_melee` / `attack_ranged` / `cast` → `attack`); `ClipResolver.resolve` picks a clip
     the model actually has (a missing clip = unmapped, no error). `UnitVisualCatalog` (load once in the composition
     root) finds a unit's visual by id, else its nearest ancestor's (upgrades look like their base).
   - `UnitFigure` (Node3D, front = +Z) has two interchangeable kinds: `ModelFigure` (the model, scaled to `height`;
     one-shots return to idle, death holds its pose; its body bounds skip meshes on a `BoneAttachment3D`, so weapons
     don't change its size) and `BlockFigure` (the placeholder box). Figures only
-    `play(action) -> FigureTiming` (duration / impact / wait, plus melee `reach` in board metres and the lunge
-    window; `none()` = nothing to play), `set_moving` and report `top_height` / `body_radius`.
-    `FigureFactory` is the one place that picks the kind. `UnitView` = figure + side-coloured base ring + label;
-    `face(point)` turns the figure only.
+    `play(action) -> FigureTiming` (duration / impact / wait, plus the melee strikes in seconds and board metres and the
+    lunge window; `none()` = nothing to play), `set_moving` and report `top_height` / `hit_volume()` (the body in its
+    current pose). `FigureFactory` is the one place that picks the kind. `UnitView` = figure + side-coloured base ring +
+    label; `face` / `turn_to` / `set_lunge` / `knock` move **the figure only**, so the view, ring and label stay on the
+    cell and nothing has to put them back.
   - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
     code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
     `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. Generic
     effects (path tweens, lunge, popups, squash when there is no death clip) live in the animations, so every
-    figure kind animates the same way; projectiles, bursts and cell flashes are VFX. The melee lunge is
-    `MeleeLunge` (pure: how far to step, from the reach and the target's `body_radius`, and when to step in, strike
-    and step back); without a reach or window it is the generic bump at `impact`. Playback moves on at the strike
-    (the damage plays while the attacker is close); the step back runs on its own and skips an attacker that a later
-    animation moved or removed.
+    figure kind animates the same way; projectiles, bursts and cell flashes are VFX.
+  - **Melee contact** (`client/units/contact/`, authoring in `docs/art/unit-models.md`): weapons and bodies have hit shapes
+    that are **plain data, not physics**: `StrikeMark` (when a strike lands and the weapon's line then) and `HurtBody`
+    (capsules on bones). `StrikeContact` is the one contact solver (pure: how far to step so that the weapon sinks 5 cm
+    into a `HitVolume`, and where they touch); `MeleeLunge` (pure) turns a `FigureTiming` into the offset at every moment,
+    each strike with its own step that ends exactly at the strike (no strikes = a bump with the figure's own front).
+    `AttackAnimation` plays it on one frame clock (`UnitsView.next_frame`), in step with the clip, and returns at the last
+    strike, so the damage reaction starts in that frame; the step back runs on its own.
+    The data is **measured, never typed in**: `tools/measure_unit_contact.gd` (over `ContactMeasurer`). `test_melee_contact.gd`
+    checks every melee visual against every visual's real mesh. Engine mesh baking needs a renderer, so the measurer
+    skins on the CPU (works headless).
 - **VFX** (spec in `docs/combat design/vfx.md`): client-only, never touches the sim.
   - `client/vfx/` is generic and knows nothing about battles. A `VfxDef` (`client/vfx/defs/<id>.tres`, `id` = file
     name) is up to three phases (`launch` / `travel` / `impact`), each a `PackedScene` whose root is a `VfxPiece`,
@@ -460,7 +467,8 @@ Target layout under `godot_files/`:
   project copy is `assets/units/<faction>/<family>/<id>.glb` with `import_script/path` =
   `res://tools/import/meshy_unit_import.gd` (clips named Idle/Walk/Run loop, materials single-sided), extracted
   textures VRAM-compressed with `process/size_limit=1024`. Budget: ≤ 6000 triangles × size², textures ≤ 1024².
-  `test_unit_visual_data.gd` enforces the import settings, the budget, the loops and every visual's clips.
+  `test_unit_visual_data.gd` enforces the import settings, the budget, the loops and every visual's clips, hit shapes
+  and strikes.
 - Keep visual-only data (models, materials, animations) separate from sim data. Unit stats and rules data must
   not live inside scenes or `.glb` imports.
 
@@ -479,6 +487,8 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
 - Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
+- Measure a unit's model for melee contact (prints blocks for its visual): `godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack] [--weapon-bone=<bone>]`
+- Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>]`
 - Capture combat-UI screenshots (windowed; states listed in the script's header):
   `godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection,feed_expanded --capture=<dir> [--window=1280x720]`.
   That form is for Git Bash. In PowerShell put `--%` after `& $g` so nothing in the rest of the line is parsed (Windows

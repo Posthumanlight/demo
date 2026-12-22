@@ -55,7 +55,7 @@ game as in the editor whatever the piece's `hold_seconds`. A piece faces its des
 | Event | Effect |
 |-------|--------|
 | Ranged attack | The attacker's `attack_ranged` effect, played at its clip's impact from its chest to the target's chest |
-| Melee attack | The attacker steps toward the target (`MeleeLunge`). Its `attack_melee` effect's impact plays on the target at the strike: the clip's `impact` when the clip declares a lunge window, else the lunge's peak |
+| Melee attack | The attacker steps toward the target (`MeleeLunge`). At each strike of its clip, its `attack_melee` effect's impact plays where the weapon touches the target's body. It doesn't delay the target's reaction (`impact_hold_seconds` isn't used) |
 | Ability used | The ability's effect from the caster to the aim point, then its **cell piece** on every covered cell |
 
 - **Units** list effects per action on their visual (`UnitVisualDef.vfx`, keyed like clips). An action without
@@ -66,7 +66,8 @@ game as in the editor whatever the piece's `hold_seconds`. A piece faces its des
   so it gets only the impact at the aim point. The aim point is the target unit's chest, or the target cell
   0.3 above the ground.
 - **Defaults** (`client/units/vfx/battle_vfx_defaults.tres`) cover everything else: ranged attacks shoot a
-  small orb in the unit's `vfx_tint`, melee attacks have no effect, and abilities flash their cells purple.
+  small orb in the unit's `vfx_tint`, melee strikes throw a few white sparks (`melee_hit.tres`), and abilities flash
+  their cells purple.
 
 ## 4. Budget
 

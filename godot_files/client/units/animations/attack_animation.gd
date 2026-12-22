@@ -2,10 +2,9 @@ class_name AttackAnimation
 extends EventAnimation
 ## AttackEvent: the attacker turns to the target and plays its attack. At the clip's impact a ranged attacker
 ## plays its shot VFX (BattleVfx: its own, else the default shot) and playback moves on to the damage when it
-## lands. A melee attacker steps toward the target and back (MeleeLunge: synced to the clip's lunge window and
-## sized by its weapon's reach when the figure reports them, else a bump at the impact) and plays its impact VFX
-## (if any) at the strike; playback moves on to the damage there while the attacker steps back on its own. The
-## attacker's clip finishes on its own, as a cast does.
+## lands. In melee the target turns to its attacker, which steps in so that each strike of its clip touches the target
+## (MeleeLunge), with the impact VFX (if any) at the contact point; playback moves on to the damage at the last strike
+## while the attacker steps back on its own. The attacker's clip finishes on its own, as a cast does.
 
 var vfx: BattleVfx
 
@@ -39,41 +38,43 @@ func play(event: BattleEvent) -> void:
 		await vfx.player.play_shot(effect, chest(attacker), chest(target), tint)
 
 
-## Steps in and strikes on MeleeLunge's schedule (seconds from the attack's start), then returns: playback moves on
-## to the damage at the strike, as a ranged attack's does when its shot lands. The attacker steps back on its own.
+## The lunge, on one clock: the frame time, in step with the attacker's clip. At every strike the melee effect plays
+## where the weapon meets the target's body; all but the last also knock the target back. Returns at the last strike,
+## so the damage (its hit clip, knock and number) plays in that same frame; the attacker steps back on its own.
 func _melee(attacker: UnitView, target: UnitView, timing: FigureTiming, effect: VfxDef, tint: Color) -> void:
+	target.turn_to(attacker.position)
 	var home := attacker.position
-	var lunge := MeleeLunge.plan(timing, home, target.position, target.figure().body_radius())
+	var toward := target.position - home
+	toward.y = 0.0
+	var lunge := MeleeLunge.plan(timing, toward.length(), attacker.figure().hit_volume(), attacker.figure().top_height(),
+		target.figure().hit_volume())
+	toward = toward.normalized()
+	var run := attacker.begin_lunge()
 	var clock := 0.0
-	clock = await _wait_until(clock, lunge.step_in_at)
-	await _step(attacker, lunge.peak)
-	clock += MeleeLunge.LUNGE_SECONDS
-	clock = await _wait_until(clock, lunge.strike_at)
-	if effect != null:
-		await vfx.player.play_impact(effect, chest(target), chest(target) + (target.position - home), tint)
-		clock += maxf(effect.impact_hold_seconds, 0.0)  # play_impact holds exactly this long
-	_step_back_later(attacker, lunge.peak, home, maxf(lunge.step_out_at - clock, 0.0))
+	for i in lunge.strike_count():
+		clock = await _lunge_until(lunge.strike_times[i], clock, attacker, lunge, toward, run)
+		if not is_instance_valid(stage) or not is_instance_valid(attacker) or not is_instance_valid(target):
+			return
+		if effect != null:
+			var contact := home + _facing(toward) * lunge.contact_point(i, target.figure().hit_volume())
+			vfx.player.play_once(effect.impact, contact, contact + toward, tint)  # its hold doesn't delay the reaction
+		if i < lunge.strike_count() - 1:
+			target.knock(toward)
+	_lunge_until(lunge.duration, clock, attacker, lunge, toward, run)
 
 
-## Not awaited: runs while later events play. An attacker that was removed, or moved by a later animation, is
-## left alone (that animation owns its position now).
-func _step_back_later(attacker: UnitView, peak: Vector3, home: Vector3, delay: float) -> void:
-	if delay > 0.0:
-		await stage.wait(delay)
-	if not is_instance_valid(attacker) or not attacker.position.is_equal_approx(peak):
-		return
-	await _step(attacker, home)
-
-
-func _wait_until(clock: float, at: float) -> float:
-	if at > clock:
-		await stage.wait(at - clock)
-		return at
+## Moves the attacker along its lunge until `until` (seconds from the attack's start); returns the time reached. Stops
+## at once when the attacker or the stage is removed meanwhile.
+func _lunge_until(until: float, clock: float, attacker: UnitView, lunge: MeleeLunge, toward: Vector3, run: int) -> float:
+	while clock < until:
+		await stage.next_frame()
+		if not is_instance_valid(stage) or not stage.is_inside_tree() or not is_instance_valid(attacker):
+			return until
+		clock += stage.get_process_delta_time()
+		attacker.set_lunge(toward * lunge.offset_at(clock), run)
 	return clock
 
 
-## Bound to the attacker's view, so the tween dies with it.
-func _step(attacker: UnitView, to: Vector3) -> void:
-	var tween := attacker.create_tween()
-	tween.tween_property(attacker, "position", to, MeleeLunge.LUNGE_SECONDS)
-	await tween.finished
+## The attacker's space (+Z = `toward`) in the stage's.
+static func _facing(toward: Vector3) -> Basis:
+	return Basis(Vector3.UP, atan2(toward.x, toward.z))

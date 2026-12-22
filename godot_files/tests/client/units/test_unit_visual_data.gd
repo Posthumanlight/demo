@@ -7,6 +7,8 @@ const IMPORT_SCRIPT := "res://tools/import/meshy_unit_import.gd"
 ## Triangle budget per unit model, times footprint size squared.
 const TRIANGLES_PER_CELL := 6000
 const MAX_TEXTURE_SIZE := 1024
+## Hit shapes are read on every melee attack.
+const MAX_HURT_CAPSULES := 16
 ## Units that ship with a 3D model (docs/art/unit-models.md).
 const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"assassin"]
 
@@ -139,25 +141,83 @@ func test_magi_noviate_shoots_fireballs() -> void:
 		assert_true(shot.launch != null and shot.travel != null and shot.impact != null, "flare, fireball, burst")
 
 
-## A melee lunge window is both shares or neither, and brackets the impact (docs/art/unit-models.md).
-func test_every_lunge_window_brackets_the_impact() -> void:
+## A melee lunge window is both shares or neither, and holds every strike (docs/art/unit-models.md).
+func test_every_lunge_window_holds_the_strikes_in_order() -> void:
 	for path in _visual_paths():
 		var visual: UnitVisualDef = load(path)
 		for action: StringName in visual.clips:
 			var spec: ClipSpec = visual.clips[action]
 			var label := "%s: %s" % [path, action]
-			assert_gte(spec.reach, 0.0, label)
 			assert_eq(spec.lunge_in < 0.0, spec.lunge_out < 0.0, "%s: lunge_in and lunge_out together" % label)
-			if spec.lunge_in >= 0.0:
-				assert_true(spec.lunge_in <= spec.impact and spec.impact <= spec.lunge_out and spec.lunge_out <= 1.0,
-					"%s: lunge_in <= impact <= lunge_out <= 1" % label)
+			var previous := maxf(spec.lunge_in, 0.0)
+			for strike in spec.strikes:
+				assert_gt(strike.at, previous, "%s: strikes in order, after lunge_in" % label)
+				previous = strike.at
+			if spec.lunge_out >= 0.0:
+				assert_true(previous <= spec.lunge_out and spec.lunge_out <= 1.0, "%s: ... <= lunge_out <= 1" % label)
 
 
-func test_assassin_steps_in_for_both_strikes() -> void:
+## Any unit can be the target of a melee attack, so every model has hit shapes, on bones it really has.
+func test_every_visual_has_a_hurt_body() -> void:
+	for path in _visual_paths():
+		var visual: UnitVisualDef = load(path)
+		var body := visual.hurt_body
+		assert_not_null(body, "%s: run tools/measure_unit_contact.gd" % path)
+		if body == null:
+			continue
+		assert_between(body.size(), 1, MAX_HURT_CAPSULES, path)
+		assert_eq([body.from.size(), body.to.size(), body.radii.size()], [body.size(), body.size(), body.size()], path)
+		var model: Node = autofree(visual.scene.instantiate())
+		var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		for bone in body.bones:
+			assert_gte(skeleton.find_bone(bone), 0, "%s: bone '%s'" % [path, bone])
+
+
+## The visuals of units whose basic attack is melee, by path.
+func _melee_visuals() -> PackedStringArray:
+	var rules := RulesData.load_default()
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	var found := PackedStringArray()
+	for path in _visual_paths():
+		var type: UnitType = rules.unit_types.get_type(load(units[(load(path) as UnitVisualDef).unit_id])).value
+		if type.base_stats[rules.stats.index_of(StatIds.ATTACK_RANGE)] == 1:
+			found.append(path)
+	return found
+
+
+## Every melee attack says when and where it strikes, at a height an infantry body has, whoever strikes: big units
+## must strike down.
+func test_every_melee_attack_has_strikes_at_body_height() -> void:
+	assert_gt(_melee_visuals().size(), 0)
+	for path in _melee_visuals():
+		var visual: UnitVisualDef = load(path)
+		var spec: ClipSpec = UnitAction.lookup(visual.clips, UnitAction.ATTACK_MELEE)
+		assert_gt(spec.strikes.size(), 0, "%s: run tools/measure_unit_contact.gd" % path)
+		var measurer := ContactMeasurer.open(visual, self)
+		for strike in spec.strikes:
+			assert_between(strike.tip.y * measurer.board_scale(), 0.3, 1.2, "%s: height at %.3f" % [path, strike.at])
+		measurer.model.free()
+
+
+## The stored strikes are where the model's weapon really is: re-measure after changing a clip.
+func test_every_strike_matches_the_model() -> void:
+	for path in _visual_paths():
+		var visual: UnitVisualDef = load(path)
+		var measurer := ContactMeasurer.open(visual, self)
+		for action: StringName in visual.clips:
+			for strike in visual.clips[action].strikes:
+				measurer.pose(visual.clips[action], strike.at)
+				for point: Vector3 in [strike.base, strike.tip]:
+					assert_lt(measurer.distance_to_model(point) * measurer.board_scale(), 0.02,
+						"%s: %s at %.3f" % [path, action, strike.at])
+		measurer.model.free()
+
+
+func test_assassin_strikes_twice_in_close() -> void:
 	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
 	var attack: ClipSpec = UnitVisualCatalog.load_default().visual_for(load(units[&"assassin"])).clips[UnitAction.ATTACK]
-	assert_gt(attack.reach, 0.0, "the weapon's reach is known")
-	assert_true(attack.lunge_in >= 0.0 and attack.lunge_in < 0.25, "in close before the first thrust (f8 = 0.25)")
+	assert_eq(attack.strikes.size(), 2, "the right thrust, then the left stab")
+	assert_true(attack.lunge_in >= 0.0 and attack.lunge_in < 0.25, "steps in during the coil")
 	assert_true(attack.lunge_out > 0.6, "still close through the left stab's hold (f21 = 0.66)")
 
 

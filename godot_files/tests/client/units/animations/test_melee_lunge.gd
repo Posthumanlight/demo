@@ -1,76 +1,107 @@
 extends GutTest
-## MeleeLunge: how far a melee attacker steps toward its target and when (docs/art/unit-models.md).
+## MeleeLunge: when a melee attacker steps toward its target, how far for each strike, and when it steps back
+## (docs/art/unit-models.md). How far a strike needs is StrikeContact's business (test_strike_contact.gd).
 
-const HOME := Vector3(0.5, 0.0, 0.5)
-const EAST := Vector3(1.5, 0.0, 0.5)
-const SOUTH_EAST := Vector3(1.5, 0.0, 1.5)
+const RADIUS := 0.15
+const TOP := 1.3
+const FRAME := 1.0 / 60.0
 
 
-func _timing(impact: float, reach := 0.0, lunge_in := -1.0, lunge_out := -1.0) -> FigureTiming:
-	var timing := FigureTiming.new(1.0, impact, 1.0)
-	timing.reach = reach
+func _body(radius := RADIUS) -> HitVolume:
+	return HitVolume.new().add(Vector3.ZERO, Vector3(0.0, TOP, 0.0), radius)
+
+
+func _tip(reach: float) -> Vector3:
+	return Vector3(0.0, 0.7, reach)
+
+
+## A 1.3 s attack; `strikes`: [seconds, reach] pairs.
+func _timing(strikes: Array, lunge_in := -1.0, lunge_out := -1.0) -> FigureTiming:
+	var timing := FigureTiming.new(1.3, 0.4, 1.3)
+	for strike: Array in strikes:
+		timing.add_strike(strike[0], _tip(strike[1] - 0.3), _tip(strike[1]))
 	timing.lunge_in = lunge_in
 	timing.lunge_out = lunge_out
 	return timing
 
 
-func test_without_a_reach_the_lunge_is_the_generic_bump() -> void:
-	assert_almost_eq(MeleeLunge.advance(1.0, 0.0, 0.15), 1.0 * MeleeLunge.LUNGE_SHARE, 0.0001)
+func _plan(timing: FigureTiming, distance := 1.0, target := _body()) -> MeleeLunge:
+	return MeleeLunge.plan(timing, distance, _body(), TOP, target)
 
 
-func test_reach_closes_the_gap_to_the_targets_body_plus_a_bite() -> void:
-	# The Assassin's right thrust (0.728 m at its figure's scale) at an adjacent Assassin (radius 0.148).
-	assert_almost_eq(MeleeLunge.advance(1.0, 0.728, 0.148), 1.0 - 0.148 - 0.728 + MeleeLunge.BITE, 0.0001)
+## The step that sinks a weapon of `reach` one bite into a body of `radius`, `distance` away.
+func _needed(reach: float, distance := 1.0, radius := RADIUS) -> float:
+	return distance - radius - reach + StrikeContact.BITE
 
 
-func test_a_diagonal_neighbour_needs_a_longer_step() -> void:
-	var orthogonal := MeleeLunge.advance(1.0, 0.728, 0.148)
-	var diagonal := MeleeLunge.advance(sqrt(2.0), 0.728, 0.148)
-	assert_almost_eq(diagonal - orthogonal, sqrt(2.0) - 1.0, 0.0001)
+func test_every_strike_has_its_own_step_reached_exactly_at_the_strike() -> void:
+	var lunge := _plan(_timing([[0.4, 0.73], [0.75, 0.84]], 0.2, 0.9))
+	assert_eq(lunge.strike_count(), 2)
+	assert_almost_eq(lunge.offset_at(0.4), _needed(0.73), 0.004)
+	assert_almost_eq(lunge.offset_at(0.75), _needed(0.84), 0.004)
 
 
-func test_a_reach_longer_than_the_gap_stays_home() -> void:
-	assert_eq(MeleeLunge.advance(1.0, 2.0, 0.15), 0.0)
+func test_the_window_starts_the_step_and_the_step_back() -> void:
+	var lunge := _plan(_timing([[0.4, 0.73], [0.75, 0.84]], 0.2, 0.9))
+	assert_eq(lunge.offset_at(0.0), 0.0)
+	assert_eq(lunge.offset_at(0.2), 0.0, "still home when the window opens")
+	assert_between(lunge.offset_at(0.3), 0.01, _needed(0.73) - 0.01, "on the way")
+	assert_almost_eq(lunge.offset_at(0.9), _needed(0.84), 0.004, "in close until the window closes")
+	assert_almost_eq(lunge.offset_at(1.3), 0.0, 0.0001, "home when the clip ends")
+	assert_almost_eq(lunge.duration, 1.3, 0.0001)
 
 
-func test_the_step_never_closes_more_than_the_max_share() -> void:
-	assert_almost_eq(MeleeLunge.advance(4.0, 0.1, 0.1), 4.0 * MeleeLunge.MAX_SHARE, 0.0001)
+func test_the_step_is_smooth() -> void:
+	var lunge := _plan(_timing([[0.4, 0.73], [0.75, 0.84]], 0.2, 0.9), sqrt(2.0))
+	var previous := 0.0
+	for i in ceili(lunge.duration / FRAME) + 1:
+		var offset := lunge.offset_at(i * FRAME)
+		assert_lt(absf(offset - previous), 0.09, "no jump at %.2f s" % (i * FRAME))
+		previous = offset
 
 
-func test_generic_schedule_steps_in_at_the_impact_and_strikes_at_the_peak() -> void:
-	var lunge := MeleeLunge.plan(_timing(0.4), HOME, EAST, 0.15)
-	assert_almost_eq(lunge.step_in_at, 0.4, 0.0001)
-	assert_almost_eq(lunge.strike_at, 0.4 + MeleeLunge.LUNGE_SECONDS, 0.0001)
-	assert_almost_eq(lunge.step_out_at, lunge.strike_at, 0.0001)
-	assert_almost_eq(lunge.peak.distance_to(HOME.lerp(EAST, MeleeLunge.LUNGE_SHARE)), 0.0, 0.0001)
+func test_farther_and_bigger_targets_change_the_step() -> void:
+	var timing := _timing([[0.4, 0.73]], 0.2, 0.9)
+	assert_almost_eq(_plan(timing, sqrt(2.0)).offset_at(0.4), _needed(0.73, sqrt(2.0)), 0.004)
+	assert_almost_eq(_plan(timing, 1.5, _body(0.7)).offset_at(0.4), _needed(0.73, 1.5, 0.7), 0.004)
 
 
-func test_no_clip_steps_in_at_once() -> void:
-	var lunge := MeleeLunge.plan(FigureTiming.none(), HOME, EAST, 0.15)
-	assert_eq(lunge.step_in_at, 0.0)
-	assert_almost_eq(lunge.strike_at, MeleeLunge.LUNGE_SECONDS, 0.0001)
+func test_a_long_weapon_steps_back() -> void:
+	assert_lt(_plan(_timing([[0.4, 1.1]], 0.2, 0.9)).offset_at(0.4), -0.1)
 
 
-func test_a_lunge_window_follows_the_clip() -> void:
-	var lunge := MeleeLunge.plan(_timing(0.75, 0.728, 0.19, 0.9), HOME, EAST, 0.148)
-	assert_almost_eq(lunge.step_in_at, 0.19, 0.0001)
-	assert_almost_eq(lunge.strike_at, 0.75, 0.0001)
-	assert_almost_eq(lunge.step_out_at, 0.9, 0.0001)
-	assert_almost_eq(lunge.peak.distance_to(HOME + Vector3(MeleeLunge.advance(1.0, 0.728, 0.148), 0.0, 0.0)), 0.0,
-		0.0001)
+func test_the_step_back_never_starts_before_the_last_strike() -> void:
+	var lunge := _plan(_timing([[0.75, 0.73]], 0.2, 0.5))
+	assert_almost_eq(lunge.offset_at(0.75), _needed(0.73), 0.004)
 
 
-func test_the_step_back_never_starts_before_the_strike() -> void:
-	var lunge := MeleeLunge.plan(_timing(0.75, 0.728, 0.19, 0.5), HOME, EAST, 0.148)
-	assert_almost_eq(lunge.step_out_at, 0.75, 0.0001)
+func test_a_window_that_closes_late_still_leaves_time_to_step_back() -> void:
+	var lunge := _plan(_timing([[0.75, 0.73]], 0.2, 1.3))
+	assert_almost_eq(lunge.duration, 1.3 + MeleeLunge.LUNGE_SECONDS, 0.0001)
 
 
-func test_the_peak_lies_on_the_ground_line_to_the_target() -> void:
-	var raised := SOUTH_EAST + Vector3(0.0, 2.0, 0.0)
-	var lunge := MeleeLunge.plan(_timing(0.4, 0.5), HOME, raised, 0.2)
-	var step := MeleeLunge.advance(sqrt(2.0), 0.5, 0.2)
-	assert_almost_eq(lunge.peak.distance_to(HOME + (SOUTH_EAST - HOME).normalized() * step), 0.0, 0.0001)
+func test_strikes_without_a_window_step_in_just_before_the_first() -> void:
+	var lunge := _plan(_timing([[0.6, 0.73]]))
+	assert_eq(lunge.offset_at(0.3), 0.0)
+	assert_almost_eq(lunge.offset_at(0.6), _needed(0.73), 0.004)
 
 
-func test_a_target_on_the_same_spot_gives_no_step() -> void:
-	assert_eq(MeleeLunge.plan(_timing(0.4), HOME, HOME, 0.2).peak, HOME)
+## No strikes (a block, a clip without marks): the attacker bumps the target with its own front.
+func test_without_strikes_the_attacker_bumps_the_target_at_the_impact() -> void:
+	var lunge := _plan(_timing([]))
+	assert_eq(lunge.strike_count(), 1)
+	assert_eq(lunge.offset_at(0.4), 0.0, "leaves at the clip's impact")
+	assert_gt(lunge.strike_times[0], 0.4 + MeleeLunge.LUNGE_SECONDS - 0.0001)
+	assert_almost_eq(lunge.offset_at(lunge.strike_times[0]), _needed(RADIUS), 0.004, "its front touches the target's")
+	assert_almost_eq(lunge.offset_at(lunge.duration), 0.0, 0.0001)
+
+
+func test_no_clip_bumps_at_once() -> void:
+	var lunge := MeleeLunge.plan(FigureTiming.none(), 1.0, _body(0.35), 0.7, _body(0.35))
+	assert_almost_eq(lunge.strike_times[0], MeleeLunge.LUNGE_SECONDS, 0.0001)
+
+
+func test_a_longer_bump_takes_longer_instead_of_going_faster() -> void:
+	var lunge := MeleeLunge.plan(FigureTiming.none(), 1.5 * sqrt(2.0), _body(0.35), 0.7, _body(0.35))
+	assert_gt(lunge.strike_times[0], MeleeLunge.LUNGE_SECONDS)
+	assert_almost_eq(lunge.strike_times[0], lunge.offset_at(lunge.strike_times[0]) / MeleeLunge.LUNGE_SPEED, 0.0001)

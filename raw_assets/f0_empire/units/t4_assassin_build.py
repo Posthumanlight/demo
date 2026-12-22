@@ -362,7 +362,8 @@ def build_attack(arm):
             for side in SIDES:
                 d = bpy.data.objects["Dagger" + side].matrix_world
                 tip = d @ Vector((0.0, TIP_Y, 0.0))
-                # reach = how far the tip gets in front of the origin (-Y): the visual's ClipSpec.reach
+                # reach = how far the tip gets in front of the origin (-Y). The visual's strikes are measured by
+                # godot_files/tools/measure_unit_contact.gd
                 log(f"f{frame} {side} grip", tuple(round(c, 3) for c in d.translation),
                     "blade", tuple(round(c, 2) for c in d.to_3x3().col[1].normalized()),
                     "reach", round(-tip.y, 3))

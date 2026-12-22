@@ -1,7 +1,7 @@
 class_name DamageAnimation
 extends EventAnimation
-## DamageDealtEvent: the target flinches and a damage number floats up ("CRIT" on critical hits). Playback
-## doesn't wait for the number to fade.
+## DamageDealtEvent: the target flinches, recoils from the unit that hurt it (if that is on the board) and a damage
+## number floats up ("CRIT" on critical hits). Playback doesn't wait for the number to fade.
 
 const POPUP_SECONDS := 0.8
 const POPUP_WAIT_SHARE := 0.4
@@ -20,6 +20,9 @@ func play(event: BattleEvent) -> void:
 	if target == null:
 		return
 	target.figure().play(UnitAction.HIT)
+	var source := stage.view(damage.source_id)
+	if source != null and source != target:
+		target.knock(target.position - source.position)
 	var popup := Label3D.new()
 	popup.text = ("CRIT -%d" if damage.critical else "-%d") % damage.amount
 	popup.modulate = Color(1.0, 0.85, 0.2) if damage.critical else Color(1.0, 0.35, 0.3)

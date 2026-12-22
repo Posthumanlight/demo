@@ -3,6 +3,8 @@ extends UnitFigure
 ## A UnitFigure that records what it was asked to play (test-only). Returns `timing` for every play
 ## (FigureTiming.none() to exercise the no-clip fallbacks).
 
+const BODY_RADIUS := 0.2
+
 var calls: Array[String] = []
 var timing := FigureTiming.new(0.05, 0.02, 0.05)
 
@@ -20,8 +22,8 @@ func top_height() -> float:
 	return 1.0
 
 
-func body_radius() -> float:
-	return 0.2
+func hit_volume() -> HitVolume:
+	return HitVolume.new().add(Vector3.ZERO, Vector3(0.0, top_height(), 0.0), BODY_RADIUS)
 
 
 func played(action: StringName) -> bool:

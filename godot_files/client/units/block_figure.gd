@@ -5,6 +5,7 @@ extends UnitFigure
 
 var _top := 0.0
 var _radius := 0.0
+var _lift := 0.0
 
 
 static func create(size: int, color: Color, lift: float) -> BlockFigure:
@@ -23,6 +24,7 @@ static func create(size: int, color: Color, lift: float) -> BlockFigure:
 	figure.add_child(body)
 	figure._top = body_height + lift
 	figure._radius = width * 0.5
+	figure._lift = lift
 	return figure
 
 
@@ -30,5 +32,6 @@ func top_height() -> float:
 	return _top
 
 
-func body_radius() -> float:
-	return _radius
+## An upright capsule as wide as the box's front face.
+func hit_volume() -> HitVolume:
+	return HitVolume.new().add(Vector3(0.0, _lift, 0.0), Vector3(0.0, _top, 0.0), _radius)

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="VfxDef" format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/melee_hit/melee_hit_burst.tscn" id="2_burst"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"melee_hit"
+impact = ExtResource("2_burst")

@@ -13,6 +13,8 @@ extends Resource
 @export var yaw_degrees: float = 0.0
 ## UnitAction id -> clip. Actions left out fall back (UnitAction.FALLBACK) or play nothing.
 @export var clips: Dictionary[StringName, ClipSpec] = {}
+## The body's hit shapes: where melee weapons touch it. Null = an upright capsule from the mesh's bounds.
+@export var hurt_body: HurtBody
 ## UnitAction id -> the action's visual effect (docs/design/vfx.md). Actions fall back like clips
 ## (UnitAction.FALLBACK); an action with none uses the defaults (VfxDefaults).
 @export var vfx: Dictionary[StringName, VfxDef] = {}

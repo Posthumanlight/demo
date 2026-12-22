@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_s4i8f"]
 [ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="4_vfxdef"]
 [ext_resource type="Resource" path="res://client/vfx/defs/fireball.tres" id="5_fireball"]
+[ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="6_body"]
 
 [sub_resource type="Resource" id="Resource_418gf"]
 script = ExtResource("1_7jyb6")
@@ -36,6 +37,13 @@ speed = 3.0
 from_seconds = 3.3
 to_seconds = 7.8
 
+[sub_resource type="Resource" id="hurt_body"]
+script = ExtResource("6_body")
+bones = PackedStringArray("shin.L", "shin.L", "thigh.L", "thigh.L", "spine", "spine.002", "spine.005")
+from = PackedVector3Array(0.123, 0.443, -0.131, 0.07, 0.207, -0.13, 0.096, 0.394, -0.115, 0.124, 0.156, -0.08, -0.081, -0.069, -0.014, -0.005, -0.017, -0.071, -0.018, 0.135, -0.017)
+to = PackedVector3Array(0.028, 0.447, -0.119, -0.044, 0.213, -0.115, -0.066, 0.408, -0.097, -0.094, 0.174, -0.056, 0.19, -0.044, -0.034, -0.005, -0.017, -0.071, 0.026, 0.131, -0.018)
+radii = PackedFloat32Array(0.22, 0.241, 0.214, 0.199, 0.167, 0.197, 0.113)
+
 [resource]
 script = ExtResource("3_s4i8f")
 unit_id = &"magi_noviate"
@@ -47,6 +55,7 @@ clips = Dictionary[StringName, ExtResource("1_7jyb6")]({
 &"idle": SubResource("Resource_418gf"),
 &"move": SubResource("Resource_bxbwi")
 })
+hurt_body = SubResource("hurt_body")
 vfx = Dictionary[StringName, ExtResource("4_vfxdef")]({
 &"attack_ranged": ExtResource("5_fireball")
 })

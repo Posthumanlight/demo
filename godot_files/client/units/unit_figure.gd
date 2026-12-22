@@ -22,7 +22,7 @@ func top_height() -> float:
 	return 0.0
 
 
-## Horizontal radius of the body on the board (how close a melee weapon must get to touch it).
-func body_radius() -> float:
-	push_error("UnitFigure.body_radius not overridden")
-	return 0.0
+## The body in its current pose, in this figure's space: what melee weapons touch (StrikeContact).
+func hit_volume() -> HitVolume:
+	push_error("UnitFigure.hit_volume not overridden")
+	return HitVolume.new()

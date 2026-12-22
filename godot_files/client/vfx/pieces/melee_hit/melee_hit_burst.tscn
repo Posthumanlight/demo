@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_piece.gd" id="1_piece"]
+[ext_resource type="Material" path="res://client/vfx/materials/particle_additive.tres" id="2_add"]
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_flash"]
+material = ExtResource("2_add")
+size = Vector2(0.2, 0.2)
+
+[sub_resource type="Gradient" id="Gradient_flash"]
+colors = PackedColorArray(1, 0.97, 0.88, 1, 1, 0.9, 0.7, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_spark"]
+material = ExtResource("2_add")
+size = Vector2(0.06, 0.06)
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.92, 1, 1, 0.88, 0.6, 1, 1, 0.7, 0.35, 0)
+
+[node name="MeleeHitBurst" type="Node3D"]
+script = ExtResource("1_piece")
+fade_seconds = 0.3
+
+[node name="Flash" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
+cast_shadow = 0
+amount = 1
+lifetime = 0.12
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("QuadMesh_flash")
+gravity = Vector3(0, 0, 0)
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_flash")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 14
+lifetime = 0.28
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("QuadMesh_spark")
+direction = Vector3(0, 0.5, -1)
+spread = 55.0
+gravity = Vector3(0, -5, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 2.0
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_spark")

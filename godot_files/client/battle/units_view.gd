@@ -91,5 +91,11 @@ func spawn(node: Node3D) -> void:
 	add_child(node)
 
 
+## The next frame's start: for animations that run on the frame clock (`get_process_delta_time`), in step with the
+## figures' AnimationPlayers.
+func next_frame() -> Signal:
+	return get_tree().process_frame
+
+
 func wait(seconds: float) -> Signal:
 	return get_tree().create_timer(seconds).timeout

@@ -46,8 +46,8 @@ func test_ability_falls_back_to_default_visual() -> void:
 	assert_not_null(visual.cell_piece)
 
 
-func test_shipped_defaults_shoot_the_default_shot_and_flash_cells() -> void:
+func test_shipped_defaults_shoot_spark_and_flash_cells() -> void:
 	var vfx := BattleVfx.create_default(_host)
 	assert_eq(vfx.attack_vfx(null, UnitAction.ATTACK_RANGED).id, &"default_shot")
-	assert_null(vfx.attack_vfx(null, UnitAction.ATTACK_MELEE))
+	assert_eq(vfx.attack_vfx(null, UnitAction.ATTACK_MELEE).id, &"melee_hit")
 	assert_not_null(vfx.ability_visual(&"no_such_ability").cell_piece)

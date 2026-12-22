@@ -3,6 +3,9 @@ extends UnitFigure
 ## An animated model (a UnitVisualDef's scene) scaled to the visual's height. Plays clips through
 ## ClipResolver; one-shot clips return to idle, `loop` specs repeat, and death holds its last pose for good.
 
+## Clips fade into each other over this long instead of snapping (a target flinches from the pose it is in).
+const BLEND_SECONDS := 0.08
+
 var _def: UnitVisualDef
 var _player: AnimationPlayer
 var _available := PackedStringArray()
@@ -10,8 +13,13 @@ var _current: ClipSpec
 var _dead := false
 var _model_height := 0.0
 var _body_radius := 0.0
-## Model units -> board metres.
-var _scale := 1.0
+## Model space (its root's) -> this figure's space: the visual's yaw and the scale to board metres.
+var _pivot: Node3D
+var _skeleton: Skeleton3D
+## The skeleton's space -> this figure's space.
+var _from_skeleton := Transform3D.IDENTITY
+## Bone index of each hurt_body capsule; empty = use the bounds.
+var _hurt_bones := PackedInt32Array()
 
 
 static func create(def: UnitVisualDef) -> ModelFigure:
@@ -27,12 +35,14 @@ static func create(def: UnitVisualDef) -> ModelFigure:
 	var scale_factor := fit_scale(body.size.y, def.height)
 	pivot.scale = Vector3.ONE * scale_factor
 	pivot.rotation.y = deg_to_rad(def.yaw_degrees)
-	figure._scale = scale_factor
+	figure._pivot = pivot
 	figure._model_height = body.size.y * scale_factor
 	figure._body_radius = minf(body.size.x, body.size.z) * 0.5 * scale_factor
+	figure._bind_hurt_body()
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		figure._player = players[0]
+		figure._player.playback_default_blend_time = BLEND_SECONDS
 		figure._available = figure._player.get_animation_list()
 		figure._player.animation_finished.connect(figure._on_animation_finished)
 	return figure
@@ -57,8 +67,9 @@ func play(action: StringName) -> FigureTiming:
 	if action == UnitAction.DEATH:
 		_dead = true
 	var seconds := spec.played_seconds(_player.get_animation(spec.clip).length)
-	var timing := FigureTiming.new(seconds, seconds * spec.impact, seconds * spec.wait)
-	timing.reach = spec.reach * _scale
+	var timing := FigureTiming.new(seconds, seconds * spec.impact_share(), seconds * spec.wait)
+	for strike in spec.strikes:
+		timing.add_strike(seconds * strike.at, _pivot.transform * strike.base, _pivot.transform * strike.tip)
 	if spec.lunge_in >= 0.0 and spec.lunge_out >= 0.0:
 		timing.lunge_in = seconds * spec.lunge_in
 		timing.lunge_out = seconds * spec.lunge_out
@@ -78,9 +89,32 @@ func model_height() -> float:
 	return _model_height
 
 
-## Half the smaller horizontal side of the body bounds, on the board (spread arms don't count).
-func body_radius() -> float:
-	return _body_radius
+## The visual's hit shapes on the current pose. Without them (or when the model lacks one of their bones): an upright
+## capsule, half the smaller horizontal side of the body bounds wide (spread arms don't count).
+func hit_volume() -> HitVolume:
+	var volume := HitVolume.new()
+	if _hurt_bones.is_empty():
+		return volume.add(Vector3.ZERO, Vector3(0.0, _model_height, 0.0), _body_radius)
+	var body := _def.hurt_body
+	var to_board := _pivot.scale.x
+	for i in _hurt_bones.size():
+		var bone := _from_skeleton * _skeleton.get_bone_global_pose(_hurt_bones[i])
+		volume.add(bone * body.from[i], bone * body.to[i], body.radii[i] * to_board)
+	return volume
+
+
+func _bind_hurt_body() -> void:
+	var skeletons := find_children("*", "Skeleton3D", true, false)
+	if _def.hurt_body == null or skeletons.is_empty():
+		return
+	_skeleton = skeletons[0]
+	_from_skeleton = _transform_to(_skeleton, self)
+	for bone in _def.hurt_body.bones:
+		var index := _skeleton.find_bone(bone)
+		if index < 0:
+			_hurt_bones.clear()
+			return
+		_hurt_bones.append(index)
 
 
 func _start(spec: ClipSpec) -> void:
