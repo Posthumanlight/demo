@@ -15,6 +15,8 @@ signal ability_pressed(ability_id: StringName)
 signal zones_toggled(enabled: bool)
 ## The Generate button: a battle on a new random map.
 signal generate_requested(preset_id: StringName, seed: int, size_class: int)
+## The World map button: leave the battle for the adventure map preview.
+signal world_map_requested
 ## The Debug toggle (or F3) changed: true = the debug widgets are shown. ZoC and Zones are already off when hiding.
 signal debug_toggled(on: bool)
 
@@ -38,11 +40,7 @@ const LEFT_WIDTH := 290
 ## its scroll bar).
 const RIGHT_WIDTH := 250
 ## Gap between the columns and the viewport edges.
-const MARGIN := 12
-## The column panels' background: dark and nearly opaque, so text reads over the ground.
-const PANEL_COLOR := Color(0.07, 0.08, 0.10, 0.9)
-const PANEL_RADIUS := 6
-const PANEL_PADDING := 8
+const MARGIN := HudColumn.MARGIN
 
 var _info: Label
 var _status: Label
@@ -83,8 +81,8 @@ var _size_class := MapSizeClass.AUTO
 var deployment_panel: DeploymentPanel
 ## The round, order, abilities and End turn: hidden during turn 0.
 var _turn_widgets: VBoxContainer
-var _left_scroll: ScrollContainer
-var _right_scroll: ScrollContainer
+var _left_scroll: HudColumn
+var _right_scroll: HudColumn
 var _debug_toggle: DebugToggle
 ## The preview / rejection tooltip at the pointer (real combat UI, not debug).
 var _tooltip: PointerTooltip
@@ -93,11 +91,11 @@ var _debug_shown := true
 
 
 func _ready() -> void:
-	_left_scroll = _add_column(false, LEFT_WIDTH)
-	var panel := _left_scroll.get_child(0) as PanelContainer
+	_left_scroll = HudColumn.new(false, LEFT_WIDTH)
+	add_child(_left_scroll)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(260, 0)
-	panel.add_child(box)
+	_left_scroll.panel.add_child(box)
 
 	_debug_toggle = DebugToggle.new()
 	_debug_toggle.toggled_debug.connect(set_debug_shown)
@@ -134,53 +132,14 @@ func _ready() -> void:
 	_build_turn_panel()
 	turn_feed = TurnFeed.new()
 	turn_feed.name = "TurnFeed"
-	turn_feed.set_panel_style(_panel_style())
+	turn_feed.set_panel_style(HudColumn.panel_style())
 	# Clear of both columns (a margin each side), a margin above the bottom.
 	turn_feed.set_insets(2 * MARGIN + LEFT_WIDTH, 2 * MARGIN + RIGHT_WIDTH, MARGIN)
 	add_child(turn_feed)
 	_tooltip = PointerTooltip.new()
-	_tooltip.set_panel_style(_panel_style())
+	_tooltip.set_panel_style(HudColumn.panel_style())
 	add_child(_tooltip)
 	show_unit(null)
-	get_viewport().size_changed.connect(_fit_columns)
-	_fit_columns()
-
-
-## A HUD column at the top left or top right: a panel in a vertical ScrollContainer (touch drag or wheel), so
-## every button stays reachable on a short phone-landscape viewport. The column is only as tall as its content
-## (at most the viewport minus the margins, _fit_columns), so taps on the board below the panel are not
-## swallowed by an empty scroll area. Its panel is the scroll's only child.
-func _add_column(on_right: bool, width: int) -> ScrollContainer:
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	if on_right:
-		scroll.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		scroll.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		scroll.offset_left = -(MARGIN + width)
-		scroll.offset_right = -MARGIN
-	else:
-		scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		scroll.offset_left = MARGIN
-		scroll.offset_right = MARGIN + width
-	scroll.offset_top = MARGIN
-	# Touch-first HUD: no keyboard focus anywhere in it, because the arrow keys pan the camera
-	# (docs/design/camera.md). Recursive, so buttons added later are covered too.
-	scroll.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	add_child(scroll)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style())
-	scroll.add_child(panel)
-	panel.minimum_size_changed.connect(_fit_columns)
-	return scroll
-
-
-## The one background both columns use: dark, nearly opaque, rounded, with a little padding.
-static func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.set_corner_radius_all(PANEL_RADIUS)
-	style.set_content_margin_all(PANEL_PADDING)
-	return style
 
 
 ## Puts a widget in the debug group and, when debug is hidden now, hides it (so widgets added later follow the state).
@@ -215,19 +174,11 @@ func _apply_debug() -> void:
 	_fit_columns()
 
 
-## Sizes both columns to their content's height, capped at the viewport height minus the top and bottom margins
-## (beyond that a column scrolls). Runs on viewport resizes and when a panel's minimum size changes.
+## Hidden widgets shrink the columns (they also follow the viewport and their content by themselves).
 func _fit_columns() -> void:
-	_fit_column(_left_scroll)
-	_fit_column(_right_scroll)
-
-
-func _fit_column(scroll: ScrollContainer) -> void:
-	if scroll == null or scroll.get_child_count() == 0:
-		return
-	var content := scroll.get_child(0) as Control
-	var available := get_viewport().get_visible_rect().size.y - 2 * MARGIN
-	scroll.offset_bottom = MARGIN + minf(content.get_combined_minimum_size().y, maxf(available, 0.0))
+	for column: HudColumn in [_left_scroll, _right_scroll]:
+		if column != null:
+			column.fit()
 
 
 ## The map panel: preset cycle, size cycle, seed - / +, Generate, the Zones toggle and where the current map came from.
@@ -270,6 +221,11 @@ func _build_map_panel(box: VBoxContainer) -> void:
 		if not _preset_ids.is_empty():
 			generate_requested.emit(_preset_ids[_preset_index], _map_seed, _size_class))
 	box.add_child(_generate_button)
+	var world_map := Button.new()
+	world_map.text = "World map"
+	world_map.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	world_map.pressed.connect(func() -> void: world_map_requested.emit())
+	box.add_child(world_map)
 	_provenance = Label.new()
 	_provenance.text = "Hand-made map"
 	_provenance.modulate = Color(1, 1, 1, 0.6)
@@ -372,11 +328,11 @@ func reset_toggles() -> void:
 
 
 func _build_turn_panel() -> void:
-	_right_scroll = _add_column(true, RIGHT_WIDTH)
-	var panel := _right_scroll.get_child(0) as PanelContainer
+	_right_scroll = HudColumn.new(true, RIGHT_WIDTH)
+	add_child(_right_scroll)
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(220, 0)
-	panel.add_child(column)
+	_right_scroll.panel.add_child(column)
 	deployment_panel = DeploymentPanel.new()
 	deployment_panel.visible = false
 	for widget in deployment_panel.debug_widgets():

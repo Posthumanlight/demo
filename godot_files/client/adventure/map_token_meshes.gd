@@ -20,9 +20,7 @@ const SEGMENTS: Dictionary[MapMarkerStyle.Shape, int] = {
 ## Two nodes that draw a token of this style at every place: (x, y) = its middle in tiles, z = its width in tiles.
 static func tokens(key: StringName, style: MapMarkerStyle, places: PackedVector3Array) -> Array[MultiMeshInstance3D]:
 	var shapes := _layer("Shapes_%s" % key, shape(style), places, 0.0)
-	var tops := _layer("Tops_%s" % key, top(style), places, HEIGHT + LIFT)
-	tops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return [shapes, tops]
+	return [shapes, _layer("Tops_%s" % key, top(style), places, HEIGHT + LIFT)]
 
 
 ## Where a token's mesh goes; `lift` is its height above the ground.
@@ -80,6 +78,7 @@ static func _layer(layer_name: String, mesh: Mesh, places: PackedVector3Array, l
 	var instance := MultiMeshInstance3D.new()
 	instance.name = layer_name
 	instance.multimesh = multimesh
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # too flat to be worth the draw calls
 	return instance
 
 

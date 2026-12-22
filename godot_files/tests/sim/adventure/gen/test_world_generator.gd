@@ -102,3 +102,9 @@ class NeverHappy extends WorldCheck:
 	func problems(_map: AdventureMapDef, _metrics: WorldMetrics, _template: WorldTemplate,
 			_rules: AdventureRules) -> PackedStringArray:
 		return PackedStringArray(["too boring"])
+
+
+func test_a_cancelled_request_stops() -> void:
+	var request := WorldGenRequest.create(_duel, 1)
+	request.cancel()
+	assert_eq(_generator.generate(request).errors, PackedStringArray(["cancelled"]))

@@ -42,6 +42,8 @@ func generate(request: WorldGenRequest) -> SimResult:
 	var last_reason := ""
 	while attempts < _rules.tuning.max_attempts and (best == null or not best.metrics.within_tolerance):
 		var result := _attempt(request, attempts)
+		if request.is_cancelled:
+			return SimResult.fail(PackedStringArray(["cancelled"]))
 		attempts += 1
 		if not result.is_ok():
 			last_reason = "; ".join(result.errors)
@@ -64,7 +66,10 @@ func generate(request: WorldGenRequest) -> SimResult:
 func _attempt(request: WorldGenRequest, attempt: int) -> SimResult:
 	var ctx := WorldGenContext.new(request, _rules, attempt)
 	for step in _steps:
-		step.run(ctx)
+		if request.is_cancelled:
+			ctx.fail("cancelled")
+		else:
+			step.run(ctx)
 		if not ctx.failure.is_empty():
 			return SimResult.fail(PackedStringArray([ctx.failure]))
 	var map := build_map(ctx, request.seed, attempt)

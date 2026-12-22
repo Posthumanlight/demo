@@ -3,6 +3,7 @@ extends Node3D
 ## Composition root of the battle sandbox: loads the scenario, builds the sim and
 ## the views, and wires them together. No game logic lives here.
 
+const MAP_PREVIEW_SCENE := "res://client/adventure/map_preview.tscn"
 const BIOME_PATH := "res://data/mapgen/biomes/plains.tres"
 
 @export var scenario: BattleScenarioDef = preload("res://data/scenarios/demo_sandbox.tres")
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_hud.turn_feed.actor_tapped.connect(_on_feed_actor_tapped)
 	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
+	_hud.world_map_requested.connect(func() -> void: get_tree().change_scene_to_file(MAP_PREVIEW_SCENE))
 	if start_battle(scenario, random_seed):
 		_hud.show_provenance("Hand-made map")
 

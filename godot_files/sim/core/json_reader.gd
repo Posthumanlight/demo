@@ -93,7 +93,7 @@ func point_field(key: String, min_value: int, max_value: int) -> Vector2i:
 func int64_field(key: String) -> int:
 	if not _has(key, null):
 		return 0
-	if not _is_int64_text(_data[key]):
+	if not is_int64_text(_data[key]):
 		fail(key, "expected a 64-bit integer as text")
 		return 0
 	return (_data[key] as String).to_int()
@@ -193,7 +193,8 @@ static func _is_list(value: Variant, is_valid: Callable) -> bool:
 	return value is Array and (value as Array).all(is_valid)
 
 
-static func _is_int64_text(value: Variant) -> bool:
+## Whether `value` is text with a whole number that fits in 64 bits (`to_int` reports an engine error for others).
+static func is_int64_text(value: Variant) -> bool:
 	if not value is String or not (value as String).is_valid_int():
 		return false
 	var text: String = value

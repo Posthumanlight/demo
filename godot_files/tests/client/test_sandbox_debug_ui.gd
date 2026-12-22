@@ -212,3 +212,18 @@ func test_both_columns_have_the_dark_panel_style() -> void:
 		var style := (scroll.get_child(0) as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
 		assert_not_null(style)
 		assert_gte(style.bg_color.a, 0.85)
+
+
+func test_world_map_button_is_a_debug_widget_that_leads_to_the_preview() -> void:
+	var button: Button = hud.find_children("*", "Button", true, false).filter(
+			func(found: Button) -> bool: return found.text == "World map")[0]
+	assert_true(button.is_visible_in_tree())
+	hud.set_debug_shown(false)
+	assert_false(button.is_visible_in_tree())
+	assert_true(ResourceLoader.exists(BattleSandbox.MAP_PREVIEW_SCENE))
+	# Without the sandbox's own reaction: changing the scene would end the test run.
+	for connection in hud.world_map_requested.get_connections():
+		hud.world_map_requested.disconnect(connection["callable"])
+	watch_signals(hud)
+	button.pressed.emit()
+	assert_signal_emitted(hud, "world_map_requested")

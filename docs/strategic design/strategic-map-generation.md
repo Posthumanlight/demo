@@ -242,8 +242,10 @@ separately, so a day's save stays small.
 
 ## 8. Preview
 
-The map preview (reached from the battle sandbox's debug buttons) generates, saves and opens maps. It has two views of
-the same map:
+The map preview (the battle sandbox's debug button *World map*) generates, saves and opens maps. Pick a template and a
+seed, then *Generate*; it runs in the background, and leaving the screen stops it. Saved maps go to `user://maps/` as
+`<template>_<seed>.mwmap`; opening one checks it first and shows what is wrong instead of a broken map. The preview has
+two views of the same map:
 
 - **Tiles:** terrain, roads, nodes, objects and guards, with territory and region borders. Tapping a tile shows what is
   there.

@@ -12,9 +12,11 @@ extends SceneTree
 ## Legend of the pictures: docs/strategic design/README.md. A seed takes 1 to 5 seconds; for a long sweep start several
 ## ranges side by side.
 
+const ToolArgs := preload("res://tools/tool_args.gd")
+
 
 func _init() -> void:
-	var args := _parse_args()
+	var args := ToolArgs.parse()
 	var rules := AdventureRules.load_default()
 	var library := WorldTemplateLibrary.load_all(WorldTemplateLibrary.DEFAULT_DIR, rules)
 	var sweep: bool = args.has("sweep")
@@ -113,14 +115,6 @@ func _sweep(generator: WorldGenerator, template: WorldTemplate, seeds: Array[int
 ## The reason without names and numbers, so that equal ones can be counted.
 func _kind(reason: String) -> String:
 	return RegEx.create_from_string("'[^']*'|\\b[A-Za-z]\\b(?= |$)|#?\\d+").sub(reason.get_slice(";", 0), "_", true)
-
-
-func _parse_args() -> Dictionary:
-	var out := {}
-	for arg in OS.get_cmdline_user_args():
-		var body := arg.trim_prefix("--")
-		out[body.get_slice("=", 0)] = body.substr(body.find("=") + 1) if body.contains("=") else true
-	return out
 
 
 func _seed_range(text: String) -> Array[int]:
