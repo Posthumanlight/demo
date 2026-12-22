@@ -172,6 +172,17 @@ func test_save_then_open_shows_the_same_map() -> void:
 	assert_eq(AdventureMapCodec.content_hash(preview.map), saved)
 
 
+## A map file from someone else may name any template.
+func test_saving_stays_in_the_maps_folder() -> void:
+	var map := AdventureMapBuilder.doc_example(_rules)
+	map.template_id = &"../escaped"
+	map.seed = 7
+	preview.show_map(map)
+	preview.save_map()
+	assert_false(FileAccess.file_exists("user://escaped_7.mwmap"), "nothing outside the folder")
+	assert_eq(DirAccess.get_files_at(MAPS_DIR).size(), 1, "one file in the folder")
+
+
 func test_opening_a_bad_file_shows_the_error() -> void:
 	await _show_doc_example()
 	var shown := preview.map

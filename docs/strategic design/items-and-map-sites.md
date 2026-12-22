@@ -1,8 +1,8 @@
 # Items and map sites
 
 **Status:** Draft. Items marked **Proposed** are listed under *Open questions*. The object definitions (§2–§5) are
-data in milestone 16: the generator places them and the map preview shows them. Nothing executes yet, because there is
-no match state. Artifacts (§7) are **Planned**.
+implemented as data (`data/adventure/objects/`): the generator places them and the map preview shows them. Nothing
+executes yet (claiming, income, visits), because there is no match state. Artifacts (§7) are **Planned**.
 
 This doc owns everything that sits on adventure-map tiles: nodes as objects, resource sites, buildings, pickups and
 the data of neutral guards. Where they are placed is in [adventure-map.md](adventure-map.md) §5 and

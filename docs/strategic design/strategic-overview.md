@@ -25,12 +25,12 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
 | heroes.md | Hero slots (1/2/3), hiring, experience and levels, defeat, equipment | Planned |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data; artifacts (Planned) | Draft |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (definitions implemented, effects not); artifacts (Planned) | Draft |
 | neutrals.md | Neutral guards and their battles, auto-resolve | Planned |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings | Planned |
 | battle-integration.md | Map contact → battle scenario; battle results → map | Planned |
-| [strategic-map-generation.md](strategic-map-generation.md) | Templates, generation steps, themes and content, fairness, the map file, preview | Draft |
+| [strategic-map-generation.md](strategic-map-generation.md) | Templates, generation steps, themes and content, fairness, the map file, preview | Implemented |
 
 Faction-specific content (faction resources, build trees, faction laws, hero classes) lives in
 [docs/factions/](../factions/), one file per faction. The strategic docs hold only the generic rules.

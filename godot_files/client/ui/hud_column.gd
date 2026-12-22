@@ -31,7 +31,7 @@ func _init(on_right: bool, width: int) -> void:
 		offset_right = MARGIN + width
 	offset_top = MARGIN
 	# Touch-first HUD: no keyboard focus anywhere in it, because the arrow keys pan the camera
-	# (docs/design/camera.md). Recursive, so buttons added later are covered too.
+	# (docs/combat design/camera.md). Recursive, so buttons added later are covered too.
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	panel.add_theme_stylebox_override("panel", panel_style())
 	add_child(panel)

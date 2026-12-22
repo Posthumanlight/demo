@@ -11,8 +11,11 @@ Low-poly 3D, Godot 4.7, GDScript, GPL-3.0. Targets **Windows and Android from da
 Status: early stage. The tactical battle sim is built (grid, terrain, units and commanders, movement, attacks,
 damage, turns, triggers, abilities, objectives and victory points, random battle maps, animated 3D unit models)
 with a playable sandbox and a zoom/pan camera, and a deployment phase (turn 0) on maps with deploy zones
-(`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map). The adventure map, server, AI and
-multiplayer below are the **target design**; create missing directories following it. No export presets yet.
+(`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map).
+Adventure maps can be generated from templates, saved, opened and looked at (`client/adventure/map_preview.tscn`, the
+sandbox's debug button *World map*), but nothing happens on them yet: no match state, armies or days. The strategic
+rules, server, AI and multiplayer below are the **target design**; create missing directories following it. No export
+presets yet.
 
 **Game rules and specs live in `docs/combat design/` (battles) and `docs/strategic design/` (adventure map,
 economy, heroes; mostly Draft)**, one doc per feature; start with each folder's README. Read the relevant doc
@@ -60,6 +63,8 @@ Target layout under `godot_files/`:
   units-and-stats.md §4.3). Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
   one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
   `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
+  Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents}/<id>.tres`, the generator's
+  numbers in `worldgen_tuning.tres`, and map templates as JSON in `templates/<id>.json`.
 - `tools/`: headless authoring scripts (`extends SceneTree`), e.g. `generate_demo_content.gd`, which
   regenerates the demo map and scenario from ASCII. `tools/import/` holds the unit-model import
   (`meshy_unit_import.gd`, a thin `EditorScenePostImport` over the testable `MeshyImportRules`).
@@ -396,6 +401,7 @@ Target layout under `godot_files/`:
     `highlight_theme.tres` rows (`HighlightLayerStyle`: kind, fill, edge, pattern, pulse; order = draw order, ≤ 16). A new layer is a theme row + a `LAYER_` constant. *Footprint* layers
     outline each unit (units only); *area* layers outline the region. Chosen cells (`destination`) are an area layer,
     so a footprint key always belongs to the unit standing there. The ping survives `clear_all`.
+  - `HudColumn` (`client/ui/`) is the one side panel (scrolls, touch-sized, no focus), shared with the map preview.
   - HUD components live in `client/battle/hud/`; `SandboxHud` composes them. Debug-only widgets are marked with
     `SandboxHud.mark_debug(node)` (`DebugUi` group, toggled by `DebugToggle` / F3); real UI is never marked.
     `PointerTooltip` shows previews / rejections at a screen point, rejections in the player's words (`RejectionText`,
@@ -418,6 +424,47 @@ Target layout under `godot_files/`:
   graph acyclic.
   After a change, check the full GUT run, single test files with `-gselect` too (a leak can show only in
   isolation), and the `--verbose --quit-after` boot for leak warnings.
+
+### Adventure map: how it fits together
+
+Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-sites.md` (objects),
+`strategic-map-generation.md` (templates, generator, fairness, file, preview).
+
+- **Map and match are separate.** `AdventureMapDef` (`sim/adventure/map/`) is written once and never changes during a
+  match: terrain and territory layers (one byte per tile), regions, territories (exactly one node each), links, objects,
+  guards. Owners, taken pickups and beaten guards belong to a future match state, never to the map.
+- **`AdventureRules`** (`sim/adventure/`) is all adventure content by id, checked on creation. Create it once in a
+  composition root (`AdventureRules.load_default()`) and pass it in; read-only, so threads may share it.
+- **Objects are data** (`MapObjectDef`, `sim/data/adventure/`): category, footprint, entrance (the visit tile), claim
+  cost, and effect blocks: `PassiveEffect` (works for the owner) or `VisitEffect` (fires on contact). A new effect kind
+  is one class; effects only describe themselves until there is a match state.
+- **What an army can enter is decided once**, in `AdventureTravel.enter_costs` (terrain cost, solid footprints,
+  optionally guard zones). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a layer.
+- **`AdventureMapValidator.validate` is the only definition of a correct map** (the tiles realise exactly the declared
+  links, one node per territory, everything reachable, all content known). It reads only the finished map, so generated,
+  opened and hand-made maps go through the same checks. Validate a map from a file before using it.
+- **File:** `AdventureMapCodec` (`.mwmap`: header, checksum, Zstd of the versioned JSON body) and `AdventureMapFile`
+  (disk). Content is stored by id; `content_hash` is independent of compression. Changing the body means raising
+  `AdventureMapDef.VERSION`.
+- **Templates:** `WorldTemplateParser` checks the shape through `JsonReader` (strict: unknown keys are errors, messages
+  name the path), `WorldTemplate.validate(rules)` the rules, `WorldTemplateLibrary` loads a folder. The player count is
+  the number of `start` regions; the map size follows from the template.
+- **Generator** (`sim/adventure/gen/`): `WorldGenerator` runs `WorldGenStep`s over a `WorldGenContext` (a step gives up
+  with `ctx.fail(reason)`), builds the map, runs the `WorldCheck`s (any problem rejects the attempt) and measures
+  fairness (`WorldMeasurer` → `WorldMetrics`, tolerances in `WorldGenTuning`). The first correct and fair attempt wins,
+  else the fairest correct one, else an error with the reason. **A new kind of map is a template, theme or content
+  profile; a new step or check is one class.**
+  - Randomness only through `ctx.random` (`MapGenRandom`) and `ctx.noise(salt, lattice)`; each use has its own salt.
+  - Nothing placed may cut the land: objects go only where `SiteFinder.spots` allows (the ring rule), obstacles never on
+    `road` or `trail`.
+  - Bump `WorldGenerator.GENERATOR_VERSION` (now 1) when the golden hashes (`test_world_sweep.gd`) change, and repeat the
+    sweep. It is not the battle generator's version.
+- **Preview** (`client/adventure/`, client-only): `MapPreview` is the composition root; `WorldGenJob` runs the generator
+  on a worker thread (leaving the scene cancels the request and waits). Tiles: `GroundView` + `MapOverlayView` (borders,
+  one quad) + `MapMarkerView` (tokens, one `MultiMesh` pair per kind). Global: `MapGraphModel` (pure) →
+  `MapGraphView`. `MapInspector.describe` is the text for a tile. The look per object is `map_marker_theme.tres`, keyed by
+  the object's id (plus `guard`); a new object needs a row there. Budget: 60 draw calls for a 128×128 map without HUD.
+- Tests: `AdventureMapBuilder` (`tests/helpers/`) builds maps from ASCII (`doc_example()`, `crossing_example()`).
 
 ### Determinism rules (needed for server authority and replays)
 
@@ -486,6 +533,9 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
+- Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
+  (1–5 s per seed; run ranges side by side for a long sweep)
+- Capture adventure-map preview screenshots (windowed, prints draw calls): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=tiles,tiles_zoomed,global,info] [--window=1560x720]`
 - Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
 - Measure a unit's model for melee contact (prints blocks for its visual): `godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack] [--weapon-bone=<bone>]`
 - Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>]`
@@ -521,7 +571,8 @@ godot-tools VS Code extension, which needs the Godot editor running (its languag
 Those diagnostics use the editor's class cache, so they report "Could not find type X" for newly added
 `class_name` scripts until the editor rescans. The headless test run is the source of truth.
 
-Android export needs export presets and the Android SDK/JDK configured in editor settings (not set up yet).
+Android export needs export presets and the Android SDK/JDK configured in editor settings (not set up yet). Presets must
+include `*.json` and `*.mwmap` as non-resource files: Godot leaves them out by default, and the map templates are JSON.
 
 ## Repository and editing notes
 

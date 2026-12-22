@@ -14,7 +14,6 @@ const APRON_COLOR := Color(0.07, 0.09, 0.12)
 const APRON_CELLS := 96
 ## How strongly regions are tinted in each mode.
 const REGION_FILL: Dictionary[Mode, float] = {Mode.TILES: 0.18, Mode.GLOBAL: 0.8}
-
 ## How much farther left the framed area reaches because of the controls there, in shares of the map's width.
 const CONTROLS_SHARE := 0.16
 
@@ -105,9 +104,9 @@ func set_mode(mode: Mode) -> void:
 	_hud.show_mode(mode)
 
 
-## The file is named after the template and the seed.
+## The file is named after the template and the seed. An opened map may name any template, so the name is made safe.
 func save_map() -> void:
-	var map_name := "%s_%d" % [map.template_id if map.template_id != &"" else &"map", map.seed]
+	var map_name := ("%s_%d" % [map.template_id if map.template_id != &"" else &"map", map.seed]).validate_filename()
 	var result := AdventureMapFile.write(_path(map_name), map)
 	if not result.is_ok():
 		_hud.show_status("\n".join(result.errors))

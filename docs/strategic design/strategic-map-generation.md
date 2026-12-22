@@ -1,7 +1,7 @@
 # Strategic map generation
 
-**Status:** Draft, being implemented in milestone 16 (2–4 players). Items marked **Proposed** are listed under *Open
-questions*.
+**Status:** Implemented for 2–4 players (`sim/adventure/gen/`, the preview in `client/adventure/`). Items marked
+**Proposed** are listed under *Open questions*.
 
 A match needs an adventure map ([adventure-map.md](adventure-map.md)). It is either hand-made or generated from a
 **template**: a small JSON file that says which regions exist, roughly where they lie and how they connect. The
