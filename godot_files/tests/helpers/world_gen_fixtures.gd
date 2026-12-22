@@ -49,3 +49,43 @@ static func counts(layer: PackedByteArray, count: int) -> PackedInt32Array:
 	for value in count:
 		out.append(layer.count(value))
 	return out
+
+
+## A hand-drawn context as the territory step leaves it. Rows: A = territory 0, B = 1…, anything else = no land.
+## `region_letters`: the territories of each region ("AB", "C"); regions 0 and 1 are connected with `crossings`
+## crossings when there are two. Seats are the middles of the territories.
+static func from_rows(rules: AdventureRules, rows: Array[String], region_letters: Array[String], crossings: int,
+		seed_value := 1) -> WorldGenContext:
+	var places: Array[Vector2i] = []
+	for letters in region_letters:
+		places.append(Vector2i(50, 50))
+	var links: Array[Vector2i] = []
+	if crossings > 0:
+		links.append(Vector2i(0, 1))
+	var made := template(places, links)
+	if crossings > 0:
+		made.connections[0].crossings = crossings
+	var ctx := WorldGenContext.new(WorldGenRequest.create(made, seed_value), rules, 0)
+	ctx.size = Vector2i(rows[0].length(), rows.size())
+	ctx.region_of = ctx.layer(WorldGenContext.NONE)
+	ctx.territory_of = ctx.layer(WorldGenContext.NONE)
+	for region in region_letters.size():
+		var plan := RegionPlan.new()
+		plan.spec = made.regions[region]
+		ctx.region_plans.append(plan)
+		for letter in region_letters[region]:
+			var territory := TerritoryPlan.new()
+			territory.region = region
+			var sum := Vector2i.ZERO
+			var count := 0
+			for y in rows.size():
+				for x in rows[y].length():
+					if rows[y][x] == letter:
+						ctx.territory_of[ctx.index(Vector2i(x, y))] = ctx.territory_plans.size()
+						ctx.region_of[ctx.index(Vector2i(x, y))] = region
+						sum += Vector2i(x, y)
+						count += 1
+			territory.seat = sum / count
+			territory.target = count
+			ctx.territory_plans.append(territory)
+	return ctx
