@@ -93,6 +93,19 @@ func test_noise_golden_values() -> void:
 	assert_eq(IntNoise.value(1, Vector2i(5, 3), 4, 0), GOLDEN_5_3)
 
 
+## A field is exactly the weighted mean of its octaves' values, cell by cell (big maps rely on `field` being fast,
+## so it may not hash per cell; this pins that the result stays the same).
+func test_noise_field_equals_value_per_cell() -> void:
+	var size := Vector2i(33, 21)
+	for s: int in [0, -1, 7]:
+		var expected := PackedInt32Array()
+		for y in size.y:
+			for x in size.x:
+				var cell := Vector2i(x, y)
+				expected.append((IntNoise.value(s, cell, 5, 0) * 2 + IntNoise.value(s, cell, 2, 1)) / 3)
+		assert_eq(IntNoise.field(s, size, 5, 2), expected, "seed %d" % s)
+
+
 const GOLDEN_0_0 := 910
 const GOLDEN_5_3 := 300
 
