@@ -11,11 +11,16 @@ var board_cells := Vector2i.ZERO
 
 
 func build(grid: BattleGrid, palette: TerrainPalette, style: GroundStyle) -> void:
+	build_image(TerrainMap.build_image(grid, palette), palette.color_for(style.apron_terrain), style.apron_cells)
+
+
+## The ground of any map: one pixel per cell, and `apron_cells` of `apron` colour around it.
+func build_image(image: Image, apron: Color, apron_cells: int) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	board_cells = Vector2i(grid.width, grid.height)
-	var rect := BoardCoords.ground_rect(grid, style.apron_cells)
+	board_cells = image.get_size()
+	var rect := BoardCoords.cells_rect(board_cells).grow(apron_cells * BoardCoords.CELL_SIZE)
 
 	var mesh := PlaneMesh.new()
 	mesh.size = rect.size
@@ -23,10 +28,10 @@ func build(grid: BattleGrid, palette: TerrainPalette, style: GroundStyle) -> voi
 
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
-	material.set_shader_parameter("terrain_map", ImageTexture.create_from_image(TerrainMap.build_image(grid, palette)))
+	material.set_shader_parameter("terrain_map", ImageTexture.create_from_image(image))
 	material.set_shader_parameter("board_cells", board_cells)
 	material.set_shader_parameter("cell_size", BoardCoords.CELL_SIZE)
-	material.set_shader_parameter("apron_color", palette.color_for(style.apron_terrain))
+	material.set_shader_parameter("apron_color", apron)
 
 	var plane := MeshInstance3D.new()
 	plane.name = "Plane"

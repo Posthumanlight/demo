@@ -1,0 +1,72 @@
+class_name MapOverlayView
+extends Node3D
+## Who owns the land, drawn over the ground of the adventure-map preview: a tint per region, thin lines between
+## territories and thick ones between regions. One quad drawn by map_overlay.gdshader from a per-tile picture.
+
+const SHADER := preload("res://client/adventure/map_overlay.gdshader")
+## Size of the shader's colour array.
+const MAX_COLORS := 16
+
+## How strongly regions are tinted: a hint over the tiles, nearly solid in the global view.
+var region_fill := 0.18:
+	set(value):
+		region_fill = value
+		_material.set_shader_parameter(&"region_fill", value)
+
+var _material := ShaderMaterial.new()
+var _image: Image
+
+
+func _init() -> void:
+	_material.shader = SHADER
+	_material.render_priority = RenderOrder.OVERLAY
+	_material.set_shader_parameter(&"region_fill", region_fill)
+
+
+func build(map: AdventureMapDef, theme: MapMarkerTheme) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_image = _picture(map)
+	var colors := PackedColorArray()
+	for color in theme.region_colors:
+		colors.append(color)
+	var count := mini(colors.size(), MAX_COLORS)
+	colors.resize(MAX_COLORS)
+	_material.set_shader_parameter(&"cells", ImageTexture.create_from_image(_image))
+	_material.set_shader_parameter(&"map_size", map.size)
+	_material.set_shader_parameter(&"region_colors", colors)
+	_material.set_shader_parameter(&"color_count", count)
+	var surface := MeshInstance3D.new()
+	surface.name = "Surface"
+	surface.mesh = OverlaySurface.build_size(map.size)
+	surface.material_override = _material
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(surface)
+
+
+## One pixel per tile: red = territory + 1, green = region + 1, blue = 255 where one can walk.
+func cells_image() -> Image:
+	return _image
+
+
+## Impassable tiles count to the nearest territory here, so that borders run along the middle of the ridges.
+static func _picture(map: AdventureMapDef) -> Image:
+	var owned := PackedInt32Array()
+	for tile in map.territory.size():
+		if map.territory[tile] != AdventureMapDef.NO_TERRITORY:
+			owned.append(tile)
+	var everywhere := PackedInt32Array()
+	everywhere.resize(map.territory.size())
+	everywhere.fill(1)
+	var nearest := TileSearch.run(map.size, everywhere, owned).source
+	var bytes := PackedByteArray()
+	bytes.resize(map.territory.size() * 3)
+	for tile in nearest.size():
+		var owner := map.territory[owned[nearest[tile]]] if nearest[tile] != TileField.UNREACHED else -1
+		if owner < 0:
+			continue
+		bytes[tile * 3] = owner + 1
+		bytes[tile * 3 + 1] = map.territories[owner].region + 1
+		bytes[tile * 3 + 2] = 255 if map.territory[tile] != AdventureMapDef.NO_TERRITORY else 0
+	return Image.create_from_data(map.size.x, map.size.y, false, Image.FORMAT_RGB8, bytes)

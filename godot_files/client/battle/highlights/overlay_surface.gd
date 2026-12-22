@@ -7,7 +7,12 @@ const LIFT := 0.012
 
 
 static func build(grid: BattleGrid) -> ArrayMesh:
-	var rect := BoardCoords.board_rect(grid)
+	return build_size(Vector2i(grid.width, grid.height))
+
+
+## The same over a map of `size` cells.
+static func build_size(size: Vector2i) -> ArrayMesh:
+	var rect := BoardCoords.cells_rect(size)
 	var x0 := rect.position.x
 	var z0 := rect.position.y
 	var x1 := rect.end.x
@@ -18,7 +23,7 @@ static func build(grid: BattleGrid) -> ArrayMesh:
 		Vector3(x0, LIFT, z0), Vector3(x1, LIFT, z0), Vector3(x1, LIFT, z1), Vector3(x0, LIFT, z1)])
 	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([
-		Vector2(0.0, 0.0), Vector2(grid.width, 0.0), Vector2(grid.width, grid.height), Vector2(0.0, grid.height)])
+		Vector2(0.0, 0.0), Vector2(size.x, 0.0), Vector2(size.x, size.y), Vector2(0.0, size.y)])
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])  # clockwise seen from above = front face (Godot)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

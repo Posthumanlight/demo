@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TerrainPalette" format=3]
+
+[ext_resource type="Script" path="res://client/battle/terrain_palette.gd" id="1_palette"]
+
+[resource]
+script = ExtResource("1_palette")
+colors = Dictionary[StringName, Color]({
+&"road": Color(0.8, 0.69, 0.5, 1),
+&"grass": Color(0.45, 0.6, 0.34, 1),
+&"sand": Color(0.86, 0.77, 0.52, 1),
+&"dirt": Color(0.6, 0.47, 0.33, 1),
+&"rough": Color(0.55, 0.53, 0.35, 1),
+&"forest": Color(0.22, 0.42, 0.23, 1),
+&"snow": Color(0.88, 0.91, 0.95, 1),
+&"swamp": Color(0.36, 0.43, 0.34, 1),
+&"water": Color(0.2, 0.4, 0.62, 1),
+&"mountain": Color(0.4, 0.38, 0.38, 1)
+})
+heights = Dictionary[StringName, int]({})
+alphas = Dictionary[StringName, float]({})

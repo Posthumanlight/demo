@@ -28,7 +28,12 @@ static func board_center(grid: BattleGrid) -> Vector3:
 
 ## The board's ground rectangle in world X/Z (x -> X, y -> Z).
 static func board_rect(grid: BattleGrid) -> Rect2:
-	return Rect2(0.0, 0.0, grid.width * CELL_SIZE, grid.height * CELL_SIZE)
+	return cells_rect(Vector2i(grid.width, grid.height))
+
+
+## The ground rectangle of a map of `size` cells, in world X/Z.
+static func cells_rect(size: Vector2i) -> Rect2:
+	return Rect2(Vector2.ZERO, Vector2(size) * CELL_SIZE)
 
 
 ## The board rectangle grown by `margin_cells` on every side: the ground (board + apron) in world X/Z.

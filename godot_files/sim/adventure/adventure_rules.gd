@@ -68,6 +68,11 @@ func has_unit(id: StringName) -> bool:
 	return _units.has(id)
 
 
+## Every terrain id, sorted.
+func terrain_ids() -> Array[StringName]:
+	return _sorted_ids(_terrains)
+
+
 ## Every object id, sorted.
 func object_ids() -> Array[StringName]:
 	return _sorted_ids(_objects)
