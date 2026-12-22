@@ -29,6 +29,8 @@ var _controller: SandboxController
 ## Turn 0's controller (only while a side deploys, docs/design/deployment.md).
 var _deployment: DeploymentController
 var _palette: SidePalette
+## Leaves for another scene (path); tests put their own here.
+var change_scene: Callable = func(path: String) -> void: get_tree().change_scene_to_file(path)
 ## Demo add/remove (SandboxArmyEditor): unit id -> .tres path, the battle's seed, and the random source that picks
 ## an added unit's anchor (client only; never the battle's own random generator).
 var _unit_paths: Dictionary = {}
@@ -80,7 +82,7 @@ func _ready() -> void:
 	_hud.turn_feed.actor_tapped.connect(_on_feed_actor_tapped)
 	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
-	_hud.world_map_requested.connect(func() -> void: get_tree().change_scene_to_file(MAP_PREVIEW_SCENE))
+	_hud.world_map_requested.connect(_on_world_map_requested)
 	if start_battle(scenario, random_seed):
 		_hud.show_provenance("Hand-made map")
 
@@ -299,6 +301,13 @@ func _rebuild(edit: SimResult) -> void:
 	if start_battle(edit.value, _battle_seed):
 		_army_rng.state = army_rng_state  # successive adds keep drawing new spots
 		_hud.show_message("")
+
+
+func _on_world_map_requested() -> void:
+	if is_busy():
+		_hud.show_message("Wait for the animations to finish, then press World map again.")
+		return
+	change_scene.call(MAP_PREVIEW_SCENE)
 
 
 ## Generate: the demo's armies on a new random map, as a restart of the battle.

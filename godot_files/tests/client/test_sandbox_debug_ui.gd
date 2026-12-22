@@ -221,9 +221,21 @@ func test_world_map_button_is_a_debug_widget_that_leads_to_the_preview() -> void
 	hud.set_debug_shown(false)
 	assert_false(button.is_visible_in_tree())
 	assert_true(ResourceLoader.exists(BattleSandbox.MAP_PREVIEW_SCENE))
-	# Without the sandbox's own reaction: changing the scene would end the test run.
-	for connection in hud.world_map_requested.get_connections():
-		hud.world_map_requested.disconnect(connection["callable"])
-	watch_signals(hud)
+	var opened: Array[String] = []
+	sandbox.change_scene = func(path: String) -> void: opened.append(path)
 	button.pressed.emit()
-	assert_signal_emitted(hud, "world_map_requested")
+	assert_eq(opened, [BattleSandbox.MAP_PREVIEW_SCENE] as Array[String])
+
+
+## The animations need the scene until they end.
+func test_the_world_map_waits_for_the_animations() -> void:
+	var opened: Array[String] = []
+	sandbox.change_scene = func(path: String) -> void: opened.append(path)
+	hud.deployment_panel.ready_pressed.emit()
+	assert_true(sandbox.is_busy())
+	hud.world_map_requested.emit()
+	assert_eq(opened, [] as Array[String])
+	assert_string_contains(hud._status.text, "Wait for the animations to finish")
+	await _settle()
+	hud.world_map_requested.emit()
+	assert_eq(opened, [BattleSandbox.MAP_PREVIEW_SCENE] as Array[String])

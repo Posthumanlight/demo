@@ -442,7 +442,8 @@ Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-site
   optionally guard zones). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a layer.
 - **`AdventureMapValidator.validate` is the only definition of a correct map** (the tiles realise exactly the declared
   links, one node per territory, everything reachable, all content known). It reads only the finished map, so generated,
-  opened and hand-made maps go through the same checks. Validate a map from a file before using it.
+  opened and hand-made maps go through the same checks. Validate a map from a file before using it. A file can hold
+  thousands of entries: the validator looks ids up in tables, never with a search per entry.
 - **File:** `AdventureMapCodec` (`.mwmap`: header, checksum, Zstd of the versioned JSON body) and `AdventureMapFile`
   (disk). Content is stored by id; `content_hash` is independent of compression. Changing the body means raising
   `AdventureMapDef.VERSION`.
@@ -571,8 +572,8 @@ godot-tools VS Code extension, which needs the Godot editor running (its languag
 Those diagnostics use the editor's class cache, so they report "Could not find type X" for newly added
 `class_name` scripts until the editor rescans. The headless test run is the source of truth.
 
-Android export needs export presets and the Android SDK/JDK configured in editor settings (not set up yet). Presets must
-include `*.json` and `*.mwmap` as non-resource files: Godot leaves them out by default, and the map templates are JSON.
+Android export needs export presets and the Android SDK/JDK configured in editor settings (not set up yet). The map
+templates (`*.json`) are exported by default; if maps are ever shipped, presets need the filter `*.mwmap`.
 
 ## Repository and editing notes
 

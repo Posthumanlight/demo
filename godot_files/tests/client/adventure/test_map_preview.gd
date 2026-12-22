@@ -100,10 +100,47 @@ func test_leaving_while_generating_is_safe() -> void:
 	other.generate(&"four_corners", 1)
 	assert_true(other.is_busy())
 	await wait_process_frames(2)
-	var before := Time.get_ticks_msec()
 	other.free()
-	assert_lt(Time.get_ticks_msec() - before, 3000, "the job stops at its next step instead of finishing the map")
 	await wait_process_frames(3)
+	assert_null(preview.map, "nothing arrives anywhere")
+
+
+## The proof that leaving also stops the work: the step after the one running never starts.
+func test_leaving_cancels_the_running_request() -> void:
+	var request := WorldGenRequest.create(WorldGenFixtures.shipped(&"border_duel", _rules), 1)
+	var after := SpyStep.new()
+	var generator := WorldGenerator.new(_rules)
+	generator.set_steps([WaitForCancelStep.new(request), after] as Array[WorldGenStep])
+	var job := WorldGenJob.new()
+	add_child(job)
+	assert_true(job.start(generator, request))
+	remove_child(job)
+	job.free()
+	assert_true(request.is_cancelled)
+	assert_eq(after.runs, 0)
+
+
+## Keeps working until the request is cancelled, at most two seconds.
+class WaitForCancelStep:
+	extends WorldGenStep
+	var _request: WorldGenRequest
+
+	func _init(request: WorldGenRequest) -> void:
+		_request = request
+
+	func run(_ctx: WorldGenContext) -> void:
+		for i in 200:
+			if _request.is_cancelled:
+				return
+			OS.delay_msec(10)
+
+
+class SpyStep:
+	extends WorldGenStep
+	var runs := 0
+
+	func run(_ctx: WorldGenContext) -> void:
+		runs += 1
 
 
 func test_a_template_that_fails_shows_why() -> void:
@@ -183,6 +220,37 @@ func test_saving_stays_in_the_maps_folder() -> void:
 	assert_eq(DirAccess.get_files_at(MAPS_DIR).size(), 1, "one file in the folder")
 
 
+func test_saving_keeps_another_map_with_the_same_name() -> void:
+	await _show_doc_example()
+	preview.map.template_id = &"doc"
+	preview.save_map()
+	preview.save_map()
+	assert_eq(_hud().saved_names(), PackedStringArray(["doc_0"]), "the same map again: the same file")
+	var first := AdventureMapCodec.content_hash(preview.map)
+	preview.show_map(AdventureMapBuilder.crossing_example(_rules))
+	preview.map.template_id = &"doc"
+	preview.save_map()
+	assert_eq(_hud().saved_names(), PackedStringArray(["doc_0", "doc_0_2"]))
+	assert_string_contains(_hud().status_text(), "Saved doc_0_2")
+	preview.open_map("doc_0")
+	assert_eq(AdventureMapCodec.content_hash(preview.map), first)
+
+
+## A crafted file can hold thousands of mistakes; one label can't.
+func test_a_long_list_of_errors_is_cut_short() -> void:
+	var broken := AdventureMapBuilder.doc_example(_rules)
+	for i in 50:
+		var item := AdventureObject.new()
+		item.id = 100 + i
+		item.def_id = &"old_mine"
+		broken.objects.append(item)
+	AdventureMapFile.write(MAPS_DIR.path_join("broken.mwmap"), broken)
+	preview.open_map("broken")
+	assert_string_contains(_hud().status_text(), "object 100: unknown object 'old_mine'")
+	assert_string_ends_with(_hud().status_text(), "and %d more" % (50 - MapPreviewHud.MAX_ERRORS))
+	assert_eq(_hud().status_text().split("\n").size(), MapPreviewHud.MAX_ERRORS + 1)
+
+
 func test_opening_a_bad_file_shows_the_error() -> void:
 	await _show_doc_example()
 	var shown := preview.map
@@ -223,6 +291,41 @@ func test_seed_box_takes_any_64_bit_number() -> void:
 			["cat", -12], ["", -12]]:
 		hud.type_seed(typed[0])
 		assert_eq(hud.map_seed(), typed[1], "typed '%s'" % typed[0])
+
+
+func _type_into_the_seed_box(text: String) -> LineEdit:
+	var box: LineEdit = _hud().find_children("*", "LineEdit", true, false).filter(
+			func(found: LineEdit) -> bool: return found.get_viewport() == _hud().get_viewport())[0]
+	box.grab_focus()
+	box.text = text
+	assert_true(box.has_focus())
+	return box
+
+
+## A real click, through the viewport.
+func _click(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		preview.get_viewport().push_input(event, true)
+
+
+## Otherwise the camera keys would type, and a phone's keyboard would stay over the map.
+func test_the_seed_box_gives_the_keyboard_back() -> void:
+	await _show_doc_example()
+	var box := _type_into_the_seed_box("41")
+	_click(box.get_global_rect().get_center())
+	assert_true(box.has_focus(), "a tap into the box keeps it")
+	_click(_button("+").get_global_rect().get_center())
+	assert_false(box.has_focus(), "another control")
+	assert_eq(_hud().map_seed(), 42, "the typed number counts")
+	box = _type_into_the_seed_box("7")
+	_click(preview.get_viewport().get_visible_rect().get_center())
+	assert_false(box.has_focus(), "the map")
+	assert_eq(_hud().map_seed(), 7)
 
 
 func test_status_describes_the_map() -> void:

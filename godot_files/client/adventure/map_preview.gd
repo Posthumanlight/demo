@@ -61,7 +61,7 @@ func _ready() -> void:
 		templates = loaded.value
 		_hud.show_status("Choose a template and a seed, then press Generate.")
 	else:
-		_hud.show_status("\n".join(loaded.errors))
+		_hud.show_errors(loaded.errors)
 	_hud.set_templates(templates)
 	_hud.set_saved(_saved_names())
 
@@ -104,12 +104,11 @@ func set_mode(mode: Mode) -> void:
 	_hud.show_mode(mode)
 
 
-## The file is named after the template and the seed. An opened map may name any template, so the name is made safe.
 func save_map() -> void:
-	var map_name := ("%s_%d" % [map.template_id if map.template_id != &"" else &"map", map.seed]).validate_filename()
+	var map_name := _name_for_file()
 	var result := AdventureMapFile.write(_path(map_name), map)
 	if not result.is_ok():
-		_hud.show_status("\n".join(result.errors))
+		_hud.show_errors(result.errors)
 		return
 	_hud.set_saved(_saved_names())
 	_hud.select_saved(map_name)
@@ -125,7 +124,7 @@ func open_map(map_name: String) -> void:
 	if errors.is_empty():
 		show_map(result.value)
 	else:
-		_hud.show_status("Can't open %s: %s" % [map_name, "\n".join(errors)])
+		_hud.show_errors(errors, "Can't open %s: " % map_name)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -140,11 +139,30 @@ func _on_generated(result: SimResult) -> void:
 	if result.is_ok():
 		show_map(result.value.map, result.value.metrics)
 	else:
-		_hud.show_status("\n".join(result.errors))
+		_hud.show_errors(result.errors)
 
 
 func _path(map_name: String) -> String:
 	return maps_dir.path_join("%s.%s" % [map_name, AdventureMapFile.EXTENSION])
+
+
+## The template and the seed, with a number behind them while another map has that name. An opened map may name any
+## template, so the name is made safe.
+func _name_for_file() -> String:
+	var base := ("%s_%d" % [map.template_id if map.template_id != &"" else &"map", map.seed]).validate_filename()
+	var out := base
+	var number := 1
+	while _holds_another_map(_path(out)):
+		number += 1
+		out = "%s_%d" % [base, number]
+	return out
+
+
+func _holds_another_map(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var found := AdventureMapFile.read(path)
+	return not found.is_ok() or AdventureMapCodec.content_hash(found.value) != AdventureMapCodec.content_hash(map)
 
 
 ## File names without the extension, sorted.

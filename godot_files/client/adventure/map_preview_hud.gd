@@ -17,6 +17,8 @@ const MODE_NAMES: Array[String] = ["Tiles", "Global"]
 const RANDOM_SEEDS := 1000000
 ## Space between the lines of a list, so that a finger hits the right one.
 const LIST_SPACING := 26
+## How many problems a message lists before it only counts the rest.
+const MAX_ERRORS := 6
 
 var _templates := OptionButton.new()
 var _seed_box := LineEdit.new()
@@ -80,6 +82,17 @@ func _ready() -> void:
 	set_saved(PackedStringArray())
 	show_mode(_mode)
 	show_info(PackedStringArray())
+
+
+## A press anywhere else takes the keyboard from the seed box: the buttons can't take it over, and the camera's keys (or
+## the map under a phone's keyboard) are needed again. The number typed so far counts.
+func _input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or not press.pressed or not _seed_box.has_focus():
+		return
+	var at := (_seed_box.make_input_local(press) as InputEventMouseButton).position
+	if not Rect2(Vector2.ZERO, _seed_box.size).has_point(at):
+		_seed_box.release_focus()
 
 
 ## Id -> WorldTemplate; listed by name.
@@ -152,6 +165,14 @@ func select_saved(map_name: String) -> void:
 
 func show_status(text: String) -> void:
 	_status.text = text
+
+
+## What went wrong, one problem per line; a long list is cut short.
+func show_errors(errors: PackedStringArray, intro := "") -> void:
+	var lines := errors.slice(0, MAX_ERRORS)
+	if errors.size() > MAX_ERRORS:
+		lines.append("and %d more" % (errors.size() - MAX_ERRORS))
+	show_status(intro + "\n".join(lines))
 
 
 func status_text() -> String:

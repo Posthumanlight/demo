@@ -77,6 +77,61 @@ func test_crossing_guard_must_exist() -> void:
 	_assert_problems(["the link A-B names guard 9, which doesn't exist"])
 
 
+## A crossing says where its corridor is; the tiles and the guard must agree.
+func test_crossing_corridor_is_land_of_its_two_territories() -> void:
+	_map = AdventureMapBuilder.crossing_example(_rules)
+	_map.links[0].cells.append(Vector2i(0, 0))
+	_assert_problems(["the crossing A-B: (0, 0) is not walkable land of A or B"])
+	_map.links[0].cells.reverse()
+	_assert_problems(["the crossing A-B: (0, 0) is not walkable land of A or B"])
+	_map.links[0].cells = []
+	_assert_problems(["the crossing A-B has no tiles in A", "the crossing A-B has no tiles in B",
+			"the crossing A-B: its centre (8, 4) is not one of its tiles"])
+	_map.links[0].cells = [Vector2i(8, 4)]
+	_assert_problems(["the crossing A-B has no tiles in B"])
+
+
+func test_crossing_guard_stands_on_the_centre() -> void:
+	_map = AdventureMapBuilder.crossing_example(_rules)
+	_map.guards[0].cell = Vector2i(2, 6)
+	_assert_problems(["the crossing A-B: guard 3 stands at (2, 6), not on the centre (8, 4)"])
+
+
+func test_one_guard_per_tile() -> void:
+	var second := AdventureGuard.new()
+	second.id = 9
+	second.cell = _map.guards[0].cell
+	second.strength = 1
+	_map.guards.append(second)
+	_assert_problems(["guards 6 and 9 stand on the same tile (22, 8)"])
+
+
+func test_region_ids_are_unique() -> void:
+	_map = AdventureMapBuilder.crossing_example(_rules)
+	_map.regions[1].id = &"west"
+	_assert_problems(["region id 'west' is used twice"])
+
+
+## A small crafted file can hold thousands of guards and objects; checking them must not take minutes.
+func test_a_map_full_of_guards_is_checked_quickly() -> void:
+	_map = AdventureMapBuilder.crossing_example(_rules)
+	for i in 8000:
+		var item := AdventureObject.new()
+		item.id = 100 + i
+		item.def_id = &"pile_gold"
+		_map.objects.append(item)
+		var guard := AdventureGuard.new()
+		guard.id = 10000 + i
+		guard.object_id = 8099
+		_map.guards.append(guard)
+		var link := TerritoryLink.crossing(0, 1, [Vector2i(8, 4)], Vector2i(8, 4))
+		link.guard_id = 17999
+		_map.links.append(link)
+	var start := Time.get_ticks_msec()
+	assert_false(AdventureMapValidator.validate(_map, _rules).is_empty())
+	assert_lt(Time.get_ticks_msec() - start, 2000)
+
+
 func test_link_declared_twice() -> void:
 	_map.links.append(TerritoryLink.open(1, 0))
 	_assert_problems(["the link A-B is declared twice"])

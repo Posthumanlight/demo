@@ -193,7 +193,8 @@ Counts per territory. *Guarded* is the share of the objects (without the node) t
 **Checks.** A map must pass all of them:
 
 - the structure rules of [adventure-map.md](adventure-map.md) (one node per territory, connected territories, the tiles
-  realise exactly the declared links, everything reachable);
+  realise exactly the declared links, crossings lie where the map says and their guards stand on the centre, everything
+  reachable);
 - every territory has its target size within 20 %;
 - every connection has its number of crossings, and a guard in a crossing really closes it;
 - every territory holds the objects that were rolled for it.
@@ -244,8 +245,8 @@ separately, so a day's save stays small.
 
 The map preview (the battle sandbox's debug button *World map*) generates, saves and opens maps. Pick a template and a
 seed, then *Generate*; it runs in the background, and leaving the screen stops it. Saved maps go to `user://maps/` as
-`<template>_<seed>.mwmap`; opening one checks it first and shows what is wrong instead of a broken map. The preview has
-two views of the same map:
+`<template>_<seed>.mwmap`, with a number behind the name if a different map already has it; opening one checks it first
+and shows what is wrong instead of a broken map. The preview has two views of the same map:
 
 - **Tiles:** terrain, roads, nodes, objects and guards, with territory and region borders. Tapping a tile shows what is
   there.

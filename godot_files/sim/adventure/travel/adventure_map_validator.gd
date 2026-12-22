@@ -22,7 +22,7 @@ static func validate(map: AdventureMapDef, rules: AdventureRules) -> PackedStrin
 	errors.append_array(_object_errors(map, rules, costs))
 	errors.append_array(_node_errors(map, rules))
 	errors.append_array(_guard_errors(map, costs))
-	errors.append_array(_link_errors(map, contacts))
+	errors.append_array(_link_errors(map, contacts, owner))
 	if errors.is_empty():
 		errors.append_array(_split_errors(map, rules, owner))
 		errors.append_array(_reach_errors(map, contacts))
@@ -77,7 +77,11 @@ static func _region_errors(map: AdventureMapDef) -> PackedStringArray:
 		used[part.region] = true
 	var errors := PackedStringArray()
 	var slots := PackedInt32Array()
+	var ids: Dictionary[StringName, bool] = {}
 	for i in map.regions.size():
+		if ids.has(map.regions[i].id):
+			errors.append("region id '%s' is used twice" % map.regions[i].id)
+		ids[map.regions[i].id] = true
 		if not used.has(i):
 			errors.append("region '%s' has no territories" % map.regions[i].id)
 		if map.regions[i].start_slot > 0:
@@ -156,17 +160,29 @@ static func _node_errors(map: AdventureMapDef, rules: AdventureRules) -> PackedS
 
 static func _guard_errors(map: AdventureMapDef, costs: PackedInt32Array) -> PackedStringArray:
 	var errors := PackedStringArray()
+	# Lookup tables here and in _link_errors, not AdventureMapDef.object: a file can hold thousands of each.
+	var objects: Dictionary[int, bool] = {}
+	for item in map.objects:
+		objects[item.id] = true
+	var standing: Dictionary[Vector2i, int] = {}
 	for guard in map.guards:
 		if costs[map.index(guard.cell)] == TileSearch.BLOCKED:
 			errors.append("guard %d at %s stands on a blocked tile" % [guard.id, guard.cell])
-		if guard.object_id != 0 and map.object(guard.object_id) == null:
+		if standing.has(guard.cell):
+			errors.append("guards %d and %d stand on the same tile %s" % [standing[guard.cell], guard.id, guard.cell])
+		standing[guard.cell] = guard.id
+		if guard.object_id != 0 and not objects.has(guard.object_id):
 			errors.append("guard %d guards object %d, which doesn't exist" % [guard.id, guard.object_id])
 	return errors
 
 
 ## The declared links must be exactly the touching pairs, and regions may only meet through crossings.
-static func _link_errors(map: AdventureMapDef, contacts: Dictionary[Vector2i, Vector2i]) -> PackedStringArray:
+static func _link_errors(map: AdventureMapDef, contacts: Dictionary[Vector2i, Vector2i],
+		owner: PackedByteArray) -> PackedStringArray:
 	var errors := PackedStringArray()
+	var guards: Dictionary[int, AdventureGuard] = {}
+	for guard in map.guards:
+		guards[guard.id] = guard
 	var declared: Dictionary[Vector2i, bool] = {}
 	for link in map.links:
 		var pair := Vector2i(link.a, link.b)
@@ -178,9 +194,11 @@ static func _link_errors(map: AdventureMapDef, contacts: Dictionary[Vector2i, Ve
 		var same_region := map.territories[link.a].region == map.territories[link.b].region
 		if link.is_crossing() and same_region:
 			errors.append("%s is a crossing inside one region" % label)
-		elif not link.is_crossing() and not same_region:
+		elif link.is_crossing():
+			errors.append_array(_crossing_errors(map, link, owner, guards.get(link.guard_id)))
+		elif not same_region:
 			errors.append("%s joins two regions without a crossing" % label)
-		if link.guard_id != 0 and map.guard(link.guard_id) == null:
+		if link.guard_id != 0 and not guards.has(link.guard_id):
 			errors.append("%s names guard %d, which doesn't exist" % [label, link.guard_id])
 		if not contacts.has(pair):
 			errors.append("territories %s and %s are linked but never touch" % [_letter(link.a), _letter(link.b)])
@@ -190,6 +208,30 @@ static func _link_errors(map: AdventureMapDef, contacts: Dictionary[Vector2i, Ve
 		if not declared.has(pair):
 			errors.append("territories %s and %s touch at %s but are not linked"
 					% [_letter(pair.x), _letter(pair.y), contacts[pair]])
+	return errors
+
+
+## A crossing also says where its corridor is: walkable land of both its territories, with the centre in it and the guard
+## on the centre. `owner`: the territory of each tile an army can stand on; `guard` null = unguarded.
+static func _crossing_errors(map: AdventureMapDef, link: TerritoryLink, owner: PackedByteArray,
+		guard: AdventureGuard) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var a := _letter(link.a)
+	var b := _letter(link.b)
+	var found: Dictionary[int, bool] = {}
+	for cell in link.cells:
+		var part := owner[map.index(cell)]
+		if part != link.a and part != link.b:
+			return PackedStringArray(["the crossing %s-%s: %s is not walkable land of %s or %s" % [a, b, cell, a, b]])
+		found[part] = true
+	for part: int in [link.a, link.b]:
+		if not found.has(part):
+			errors.append("the crossing %s-%s has no tiles in %s" % [a, b, _letter(part)])
+	if not link.cells.has(link.centre):
+		errors.append("the crossing %s-%s: its centre %s is not one of its tiles" % [a, b, link.centre])
+	if guard != null and guard.cell != link.centre:
+		errors.append("the crossing %s-%s: guard %d stands at %s, not on the centre %s"
+				% [a, b, guard.id, guard.cell, link.centre])
 	return errors
 
 
