@@ -17,6 +17,12 @@ static func run(template: WorldTemplate, seed_value: int, rules: AdventureRules,
 	return ctx
 
 
+## The first `count` steps of the generator.
+static func pipeline(count: int) -> Array:
+	return [LayoutStep.new(), RegionStep.new(), TerritoryStep.new(), BorderStep.new(), NodeStep.new(), RoadStep.new(),
+			ObstacleStep.new(), TerrainStep.new(), ObjectStep.new(), GuardStep.new()].slice(0, count)
+
+
 ## A template whose regions are `ids` at `places`, two start regions first; `links` are index pairs.
 static func template(places: Array[Vector2i], links: Array[Vector2i]) -> WorldTemplate:
 	var out := WorldTemplate.new()
@@ -66,9 +72,7 @@ static func from_rows(rules: AdventureRules, rows: Array[String], region_letters
 	if crossings > 0:
 		made.connections[0].crossings = crossings
 	var ctx := WorldGenContext.new(WorldGenRequest.create(made, seed_value), rules, 0)
-	ctx.size = Vector2i(rows[0].length(), rows.size())
-	ctx.region_of = ctx.layer(WorldGenContext.NONE)
-	ctx.territory_of = ctx.layer(WorldGenContext.NONE)
+	ctx.set_size(Vector2i(rows[0].length(), rows.size()))
 	for region in region_letters.size():
 		var plan := RegionPlan.new()
 		plan.spec = made.regions[region]

@@ -10,7 +10,7 @@ const STEP := 10
 const NOISE_DIVISOR := 64
 const MAX_ROUNDS := 16
 ## Good enough: every area within this many per mille of its share.
-const TOLERANCE := 30
+const TOLERANCE := 50
 
 ## Larger than any step cost.
 const _RING := 32

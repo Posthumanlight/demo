@@ -149,10 +149,11 @@ class Borders:
 	func _init(ctx: WorldGenContext) -> void:
 		_ctx = ctx
 		var width := ctx.size.x
+		var is_border := ctx.border_tiles(false)
 		for tile in ctx.territory_of.size():
-			var own := ctx.territory_of[tile]
-			if own == WorldGenContext.NONE:
+			if is_border[tile] == 0:
 				continue
+			var own := ctx.territory_of[tile]
 			var x := tile % width
 			var y := tile / width
 			var found := PackedInt32Array()

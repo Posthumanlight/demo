@@ -10,7 +10,6 @@ const RELAX_ROUNDS := 3
 
 
 func run(ctx: WorldGenContext) -> void:
-	ctx.territory_of = ctx.layer(WorldGenContext.NONE)
 	var noise := ctx.noise(NOISE_SALT, NOISE_LATTICE)
 	var tiles: Array[PackedInt32Array] = []
 	for i in ctx.region_plans.size():

@@ -123,7 +123,7 @@ layout → regions → territories → borders → nodes → roads → obstacles
 | **Borders** | Decides which territories are linked, raises ridges between the others, and cuts the crossings (§4.1, §4.2). |
 | **Nodes** | Puts each node on the most interior free spot of its territory. |
 | **Roads** | Joins the nodes of each region along linked territories, and runs through every crossing. |
-| **Obstacles** | Fills land with extra ridges until each territory has its target size. Never on or next to a road, node or crossing, nor near an open border. |
+| **Obstacles** | Fills land with extra ridges until each territory has its target size. Never on or next to a road, node or crossing, nor near an open border; every open link keeps a free way between its two nodes. |
 | **Terrain** | Paints the theme's base terrain, patches and ridges. |
 | **Objects** | Rolls the content profile and spreads the objects. |
 | **Guards** | One in every guarded crossing, then the most valuable objects. |
@@ -144,8 +144,9 @@ same connection joins two other territories, as far from the first as possible.
 
 ### 4.3 Placing objects
 
-An object may only stand where its footprint **and the ring of tiles around it** are walkable, free and off the road
-(the ring may touch a road). One can always walk around such an object, so objects never cut a territory in two.
+An object may only stand where its footprint **and the ring of tiles around it** are free land of one territory, off the
+road (the ring may touch a road). One can always walk around such an object without leaving the territory, so objects
+never cut a territory in two. Nothing but its guard stands inside a crossing.
 
 ### 4.4 Guard strength
 

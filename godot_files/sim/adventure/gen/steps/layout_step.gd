@@ -9,7 +9,7 @@ func run(ctx: WorldGenContext) -> void:
 	var land := 0
 	for plan in ctx.region_plans:
 		land += plan.spec.land(plan.node_count, ctx.tuning)
-	ctx.size = Vector2i.ONE * ctx.tuning.map_side(land)
+	ctx.set_size(Vector2i.ONE * ctx.tuning.map_side(land))
 	var orientation := ctx.random.roll(0, 7)
 	var frame := ctx.tuning.frame
 	for plan in ctx.region_plans:
