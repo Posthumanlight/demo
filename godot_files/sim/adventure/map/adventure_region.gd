@@ -30,3 +30,14 @@ static func read(reader: JsonReader) -> AdventureRegion:
 	out.start_slot = reader.int_field("start", 0, MAX_PLAYERS)
 	reader.finish()
 	return out
+
+
+## Start slots must be exactly 1, 2, … without gaps or repeats (none at all is fine here).
+static func start_slot_errors(slots: PackedInt32Array) -> PackedStringArray:
+	var sorted := slots.duplicate()
+	sorted.sort()
+	for i in sorted.size():
+		if sorted[i] != i + 1:
+			return PackedStringArray([
+				"start positions must be 1, 2, …, found %s" % ", ".join(Array(sorted).map(str))])
+	return PackedStringArray()

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "three_crowns",
+  "name": "Three Crowns",
+  "description": "Three homelands around one rich heart.",
+  "regions": [
+    {"id": "north", "name": "Northhold", "at": [50, 14], "start": 1, "cities": 1, "nodes": 4, "theme": "grassland", "content": "home", "guard": 1},
+    {"id": "west", "name": "Westhold", "at": [16, 80], "start": 2, "cities": 1, "nodes": 4, "theme": "badlands", "content": "home", "guard": 1},
+    {"id": "east", "name": "Easthold", "at": [84, 80], "start": 3, "cities": 1, "nodes": 4, "theme": "desert", "content": "home", "guard": 1},
+    {"id": "west_march", "name": "West March", "at": [18, 42], "cities": 1, "nodes": [3, 4], "theme": "marsh", "content": "standard", "guard": 2},
+    {"id": "east_march", "name": "East March", "at": [82, 42], "cities": 1, "nodes": [3, 4], "theme": "grassland", "content": "standard", "guard": 2},
+    {"id": "south_march", "name": "South March", "at": [50, 86], "cities": 1, "nodes": [3, 4], "theme": "snowfield", "content": "standard", "guard": 2},
+    {"id": "crown", "name": "The Crown", "at": [50, 52], "cities": 1, "nodes": [4, 5], "theme": "badlands", "content": "rich", "guard": 4}
+  ],
+  "connections": [
+    {"from": "north", "to": "west_march", "crossings": 1, "guard": 2},
+    {"from": "north", "to": "east_march", "crossings": 1, "guard": 2},
+    {"from": "west", "to": "west_march", "crossings": 1, "guard": 2},
+    {"from": "west", "to": "south_march", "crossings": 1, "guard": 2},
+    {"from": "east", "to": "east_march", "crossings": 1, "guard": 2},
+    {"from": "east", "to": "south_march", "crossings": 1, "guard": 2},
+    {"from": "west_march", "to": "crown", "crossings": 1, "guard": 4},
+    {"from": "east_march", "to": "crown", "crossings": 1, "guard": 4},
+    {"from": "south_march", "to": "crown", "crossings": 1, "guard": 4}
+  ]
+}

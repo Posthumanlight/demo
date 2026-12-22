@@ -94,6 +94,8 @@ Not included: underground levels, naval movement, a map editor for players.
 - Starts are exactly 1, 2, … N, with N ≥ 2. The player count is N.
 - Every region can be reached from every other through the connections.
 - Every region has at least one city or control node; the whole map has at most 254 territories.
+- With every `nodes` range at its maximum, the map is at most 192 tiles wide (about 110 territories of the normal size).
+- `id` uses only `a-z`, `0-9` and `_`, and is the file name.
 - Themes and content profiles exist.
 - **Start regions match** in `cities`, `nodes`, `content` and `guard`, and their themes' base terrain costs the same to
   cross. The number of nodes and the list of objects are then rolled **once** and used for all of them.

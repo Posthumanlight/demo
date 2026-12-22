@@ -76,11 +76,7 @@ static func _start_errors(map: AdventureMapDef) -> PackedStringArray:
 	for region in map.regions:
 		if region.start_slot > 0:
 			slots.append(region.start_slot)
-	slots.sort()
-	for i in slots.size():
-		if slots[i] != i + 1:
-			return PackedStringArray(["start positions must be 1, 2, …, found %s" % ", ".join(Array(slots).map(str))])
-	return PackedStringArray()
+	return AdventureRegion.start_slot_errors(slots)
 
 
 ## Exactly the passable tiles belong to a territory; the first tile of each kind of mistake is reported.

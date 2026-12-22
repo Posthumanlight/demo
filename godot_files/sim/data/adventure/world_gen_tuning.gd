@@ -47,6 +47,16 @@ func territory_tiles(is_city: bool) -> int:
 	return city_tiles if is_city else node_tiles
 
 
+## Side of the square map that has `land` walkable tiles at `open_pct`: the nearest multiple of `size_step`, at least
+## `min_size`. May exceed `max_size`; the template check refuses that.
+func map_side(land: int) -> int:
+	var tiles := land * 100 / open_pct
+	var side := min_size
+	while (2 * side + size_step) * (2 * side + size_step) <= 4 * tiles:
+		side += size_step
+	return side
+
+
 func crossing_guard_strength(level: int) -> int:
 	return level * crossing_guard_base
 

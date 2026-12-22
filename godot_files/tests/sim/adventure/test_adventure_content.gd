@@ -110,3 +110,10 @@ func test_tuning_matches_the_spec() -> void:
 	assert_eq(t.crossing_guard_strength(3), 600)
 	assert_eq(t.object_guard_strength(1, 1500), 250)
 	assert_eq(t.validate(), PackedStringArray())
+
+
+func test_map_side_follows_the_land() -> void:
+	var region_land := 330 + 4 * 220
+	for expected: Vector2i in [Vector2i(3, 72), Vector2i(7, 112), Vector2i(9, 128)]:
+		assert_eq(_rules.tuning.map_side(expected.x * region_land), expected.y, "%d regions" % expected.x)
+	assert_eq(_rules.tuning.map_side(10), 48, "never below the smallest size")
