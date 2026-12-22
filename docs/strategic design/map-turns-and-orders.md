@@ -90,40 +90,49 @@ Every phase produces events; the client plays them back as the day's animation (
 
 ## 4. Movement
 
+### 4.1 Movement points and steps
+
+Each army has a daily budget of **movement points** (MP, [armies.md](armies.md)). Every step of its path, one tile to the
+next, costs MP ([adventure-map.md](adventure-map.md) §6); a path may not cost more than the army has for the day.
+
+**There is no time within the day.** MP and terrain decide only how *far* an army gets, never how early it gets there.
+Instead, movement goes by the number of the step: all armies take their first step together, then their second, and so
+on. A step through a swamp is one step, like a step on a road; it only costs more MP. **Proposed.**
+
 ### 4.2 Lock-step resolution
 
-1. Collect every army's step-finish times. The day are all of them, in increasing order.
-2. At each time point, every army whose step finishes then enters its next tile, **all at once**.
-3. Then the contact check (§4.3) runs over the new positions, then visits (§4.5).
-4. An army in contact stops: its remaining path is dropped and its remaining MP is lost for the day.
-5. Repeat until no army has steps left.
+1. In each **step**, every army that still has path left enters its next tile, **all at once**.
+2. Then the contact check (§4.3) runs over the new positions, then visits (§4.5).
+3. An army in contact stops: its remaining path is dropped and its remaining MP is lost for the day.
+4. Repeat until no army has path left. An army whose path is done stands still while the others go on.
 
-Armies that finish a step at the same time point move simultaneously; within a time point, events are listed in
-army-id order, but nothing depends on that order.
+Within a step, events are listed in army-id order, but nothing depends on that order.
 
 ### 4.3 Contact
 
-**Two hostile player armies are in contact when, at any time point, they stand in the same territory**
+**Two hostile player armies are in contact when, after any step, they stand in the same territory**
 ([adventure-map.md](adventure-map.md) §4), wherever they are in it. **Contact with a neutral guard is only on the same
 or directly neighbouring tiles** (8 neighbours). Hostile = at war ([diplomacy.md](diplomacy.md)) or a neutral guard.
 Contact starts a battle (§5).
 
 - **An army defends the whole territory it stands in.** A hostile army can't walk past it; it can only take another
   way through the territory graph.
-- **Swapping territories.** Two hostile armies that cross the same border in opposite directions at the same time point
+- **Swapping territories.** Two hostile armies that cross the same border in opposite directions in the same step
   are in contact too, although they never share a territory. Otherwise they could pass through each other.
   **Proposed.**
 - **Neutral guards** are stationary and only guard their surroundings: walking next to one is a fight, crossing the rest
   of the territory is not. To pass a guarded crossing, an army must beat its guard.
-- **Starting together.** Two hostile armies already in the same territory at the start of the day (e.g. war was declared
-  overnight) are in contact at time 0 if either of them moves. If neither moves, nothing happens. **Proposed.**
+- **Starting together.** Two hostile armies already in the same territory at the start of the day (e.g. war began at
+  the last day end) are in contact before the first step if either of them has a move order. If neither has one, nothing
+  happens. **Proposed.**
 - Own and allied armies never make contact; they may pass through each other's tiles (§2 of
   [adventure-map.md](adventure-map.md)).
 
 ### 4.4 Several armies at once
 
-- All contacts found at the same time point that share an army or a territory form **one battle**. Every army is its own side; diplomacy sets the alliances. Battles already support N sides.
-- An army that comes into contact, at a later time point, with armies already stopped in contact **joins that
+- All contacts found in the same step that share an army or a territory form **one battle**. Every army is its own side;
+  diplomacy sets the alliances. Battles already support N sides.
+- An army that comes into contact, in a later step, with armies already stopped in contact **joins that
   battle**. **Proposed.** It arrives as reinforcement in the same fight rather than causing a second battle the
   same day.
 - Because contact stops movement, **an army fights at most one battle per day** (it may also be the defender of
@@ -131,15 +140,15 @@ Contact starts a battle (§5).
 
 ### 4.5 Visits
 
-- An army that enters an object's visit tile visits it at that time point: it takes a pickup, claims a resource
+- An army that enters an object's visit tile visits it in that step: it takes a pickup, claims a resource
   site, enters a market ([items-and-map-sites.md](items-and-map-sites.md)). A site can also be claimed without an army,
   by an order (§2.1). Entering a node's entrance tile enters
   an own or allied node, or starts a siege of a hostile one ([sieges.md](sieges.md)).
-- Contact is checked **before** visits at each time point: an army that makes contact on a visit tile fights first;
+- Contact is checked **before** visits in each step: an army that makes contact on a visit tile fights first;
   the winner, if it still stands there, visits after the battle (phase 4).
-- **Same visit tile, same time point, not hostile** (own or allied armies): the army with the lowest id visits;
-  for the others the object is already taken. **Proposed.** First by time always wins, regardless of who
-  submitted first.
+- **Same visit tile, same step, not hostile** (own or allied armies): the army with the lowest id visits;
+  for the others the object is already taken. **Proposed.** Otherwise the army that gets there in fewer steps wins,
+  regardless of who submitted first.
 
 ### 4.6 Targets are tiles
 
@@ -151,7 +160,7 @@ to where it expects the enemy to be. Stationary targets (nodes, objects, guards)
 ## 5. Battles
 
 - Every contact (§4.4) and every assault ([sieges.md](sieges.md)) of the day becomes a battle, numbered in a
-  stable order (time point, then lowest army id involved). Each gets its own seed from the match's random
+  stable order (contacts by step, then assaults; ties by the lowest army id involved). Each gets its own seed from the match's random
   generator, one draw per battle in battle-id order.
 - The battle is built from the map situation ([battle-integration.md](battle-integration.md)): the battle map
   from the tile terrain, a side per army, the hero as commander, the stacks as units.
@@ -191,8 +200,8 @@ waits for its players.
 - During phase 1 a player sees only its own pending orders and the state at the start of the day, filtered by its
   fog ([fog-of-war.md](fog-of-war.md)).
 - After resolution each player receives **the day's events filtered by its fog**: it sees an enemy army's steps
-  only while that army is in its vision. The client plays the events back on a timeline (time points in order),
-  so movement, contacts and visits animate in the order they happened.
+  only while that army is in its vision. The client plays the events back step by step, so
+  movement, contacts and visits animate in the order they happened.
 - Battle results reach other players only as far as their fog shows the battle site.
 
 ---
@@ -206,21 +215,9 @@ Hero **H1** (player 1, 12 MP per day) and hero **H2** (player 2, 8 MP), at war, 
 ```
              T1    | T2
 day start:   H1 . . | . . . H2        H1 moves east 3 steps (12 MP), H2 moves west 2 steps (8 MP)
-```
-
-| Step | H1 finishes at | H2 finishes at |
-|------|----------------|----------------|
-| 1 | 4/12 = 1/3 | 4/8 = 1/2 |
-| 2 | 8/12 = 2/3 | 8/8 = 1 |
-| 3 | 12/12 = 1 | — |
-
-Time points: 1/3, 1/2, 2/3, 1.
-
-```
-t = 1/3:     . H1 . | . . . H2        H1 in T1, H2 in T2: no contact
-t = 1/2:     . H1 . | . . H2 .        no contact
-t = 2/3:     . . H1 | . . H2 .        no contact
-t = 1:       . . .  | H1 H2 . .       H1 enters T2, where H2 stands → contact
+step 1:      . H1 . | . . H2 .        H1 in T1, H2 in T2: no contact
+step 2:      . . H1 | . H2 . .        no contact; H2's path is done
+step 3:      . . .  | H1 H2 . .       H1 enters T2, where H2 stands → contact
 ```
 
 H1 and H2 fight on day N; neither moves further. Had H1 ordered only two steps, it would stand at column 2, still in T1:
@@ -242,17 +239,17 @@ one of them enters the other's territory. Submission order plays no part in any 
 
 ## 10. Open questions
 
-(Settled: hostile player armies fight in the same territory, neutral guards on neighbouring tiles (§4.3).)
+(Settled: hostile player armies fight in the same territory, neutral guards on neighbouring tiles (§4.3); there is no
+time within the day (§4.1).)
 
 - Resolve the day as soon as every player is Ready (§1)? (Proposed: yes.)
 - Shared, limited things (§2.3): settled by a random draw from the match generator? An alternative is a rotating
   priority (player order rotated each day, as battle side order is rotated).
-- **Time within the day.** §4.2 and the example (§8) use step-finish times, but the section that defined them (§4.1:
-  spent MP ÷ daily MP) was removed. Is that still the rule?
-- Two hostile armies that swap territories at the same time point (§4.3): in contact? (Proposed: yes.)
+- Armies move step by step, all together, and terrain never delays a step (§4.1)? (Proposed: yes.)
+- Two hostile armies that swap territories in the same step (§4.3): in contact? (Proposed: yes.)
 - Starting the day in the same territory (§4.3): contact only if one of them moves? (Proposed: yes.)
 - Late arrivals join a battle already formed that day (§4.4)? (Proposed: yes.)
-- Same visit tile at the same time, not hostile (§4.5): lowest army id wins? (Proposed: yes; alternative: a draw.)
+- Same visit tile in the same step, not hostile (§4.5): lowest army id wins? (Proposed: yes; alternative: a draw.)
 - No "follow army" orders (§4.6)? (Proposed: none in v1.)
 - What happens when a deadline passes: AI takeover after 3 missed days, AI plays a missed activation (§6)?
   (The two durations themselves are settled: map turn 1 min – unlimited, battle turn 20 s – unlimited.)
