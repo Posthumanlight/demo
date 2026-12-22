@@ -118,7 +118,7 @@ layout → regions → territories → borders → nodes → roads → obstacles
 | Step | What it does |
 |------|--------------|
 | **Layout** | Rolls the node counts, computes the size, turns or mirrors the whole layout (8 ways) and moves every region's position by up to 4 %. |
-| **Regions** | Grows all regions from their positions at once, always extending the one furthest behind its target size. Connected regions must end up touching. |
+| **Regions** | Grows all regions from their positions at the same pace, then divides the land again, with regions that came out too large starting later, until the sizes fit. Connected regions must end up touching. |
 | **Territories** | Spreads the nodes over each region and grows territories the same way. The city takes the most central place. |
 | **Borders** | Decides which territories are linked, raises ridges between the others, and cuts the crossings (§4.1, §4.2). |
 | **Nodes** | Puts each node on the most interior free spot of its territory. |
