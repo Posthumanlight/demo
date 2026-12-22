@@ -142,6 +142,9 @@ A crossing is a straight corridor, 3 tiles wide and 6 long, half in each territo
 stands on the centre tile and is next to all three lanes, so no army gets past without a fight. A second crossing of the
 same connection joins two other territories, as far from the first as possible.
 
+The place is random between neutral regions. For start regions the generator picks one distance per map and takes the
+places that come closest to it, so every player's city is about equally far from its nearest crossing.
+
 ### 4.3 Placing objects
 
 An object may only stand where its footprint **and the ring of tiles around it** are free land of one territory, off the
@@ -201,7 +204,7 @@ The checks read only the finished map, so hand-made maps can use them too.
 
 | Measured per start region | Tolerance |
 |---------------------------|-----------|
-| Travel cost from the city to the 3 nearest control nodes | 25 % |
+| Travel cost from the city to the 3 nearest control nodes of its region | 25 % |
 | Travel cost to the nearest crossing | 25 % |
 | Travel cost to the nearest other start city | 25 % |
 | Walkable tiles | 15 % |
@@ -210,6 +213,16 @@ The checks read only the finished map, so hand-made maps can use them too.
 **Attempts.** The generator tries up to 8 times. It returns the first map that passes the checks and stays within the
 tolerances; if no attempt is fair enough, it returns the correct map with the smallest spread and says so. If no attempt
 even passes the checks, it returns an error with the reasons, and the host picks another seed or template.
+
+**Measured** (generator version 1, seeds 1–50 of each template, development PC with six generators running at once):
+
+| Template | Failed | Fair | Attempts per map | Time per map | Largest file |
+|----------|--------|------|------------------|--------------|--------------|
+| `border_duel` (72×72) | 0 | 50 of 50 | 2.0 | 1.1 s | 5 KB |
+| `three_crowns` (112×112) | 0 | 49 of 50 | 2.5 | 3.1 s | 13 KB |
+| `four_corners` (128×128) | 0 | 50 of 50 | 2.3 | 3.4 s | 17 KB |
+
+The slowest map took 12 s (six attempts and more). `tools/worldgen_preview.gd --sweep` repeats the measurement.
 
 ---
 

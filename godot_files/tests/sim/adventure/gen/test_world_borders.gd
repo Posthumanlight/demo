@@ -95,6 +95,24 @@ func test_guard_on_the_centre_closes_the_crossing() -> void:
 			assert_false(AdventureMapGraph.contacts(ctx.size, closed).has(Vector2i(link.a, link.b)))
 
 
+func test_start_cities_are_equally_far_from_their_nearest_crossing() -> void:
+	for ctx: WorldGenContext in _maps:
+		var open := PackedInt32Array()
+		for owner in ctx.territory_of:
+			open.append(0 if owner == NONE else 1)
+		var distances := PackedInt32Array()
+		for i in ctx.territory_plans.size():
+			var plan: TerritoryPlan = ctx.territory_plans[i]
+			if plan.is_city and ctx.region_spec(plan.region).is_start():
+				var walk := TileSearch.run(ctx.size, open, PackedInt32Array([ctx.index(plan.seat)]))
+				var costs := _crossings(ctx).filter(func(link: TerritoryLink) -> bool:
+					return plan.region in [ctx.territory_plans[link.a].region, ctx.territory_plans[link.b].region]) \
+						.map(func(link: TerritoryLink) -> int: return walk.cost_at(link.centre))
+				distances.append(costs.min())
+		assert_eq(distances.size(), 2)
+		assert_lte(absi(distances[0] - distances[1]) * 100, maxi(distances[0], distances[1]) * 15, str(distances))
+
+
 func test_every_territory_is_in_one_piece() -> void:
 	for ctx: WorldGenContext in _maps:
 		var seeds := PackedInt32Array()

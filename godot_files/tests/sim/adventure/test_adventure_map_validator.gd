@@ -174,3 +174,14 @@ func test_every_territory_can_be_reached() -> void:
 		_set_tile(Vector2i(9, y), &"mountain", AdventureMapDef.NO_TERRITORY)
 	_map.links = []
 	_assert_problems(["territory B can't be reached from territory A"])
+
+
+func test_region_without_territories() -> void:
+	var map := AdventureMapBuilder.doc_example(_rules)
+	var empty := AdventureRegion.new()
+	empty.id = &"nowhere"
+	empty.theme = &"grassland"
+	empty.content = &"home"
+	empty.start_slot = 2
+	map.regions.append(empty)
+	assert_eq(AdventureMapValidator.validate(map, _rules), PackedStringArray(["region 'nowhere' has no territories"]))

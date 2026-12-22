@@ -11,7 +11,7 @@ func run(ctx: WorldGenContext) -> void:
 		return
 	var places := CrossingStamp.all_places(ctx)
 	_raise_ridges(ctx, borders)
-	_cut_crossings(ctx, places)
+	CrossingPlanner.new(ctx, places, _connected_land(ctx)).cut()
 	if ctx.failure.is_empty():
 		_drop_loose_land(ctx)
 		_check_links(ctx)
@@ -63,48 +63,6 @@ func _raise_ridges(ctx: WorldGenContext, borders: Borders) -> void:
 		var pair := Vector2i(mini(own, borders.others[i]), maxi(own, borders.others[i]))
 		if not borders.same_region(pair) or walled_side.get(pair, -1) == own:
 			ctx.territory_of[borders.tiles[i]] = WorldGenContext.NONE
-
-
-func _cut_crossings(ctx: WorldGenContext, places: Dictionary[Vector2i, Array]) -> void:
-	var reached := _connected_land(ctx)
-	var cut: Array[CrossingStamp] = []
-	for link in ctx.template.connections:
-		var usable: Array[CrossingStamp] = []
-		for stamp: CrossingStamp in places.get(Vector2i(mini(link.from, link.to), maxi(link.from, link.to)), []):
-			if _leads_somewhere(ctx, stamp, reached):
-				usable.append(stamp)
-		var first: CrossingStamp = null
-		for number in link.crossings:
-			var free := usable.filter(func(stamp: CrossingStamp) -> bool:
-				return cut.all(func(other: CrossingStamp) -> bool: return not stamp.area().intersects(other.area())))
-			if first != null:
-				free = free.filter(func(stamp: CrossingStamp) -> bool: return not stamp.has_same_ends(first))
-			if free.is_empty():
-				ctx.fail("no place for a %scrossing between the regions '%s' and '%s'" % ["" if first == null else "second ",
-						ctx.region_spec(link.from).id, ctx.region_spec(link.to).id])
-				return
-			var chosen: CrossingStamp = free[ctx.random.roll(0, free.size() - 1)] if first == null \
-					else _farthest(free, first)
-			chosen.apply(ctx)
-			cut.append(chosen)
-			first = chosen
-			ctx.links.append(TerritoryLink.crossing(chosen.from, chosen.to, chosen.cells(), chosen.centre))
-
-
-## Whether both ends open onto land that is connected to their territory's seat.
-static func _leads_somewhere(ctx: WorldGenContext, stamp: CrossingStamp, reached: PackedByteArray) -> bool:
-	for at_start: bool in [true, false]:
-		if not stamp.approach(at_start).any(func(cell: Vector2i) -> bool: return reached[ctx.index(cell)] == 1):
-			return false
-	return true
-
-
-static func _farthest(stamps: Array[CrossingStamp], from: CrossingStamp) -> CrossingStamp:
-	var best := stamps[0]
-	for stamp in stamps:
-		if (stamp.centre - from.centre).length_squared() > (best.centre - from.centre).length_squared():
-			best = stamp
-	return best
 
 
 ## Flood from the seats; a seat that a ridge covered moves to the nearest open tile of its territory.

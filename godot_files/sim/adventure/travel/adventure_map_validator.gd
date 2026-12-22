@@ -17,7 +17,7 @@ static func validate(map: AdventureMapDef, rules: AdventureRules) -> PackedStrin
 	var owner := AdventureMapGraph.walkable_owner(map, costs)
 	var contacts := AdventureMapGraph.contacts(map.size, owner)
 	errors.append_array(_id_errors(map))
-	errors.append_array(_start_errors(map))
+	errors.append_array(_region_errors(map))
 	errors.append_array(_tile_errors(map, rules))
 	errors.append_array(_object_errors(map, rules, costs))
 	errors.append_array(_node_errors(map, rules))
@@ -71,12 +71,19 @@ static func _id_errors(map: AdventureMapDef) -> PackedStringArray:
 	return errors
 
 
-static func _start_errors(map: AdventureMapDef) -> PackedStringArray:
+static func _region_errors(map: AdventureMapDef) -> PackedStringArray:
+	var used: Dictionary[int, bool] = {}
+	for part in map.territories:
+		used[part.region] = true
+	var errors := PackedStringArray()
 	var slots := PackedInt32Array()
-	for region in map.regions:
-		if region.start_slot > 0:
-			slots.append(region.start_slot)
-	return AdventureRegion.start_slot_errors(slots)
+	for i in map.regions.size():
+		if not used.has(i):
+			errors.append("region '%s' has no territories" % map.regions[i].id)
+		if map.regions[i].start_slot > 0:
+			slots.append(map.regions[i].start_slot)
+	errors.append_array(AdventureRegion.start_slot_errors(slots))
+	return errors
 
 
 ## Exactly the passable tiles belong to a territory; the first tile of each kind of mistake is reported.

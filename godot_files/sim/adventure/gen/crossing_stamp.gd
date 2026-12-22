@@ -73,6 +73,14 @@ func approach(at_start: bool) -> Array[Vector2i]:
 	return out
 
 
+## Whether both ends open onto tiles that are 1 in `reached`.
+func leads_to(ctx: WorldGenContext, reached: PackedByteArray) -> bool:
+	for at_start: bool in [true, false]:
+		if not approach(at_start).any(func(cell: Vector2i) -> bool: return reached[ctx.index(cell)] == 1):
+			return false
+	return true
+
+
 func has_same_ends(other: CrossingStamp) -> bool:
 	return (from == other.from and to == other.to) or (from == other.to and to == other.from)
 

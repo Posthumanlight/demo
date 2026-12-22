@@ -65,6 +65,16 @@ func object_guard_strength(level: int, value: int) -> int:
 	return level * (object_guard_base + value / object_guard_value_divisor)
 
 
+## Allowed spread of one of WorldMetrics.FIGURES.
+func tolerance_pct(figure: StringName) -> int:
+	match figure:
+		&"tiles":
+			return tiles_tolerance_pct
+		&"value":
+			return value_tolerance_pct
+	return travel_tolerance_pct
+
+
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if node_tiles < 40 or city_tiles < 40:

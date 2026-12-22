@@ -19,8 +19,7 @@ static func run(template: WorldTemplate, seed_value: int, rules: AdventureRules,
 
 ## The first `count` steps of the generator.
 static func pipeline(count: int) -> Array:
-	return [LayoutStep.new(), RegionStep.new(), TerritoryStep.new(), BorderStep.new(), NodeStep.new(), RoadStep.new(),
-			ObstacleStep.new(), TerrainStep.new(), ObjectStep.new(), GuardStep.new()].slice(0, count)
+	return WorldGenerator.default_steps().slice(0, count)
 
 
 ## A template whose regions are `ids` at `places`, two start regions first; `links` are index pairs.
