@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1_palette")
 colors = Dictionary[StringName, Color]({
-&"road": Color(0.8, 0.69, 0.5, 1),
+&"road": Color(0.68, 0.58, 0.42, 1),
 &"grass": Color(0.45, 0.6, 0.34, 1),
-&"sand": Color(0.86, 0.77, 0.52, 1),
+&"sand": Color(0.72, 0.63, 0.4, 1),
 &"dirt": Color(0.6, 0.47, 0.33, 1),
 &"rough": Color(0.55, 0.53, 0.35, 1),
 &"forest": Color(0.22, 0.42, 0.23, 1),
-&"snow": Color(0.88, 0.91, 0.95, 1),
+&"snow": Color(0.74, 0.78, 0.83, 1),
 &"swamp": Color(0.36, 0.43, 0.34, 1),
 &"water": Color(0.2, 0.4, 0.62, 1),
 &"mountain": Color(0.4, 0.38, 0.38, 1)

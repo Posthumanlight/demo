@@ -4,12 +4,12 @@
   "name": "Three Crowns",
   "description": "Three homelands around one rich heart.",
   "regions": [
-    {"id": "north", "name": "Northhold", "at": [50, 14], "start": 1, "cities": 1, "nodes": 4, "theme": "grassland", "content": "home", "guard": 1},
-    {"id": "west", "name": "Westhold", "at": [16, 80], "start": 2, "cities": 1, "nodes": 4, "theme": "badlands", "content": "home", "guard": 1},
-    {"id": "east", "name": "Easthold", "at": [84, 80], "start": 3, "cities": 1, "nodes": 4, "theme": "desert", "content": "home", "guard": 1},
-    {"id": "west_march", "name": "West March", "at": [18, 42], "cities": 1, "nodes": [3, 4], "theme": "marsh", "content": "standard", "guard": 2},
-    {"id": "east_march", "name": "East March", "at": [82, 42], "cities": 1, "nodes": [3, 4], "theme": "grassland", "content": "standard", "guard": 2},
-    {"id": "south_march", "name": "South March", "at": [50, 86], "cities": 1, "nodes": [3, 4], "theme": "snowfield", "content": "standard", "guard": 2},
+    {"id": "north", "name": "Highmoor", "at": [50, 14], "start": 1, "cities": 1, "nodes": 4, "theme": "grassland", "content": "home", "guard": 1},
+    {"id": "west", "name": "Redcliff", "at": [16, 80], "start": 2, "cities": 1, "nodes": 4, "theme": "badlands", "content": "home", "guard": 1},
+    {"id": "east", "name": "Dunewatch", "at": [84, 80], "start": 3, "cities": 1, "nodes": 4, "theme": "desert", "content": "home", "guard": 1},
+    {"id": "west_march", "name": "The Mire", "at": [18, 42], "cities": 1, "nodes": [3, 4], "theme": "marsh", "content": "standard", "guard": 2},
+    {"id": "east_march", "name": "Oxmoor", "at": [82, 42], "cities": 1, "nodes": [3, 4], "theme": "grassland", "content": "standard", "guard": 2},
+    {"id": "south_march", "name": "Whitepass", "at": [50, 86], "cities": 1, "nodes": [3, 4], "theme": "snowfield", "content": "standard", "guard": 2},
     {"id": "crown", "name": "The Crown", "at": [50, 52], "cities": 1, "nodes": [4, 5], "theme": "badlands", "content": "rich", "guard": 4}
   ],
   "connections": [

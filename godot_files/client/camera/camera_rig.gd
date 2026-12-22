@@ -33,6 +33,7 @@ func _ready() -> void:
 		camera.name = "Camera3D"
 		add_child(camera)
 	camera.fov = profile.fov_degrees
+	camera.near = profile.near_plane
 	_max_distance = profile.min_distance
 
 
@@ -56,6 +57,7 @@ func frame_area(area: Rect2) -> void:
 	_max_distance = maxf(CameraMath.fit_distance(area.size, profile.fov_degrees, profile.fit_margin),
 			profile.min_distance)
 	camera.fov = profile.fov_degrees
+	camera.near = profile.near_plane
 	var centre := area.get_center()
 	target = CameraPose.new(Vector3(centre.x, 0.0, centre.y), 1.0, target.yaw)
 	snap()

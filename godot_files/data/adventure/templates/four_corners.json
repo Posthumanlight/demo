@@ -8,10 +8,10 @@
     {"id": "north_east", "name": "Dustmark", "at": [83, 17], "start": 2, "cities": 1, "nodes": 4, "theme": "badlands", "content": "home", "guard": 1},
     {"id": "south_east", "name": "Sandmark", "at": [83, 83], "start": 3, "cities": 1, "nodes": 4, "theme": "desert", "content": "home", "guard": 1},
     {"id": "south_west", "name": "Fenmark", "at": [17, 83], "start": 4, "cities": 1, "nodes": 4, "theme": "marsh", "content": "home", "guard": 1},
-    {"id": "north", "name": "North March", "at": [50, 16], "cities": 1, "nodes": [3, 4], "theme": "snowfield", "content": "standard", "guard": 2},
-    {"id": "east", "name": "East March", "at": [84, 50], "cities": 1, "nodes": [3, 4], "theme": "desert", "content": "standard", "guard": 2},
-    {"id": "south", "name": "South March", "at": [50, 84], "cities": 1, "nodes": [3, 4], "theme": "marsh", "content": "standard", "guard": 2},
-    {"id": "west", "name": "West March", "at": [16, 50], "cities": 1, "nodes": [3, 4], "theme": "grassland", "content": "standard", "guard": 2},
+    {"id": "north", "name": "Frostgate", "at": [50, 16], "cities": 1, "nodes": [3, 4], "theme": "snowfield", "content": "standard", "guard": 2},
+    {"id": "east", "name": "The Shifting Sands", "at": [84, 50], "cities": 1, "nodes": [3, 4], "theme": "desert", "content": "standard", "guard": 2},
+    {"id": "south", "name": "Reedwater", "at": [50, 84], "cities": 1, "nodes": [3, 4], "theme": "marsh", "content": "standard", "guard": 2},
+    {"id": "west", "name": "Oakenwold", "at": [16, 50], "cities": 1, "nodes": [3, 4], "theme": "grassland", "content": "standard", "guard": 2},
     {"id": "heart", "name": "The Heart", "at": [50, 50], "cities": 1, "nodes": [4, 5], "theme": "badlands", "content": "rich", "guard": 4}
   ],
   "connections": [

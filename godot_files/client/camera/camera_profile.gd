@@ -4,6 +4,8 @@ extends Resource
 
 ## Vertical field of view, in degrees.
 @export var fov_degrees := 45.0
+## Nothing closer to the camera is drawn. Higher values keep flat layers apart at a distance.
+@export var near_plane := 0.05
 ## Camera distance from its focus when fully zoomed in (zoom 0), in world units.
 @export var min_distance := 4.0
 ## Pitch (degrees below the horizon) fully zoomed out (zoom 1) and fully zoomed in (zoom 0).

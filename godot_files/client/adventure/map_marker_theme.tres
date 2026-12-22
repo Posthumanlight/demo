@@ -7,14 +7,14 @@
 script = ExtResource("2_style")
 key = &"city"
 shape = 3
-color = Color(0.86, 0.82, 0.68, 1)
+color = Color(0.72, 0.67, 0.54, 1)
 letter = "C"
 
 [sub_resource type="Resource" id="control_node"]
 script = ExtResource("2_style")
 key = &"control_node"
 shape = 0
-color = Color(0.74, 0.72, 0.66, 1)
+color = Color(0.56, 0.58, 0.63, 1)
 letter = "N"
 
 [sub_resource type="Resource" id="gold_mine"]

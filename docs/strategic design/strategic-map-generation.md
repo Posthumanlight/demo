@@ -53,11 +53,11 @@ Not included: underground levels, naval movement, a map editor for players.
   "name": "Border Duel",
   "description": "Two homelands and a contested middle.",
   "regions": [
-    {"id": "west", "name": "Westmark", "at": [15, 50], "start": 1, "cities": 1, "nodes": 4,
+    {"id": "west", "name": "Alderfell", "at": [15, 50], "start": 1, "cities": 1, "nodes": 4,
      "theme": "grassland", "content": "home", "guard": 1},
     {"id": "middle", "name": "The Scar", "at": [50, 50], "cities": 1, "nodes": [3, 5],
      "theme": "badlands", "content": "rich", "guard": 3},
-    {"id": "east", "name": "Eastmark", "at": [85, 50], "start": 2, "cities": 1, "nodes": 4,
+    {"id": "east", "name": "Bryndale", "at": [85, 50], "start": 2, "cities": 1, "nodes": 4,
      "theme": "grassland", "content": "home", "guard": 1}
   ],
   "connections": [
@@ -71,7 +71,7 @@ Not included: underground levels, naval movement, a map editor for players.
 
 | Field | Meaning |
 |-------|---------|
-| `id`, `name` | Stable id and the name players see. |
+| `id`, `name` | Stable id and the name players see. The layout is turned and mirrored at random, so a name should not mention a direction. |
 | `at` | Rough position of its centre, in percent of the map (x, y). |
 | `start` | The player slot that starts here. Leave it out for a neutral region. |
 | `cities` | Number of cities, 0–3. |
