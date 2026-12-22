@@ -48,6 +48,13 @@ static func territory_rows(map: AdventureMapDef) -> PackedStringArray:
 	return _rows(marks, map.size)
 
 
+## Name for messages: its letter, or its number after the 52nd; "nobody" for NO_TERRITORY.
+static func territory_name(territory: int) -> String:
+	if territory == AdventureMapDef.NO_TERRITORY:
+		return "nobody"
+	return LETTERS[territory] if territory < LETTERS.length() else "#%d" % territory
+
+
 static func _mark(marks: Array[String], map: AdventureMapDef, cell: Vector2i, mark: String) -> void:
 	if map.in_bounds(cell):
 		marks[map.index(cell)] = mark
