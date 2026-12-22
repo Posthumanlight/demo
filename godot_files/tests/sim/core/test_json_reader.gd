@@ -86,3 +86,37 @@ func test_bad_json_reports_the_line() -> void:
 
 func test_root_must_be_an_object() -> void:
 	assert_eq(JsonReader.parse("[1]").errors, PackedStringArray(["expected an object at the top level"]))
+
+
+func test_cells_must_lie_inside_the_grid() -> void:
+	var reader := JsonReader.of({"at": [3.0, 1], "out": [4, 1], "cells": [[1, 2], [3.0, 0]], "bad": [[1, 3]], "no": 5})
+	var size := Vector2i(4, 3)
+	assert_eq(reader.cell_field("at", size), Vector2i(3, 1))
+	assert_eq(reader.cells_field("cells", size), [Vector2i(1, 2), Vector2i(3, 0)] as Array[Vector2i])
+	assert_eq(reader.errors(), PackedStringArray())
+	reader.cell_field("out", size)
+	reader.cells_field("bad", size)
+	reader.cells_field("no", size)
+	assert_eq(reader.errors(), PackedStringArray([
+		"out: expected a point inside 4x3", "bad: expected a list of points inside 4x3",
+		"no: expected a list of points inside 4x3"]))
+
+
+func test_texts_field() -> void:
+	var reader := JsonReader.of({"ids": ["a", "b"], "bad": ["a", 5]})
+	assert_eq(reader.texts_field("ids"), PackedStringArray(["a", "b"]))
+	assert_eq(reader.texts_field("bad"), PackedStringArray())
+	assert_eq(reader.errors(), PackedStringArray(["bad: expected a list of non-empty texts"]))
+
+
+func test_int64_field_keeps_every_bit() -> void:
+	var values := {"max": "9223372036854775807", "min": "-9223372036854775808", "zero": "0"}
+	var reader := JsonReader.of(values)
+	assert_eq(reader.int64_field("max"), 9223372036854775807)
+	assert_eq(reader.int64_field("min"), -9223372036854775807 - 1)
+	assert_eq(reader.int64_field("zero"), 0)
+	assert_eq(reader.errors(), PackedStringArray())
+	for bad: Variant in ["9223372036854775808", "-9223372036854775809", "12a", "", "-", 5.0]:
+		var bad_reader := JsonReader.of({"seed": bad})
+		assert_eq(bad_reader.int64_field("seed"), 0)
+		assert_eq(bad_reader.errors(), PackedStringArray(["seed: expected a 64-bit integer as text"]), str(bad))

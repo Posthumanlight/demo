@@ -31,8 +31,13 @@ static func parse(text: String) -> SimResult:
 				% [json.get_error_line() + 1, json.get_error_message()]]))
 	if not json.data is Dictionary:
 		return SimResult.fail(PackedStringArray(["expected an object at the top level"]))
+	return SimResult.ok(of(json.data))
+
+
+## Root reader of an already parsed object.
+static func of(data: Dictionary) -> JsonReader:
 	var shared: Array[String] = []
-	return SimResult.ok(new(json.data, "", shared))
+	return new(data, "", shared)
 
 
 func errors() -> PackedStringArray:
@@ -45,7 +50,7 @@ func string_field(key: String, default: Variant = null) -> String:
 		return "" if default == null else String(default)
 	var value: Variant = _data[key]
 	if not value is String or ((value as String).is_empty() and default == null):
-		_fail(key, "expected a non-empty text")
+		fail(key, "expected a non-empty text")
 		return ""
 	return value
 
@@ -55,7 +60,7 @@ func int_field(key: String, min_value: int, max_value: int, default: Variant = n
 	if not _has(key, default):
 		return min_value if default == null else int(default)
 	if not _is_int(_data[key], min_value, max_value):
-		_fail(key, "expected an integer from %d to %d" % [min_value, max_value])
+		fail(key, "expected an integer from %d to %d" % [min_value, max_value])
 		return min_value
 	return int(_data[key])
 
@@ -69,7 +74,7 @@ func range_field(key: String, min_value: int, max_value: int) -> Vector2i:
 		return Vector2i(int(value), int(value))
 	if _is_int_pair(value, min_value, max_value) and int(value[0]) <= int(value[1]):
 		return Vector2i(int(value[0]), int(value[1]))
-	_fail(key, "expected an integer or [min, max] from %d to %d" % [min_value, max_value])
+	fail(key, "expected an integer or [min, max] from %d to %d" % [min_value, max_value])
 	return Vector2i(min_value, min_value)
 
 
@@ -79,9 +84,50 @@ func point_field(key: String, min_value: int, max_value: int) -> Vector2i:
 		return Vector2i(min_value, min_value)
 	var value: Variant = _data[key]
 	if not _is_int_pair(value, min_value, max_value):
-		_fail(key, "expected 2 integers from %d to %d" % [min_value, max_value])
+		fail(key, "expected 2 integers from %d to %d" % [min_value, max_value])
 		return Vector2i(min_value, min_value)
 	return Vector2i(int(value[0]), int(value[1]))
+
+
+## A 64-bit integer written as text, because JSON numbers lose precision above 2^53.
+func int64_field(key: String) -> int:
+	if not _has(key, null):
+		return 0
+	if not _is_int64_text(_data[key]):
+		fail(key, "expected a 64-bit integer as text")
+		return 0
+	return (_data[key] as String).to_int()
+
+
+## A pair [x, y] inside a grid of `size`.
+func cell_field(key: String, size: Vector2i) -> Vector2i:
+	if not _has(key, null):
+		return Vector2i.ZERO
+	if not _is_cell(_data[key], size):
+		fail(key, "expected a point inside %dx%d" % [size.x, size.y])
+		return Vector2i.ZERO
+	return SimCodec.decode_cell(_data[key])
+
+
+## A list of pairs [x, y] inside a grid of `size`; empty if any of them is wrong.
+func cells_field(key: String, size: Vector2i) -> Array[Vector2i]:
+	var none: Array[Vector2i] = []
+	if not _has(key, null):
+		return none
+	if not _is_list(_data[key], _is_cell.bind(size)):
+		fail(key, "expected a list of points inside %dx%d" % [size.x, size.y])
+		return none
+	return SimCodec.decode_path(_data[key])
+
+
+## A list of non-empty texts; empty if any of them is wrong.
+func texts_field(key: String) -> PackedStringArray:
+	if not _has(key, null):
+		return PackedStringArray()
+	if not _is_list(_data[key], func(item: Variant) -> bool: return item is String and item != ""):
+		fail(key, "expected a list of non-empty texts")
+		return PackedStringArray()
+	return PackedStringArray(_data[key])
 
 
 ## A list of objects, one reader each, in file order.
@@ -90,7 +136,7 @@ func objects(key: String) -> Array[JsonReader]:
 	if not _has(key, null):
 		return out
 	if not _data[key] is Array:
-		_fail(key, "expected a list")
+		fail(key, "expected a list")
 		return out
 	var items: Array = _data[key]
 	for i in items.size():
@@ -109,22 +155,23 @@ func finish() -> void:
 			_errors.append(("" if _path.is_empty() else _path + ": ") + "unknown key '%s'" % key)
 
 
+## Reports a mistake in one field; for checks that need more than this class knows.
+func fail(key: String, message: String) -> void:
+	_errors.append("%s: %s" % [_place(key), message])
+
+
 ## Marks the key as read; false when it is absent (an error unless there is a default).
 func _has(key: String, default: Variant) -> bool:
 	_read[key] = true
 	if _data.has(key):
 		return true
 	if default == null:
-		_fail(key, MISSING)
+		fail(key, MISSING)
 	return false
 
 
 func _place(key: String) -> String:
 	return key if _path.is_empty() else "%s.%s" % [_path, key]
-
-
-func _fail(key: String, message: String) -> void:
-	_errors.append("%s: %s" % [_place(key), message])
 
 
 static func _is_int(value: Variant, min_value: int, max_value: int) -> bool:
@@ -136,3 +183,20 @@ static func _is_int(value: Variant, min_value: int, max_value: int) -> bool:
 static func _is_int_pair(value: Variant, min_value: int, max_value: int) -> bool:
 	return value is Array and (value as Array).size() == 2 \
 			and _is_int(value[0], min_value, max_value) and _is_int(value[1], min_value, max_value)
+
+
+static func _is_cell(value: Variant, size: Vector2i) -> bool:
+	return _is_int_pair(value, 0, maxi(size.x, size.y) - 1) and int(value[0]) < size.x and int(value[1]) < size.y
+
+
+static func _is_list(value: Variant, is_valid: Callable) -> bool:
+	return value is Array and (value as Array).all(is_valid)
+
+
+static func _is_int64_text(value: Variant) -> bool:
+	if not value is String or not (value as String).is_valid_int():
+		return false
+	var text: String = value
+	var digits := text.trim_prefix("-").trim_prefix("+")
+	var limit := "9223372036854775808" if text.begins_with("-") else "9223372036854775807"
+	return digits.length() < limit.length() or (digits.length() == limit.length() and digits <= limit)
