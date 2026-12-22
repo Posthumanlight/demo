@@ -17,7 +17,7 @@ Map
  └─ Region (data-defined, like a HoMM3 template zone)
      └─ Territory (a connected patch of tiles)
          ├─ Node (exactly one: a control node or a city)
-         ├─ Objects (resource sites, pickups, unique buildings, guards)
+         ├─ Objects (resource sites, pickups, buildings) and neutral guards
          └─ Empty tiles
 ```
 
@@ -36,6 +36,12 @@ Map
   the battle grid (`GridMath`). One step convention in the whole game. **Proposed.**
 - A tile holds at most one army, or one object footprint cell (§5). Own and allied armies may move through each
   other's tiles but never end the day on the same tile (merging is an explicit order, [armies.md](armies.md)).
+- A diagonal step between two blocked tiles is allowed. That is why ridges between territories must also be closed
+  diagonally (§4).
+- **Proportions.** The territory of a control node has about **220 walkable tiles** and 8–10 objects (guards included),
+  a city's about 330 and twice the objects. About 70 % of a map is walkable. A generated map's size follows from its
+  template: 72×72 for 3 regions, 112×112 for 7, 128×128 for 9
+  ([strategic-map-generation.md](strategic-map-generation.md) §2).
 
 ---
 
@@ -46,13 +52,13 @@ A region is a data-defined group of territories. It is the unit the map designer
 
 | Field | Meaning |
 |-------|---------|
-| `id` | Stable id. |
-| `territories` | Its territories (§4). |
+| `id`, `name` | Stable id and the name players see. |
+| `territories` | Its territories (§4); typically 1 city and 3–5 control nodes. |
 | `theme` | Dominant terrain and look (and so the usual battle map preset, [battle-integration.md](battle-integration.md)). |
-| `richness` | How many and which objects it holds (resource sites, pickups, unique buildings). |
-| `guard_level` | Strength of its neutral guards ([neutrals.md](neutrals.md)). |
-| `start_of` | The player slot that starts here, or none. |
-| `reveal_threshold` | Share of its nodes a player must own to know the whole region; default **50 %** ([fog-of-war.md](fog-of-war.md)). |
+| `content` | How many and which objects it holds (resource sites, pickups, buildings). |
+| `guard_level` | Strength of its neutral guards, 0–5 ([neutrals.md](neutrals.md)). |
+| `start_slot` | The player slot that starts here, or none. |
+| `reveal_threshold` | Share of its nodes a player must own to know the whole region; default **50 %** ([fog-of-war.md](fog-of-war.md)). Added to the map data with the fog of war. |
 
 ---
 
@@ -61,13 +67,14 @@ A region is a data-defined group of territories. It is the unit the map designer
 - A territory is a **connected** set of passable tiles (connected by 8-directional steps) around its node.
 - Two territories are **linked** when an army can step directly from a tile of one to a tile of the other.
   The links form the **territory graph**.
-- Inside a region, territories are densely linked (a territory typically borders 2–4 others of its region).
-- Between regions there are only **1–2 crossings**: short corridors where the two regions touch. Crossings are
-  usually guarded ([neutrals.md](neutrals.md)) and are the strategic chokepoints of the map.
+- Inside a region, territories are densely linked (a territory typically borders 2–4 others of its region). A linked
+  border is **open land**; ridges or water stand only between neighbours that are not linked.
+- Regions are walled off from each other. Between them there are only **1–2 crossings**: short corridors where the two
+  regions touch. Crossings are usually guarded ([neutrals.md](neutrals.md)) and are the strategic chokepoints of the
+  map.
 - **The graph is declared, the tiles realise it.** A map (or template) declares the regions, territories and
   their links; the tiles must produce exactly those links: no accidental passage between territories that are
-  not linked, and every declared link walkable. A map check verifies it, as the battle map generator verifies its
-  maps (measure → check). **Proposed.**
+  not linked, and every declared link walkable. A map check verifies it, for generated and hand-made maps alike.
 
 Why a declared graph: the AI, the map generator and the players all reason about territories, so the links must
 be deliberate. A diagonal gap in a mountain ridge must never open an unplanned route between regions.
@@ -76,14 +83,16 @@ be deliberate. A diagonal gap in a mountain ridge must never open an unplanned r
 
 ## 5. Nodes and objects on tiles
 
-- A **node** occupies a small footprint at its territory's centre (Proposed: 2×2 for a control node, 3×3 for a
-  city) with one **entrance tile** in front. Armies interact with a node only by moving onto its entrance:
+- A **node** occupies a small footprint near its territory's centre (2×2 for a control node, 3×3 for a city) with one
+  **entrance tile** in front. Armies interact with a node only by moving onto its entrance:
   entering an own or allied node, or starting a siege of a hostile one ([sieges.md](sieges.md)). The footprint's
   other tiles are impassable.
-- **Objects** work the same way: a footprint (often 1×1) and a **visit tile**. Moving onto the visit tile is the
-  visit (pick up a resource pile, flag a mine, enter a shrine). Pickups vanish when taken.
-- **Neutral guards** stand on a tile next to what they guard and stop armies that come next to them
-  ([map-turns-and-orders.md](map-turns-and-orders.md) §4.3, [neutrals.md](neutrals.md)).
+- **Objects** work the same way: a footprint and a **visit tile**. Moving onto the visit tile is the visit (pick up a
+  resource pile, claim a mine, enter a market). Pickups vanish when taken. What each object does, and how resource
+  sites are claimed with or without an army, is in [items-and-map-sites.md](items-and-map-sites.md).
+- One can always walk around a node or a solid object: the ring of tiles around its footprint is free.
+- **Neutral guards** stand next to the visit tile of what they guard, or in the middle of a crossing, and stop armies
+  that come next to them ([map-turns-and-orders.md](map-turns-and-orders.md) §4.3, [neutrals.md](neutrals.md)).
 - Every node, object and guard has a stable id; ties between them are broken by that id.
 
 ---
@@ -148,22 +157,25 @@ territory tiles, `N` node footprint, `e` node entrance, `$` resource site, `v` i
 
 ---
 
-## 8. Data shape (Proposed)
+## 8. Data shape
 
-- `data/adventure/terrain/<id>.tres`: adventure terrain types (§6).
-- `data/adventure/maps/<id>.tres`: a hand-made map: tile terrain, regions, territories (tile sets), declared
-  links, nodes, objects, guards and player start slots. Generated maps produce the same structure.
-- Definition classes in `sim/data/` beside the battle ones; runtime state in a new `sim/adventure/` (no Nodes,
-  as for battles). Client visuals (models for nodes and objects, terrain textures) live in `client/`, keyed by id.
+- `data/adventure/terrain/<id>.tres`: adventure terrain types (§6). Objects, resources, themes and content profiles
+  lie beside it, templates in `data/adventure/templates/<id>.json`.
+- A map is one `.mwmap` file ([strategic-map-generation.md](strategic-map-generation.md) §7): tile terrain, regions,
+  territories, declared links, nodes, objects, guards and player start slots. Hand-made and generated maps use the same
+  format. It never changes during a match; owners and taken objects are match state.
+- Definition classes are in `sim/data/adventure/`, the map model and the generator in `sim/adventure/` (no Nodes, as for
+  battles). Client visuals (icons, models, terrain textures) live in `client/`, keyed by id.
 
 ---
 
 ## 9. Open questions
 
+(Settled in milestone 16: the declared territory graph, checked against the tiles (§4); open borders inside a region
+(§4); node footprints with one entrance (§5); proportions and map sizes (§2).)
+
 - Square tiles with 8 directions and the battle grid's 2/3 step cost (§2)? Hex tiles would make movement more even,
   but would share nothing with the battle grid. (Proposed: square.)
-- Is the territory graph declared by the map and checked against the tiles (§4)? (Proposed: yes.)
-- Node footprints 2×2 / 3×3 with one entrance (§5)?
 - Terrain move costs (§6): destination tile's cost, values in the table?
 - Underground level, water and ships: out of scope for now? (Proposed: yes, no naval movement in v1.)
 - May armies end the day in a territory they don't own without starting a siege? (Proposed: yes, anywhere

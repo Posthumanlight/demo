@@ -25,12 +25,12 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
 | heroes.md | Hero slots (1/2/3), hiring, experience and levels, defeat, equipment | Planned |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| items-and-map-sites.md | Artifacts, resource sites, pickups, unique map buildings | Planned |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data; artifacts (Planned) | Draft |
 | neutrals.md | Neutral guards and their battles, auto-resolve | Planned |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings | Planned |
 | battle-integration.md | Map contact → battle scenario; battle results → map | Planned |
-| strategic-map-generation.md | Region templates, territory partition, fairness checks | Planned |
+| [strategic-map-generation.md](strategic-map-generation.md) | Templates, generation steps, themes and content, fairness, the map file, preview | Draft |
 
 Faction-specific content (faction resources, build trees, faction laws, hero classes) lives in
 [docs/factions/](../factions/), one file per faction. The strategic docs hold only the generic rules.
@@ -40,7 +40,8 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
 ## 2. Design pillars
 
 1. **Territory is the empire.** Power comes from holding territories: every territory has one node (a control
-   node or a city) and everything inside it (resource sites, empty land) follows that node. The map is read as a
+   node or a city) and its land follows that node. The resource sites in it are claimed one by one, by an army or, if you
+   own the node, with gold and manpower ([items-and-map-sites.md](items-and-map-sites.md) §3). The map is read as a
    network of territories, not as a sea of tiles.
 2. **Few heroes, each one matters.** A player starts with one hero and can never have more than three. Only
    heroes lead armies. Every hero decision (where it goes, what it learns) is significant.
@@ -66,17 +67,17 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
 | **Day** | One strategic turn. All players submit orders, then the server resolves them together ([map-turns-and-orders.md](map-turns-and-orders.md)). 7 days make a **week** (Proposed). |
 | **Tile** | One square of the adventure map. Armies stand and move on tiles. |
 | **Region** | A data-defined area of the map (like a zone in a HoMM3 template): a group of territories with a shared theme, richness and guard strength. |
-| **Territory** | A connected patch of tiles around one node. Every passable tile belongs to exactly one territory. Owning the node owns the territory. |
+| **Territory** | A connected patch of tiles around one node. Every passable tile belongs to exactly one territory. Owning the node owns the territory; its resource sites are claimed separately. |
 | **Node** | The centre of a territory. Two tiers: **control node** (small, 2–3 building choices) and **city** (major, full build tree, recruitment). |
 | **Territory graph** | Territories linked where an army can walk from one to the other. Dense inside a region; between regions only through 1–2 **crossings**. |
 | **Crossing** | A narrow, usually guarded passage linking two territories of different regions (a pass, bridge, gate). |
-| **Object** | Anything else placed on tiles: resource sites, pickups, artifacts, unique buildings, neutral guards ([items-and-map-sites.md](items-and-map-sites.md)). |
+| **Object** | Anything else placed on tiles: resource sites, buildings, pickups, artifacts, neutral guards ([items-and-map-sites.md](items-and-map-sites.md)). |
 | **Army** | A hero and the unit stacks it leads. The only thing that moves on the map. |
 | **Garrison** | Stacks stationed in a node without a hero. They defend it but never move on the map. |
 | **Hero** | A player's character: leads an army, levels up, learns talents, is the army's **commander** in battle ([commanders-in-battle.md](<../combat design/commanders-in-battle.md>)). |
 | **Stack** | A unit type and a creature count, as in battle ([units-and-stats.md](<../combat design/units-and-stats.md>)). |
 | **Recruited size (cadre)** | The most creatures a stack may hold: what its owner actually recruited into it. Losses below it refill from Manpower. |
-| **Contact** | Two hostile armies meeting during movement; it starts a battle. |
+| **Contact** | Two hostile armies in the same territory, or an army next to a neutral guard; it starts a battle. |
 | **Siege** | Taking a hostile node: assault at a disadvantage, or spend 1–3 days building siege weapons first ([sieges.md](sieges.md)). |
 | **Law / edict** | Empire policy. A law occupies a slot until swapped; an edict is temporary ([laws-and-edicts.md](laws-and-edicts.md)). |
 | **Map knowledge / vision** | Knowledge: permanent awareness of terrain, nodes and objects. Vision: live sight of armies. Fog of war treats them separately ([fog-of-war.md](fog-of-war.md)). |

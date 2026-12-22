@@ -1,0 +1,245 @@
+# Strategic map generation
+
+**Status:** Draft, being implemented in milestone 16 (2–4 players). Items marked **Proposed** are listed under *Open
+questions*.
+
+A match needs an adventure map ([adventure-map.md](adventure-map.md)). It is either hand-made or generated from a
+**template**: a small JSON file that says which regions exist, roughly where they lie and how they connect. The
+generator turns a template and a seed into a finished map with borders, crossings, roads, nodes, objects and guards.
+
+---
+
+## 1. Goals
+
+1. **Always a correct map.** The tiles realise exactly the territory graph the map declares, and every node and object
+   can be reached. A map that breaks a rule is never handed out.
+2. **Fair, not mirrored.** Every start region gets the same specification but its own shape. Differences are measured
+   and kept within a tolerance (§6).
+3. **Templates are data.** A new kind of map is a JSON file, without code.
+4. **Stable proportions.** A territory has the same size and the same number of objects on every map; bigger templates
+   make bigger maps.
+5. **Deterministic.** The same template, seed and generator version give the same map. Integer maths only.
+
+Not included: underground levels, naval movement, a map editor for players.
+
+---
+
+## 2. Proportions
+
+| | Control-node territory | City territory |
+|---|---|---|
+| Walkable tiles | about 220 | about 330 |
+| Objects, guards included | 8–10 | 14–18 |
+
+- A typical region has **1 city and 3–5 control nodes**: about 1,200 walkable tiles.
+- About 70 % of a map is walkable. The rest is mountains, water and the map's edge.
+- **The map's size follows from its template:** the walkable tiles of all territories ÷ 70 %, as a square whose side is
+  rounded to the nearest 8 tiles.
+
+| Regions | Map | Players |
+|---------|-----|---------|
+| 3 | 72×72 | 2 |
+| 7 | 112×112 | 3 |
+| 9 | 128×128 | 4 |
+
+---
+
+## 3. Templates
+
+```json
+{
+  "format": 1,
+  "id": "border_duel",
+  "name": "Border Duel",
+  "description": "Two homelands and a contested middle.",
+  "regions": [
+    {"id": "west", "name": "Westmark", "at": [15, 50], "start": 1, "cities": 1, "nodes": 4,
+     "theme": "grassland", "content": "home", "guard": 1},
+    {"id": "middle", "name": "The Scar", "at": [50, 50], "cities": 1, "nodes": [3, 5],
+     "theme": "badlands", "content": "rich", "guard": 3},
+    {"id": "east", "name": "Eastmark", "at": [85, 50], "start": 2, "cities": 1, "nodes": 4,
+     "theme": "grassland", "content": "home", "guard": 1}
+  ],
+  "connections": [
+    {"from": "west", "to": "middle", "crossings": 2, "guard": 3},
+    {"from": "middle", "to": "east", "crossings": 2, "guard": 3}
+  ]
+}
+```
+
+**Region**
+
+| Field | Meaning |
+|-------|---------|
+| `id`, `name` | Stable id and the name players see. |
+| `at` | Rough position of its centre, in percent of the map (x, y). |
+| `start` | The player slot that starts here. Leave it out for a neutral region. |
+| `cities` | Number of cities, 0–3. |
+| `nodes` | Number of control nodes, 0–12, or a range `[min, max]` rolled per map. |
+| `theme` | Terrain look (§5.1). |
+| `content` | Which objects it holds (§5.2). |
+| `guard` | Strength level of its neutral guards, 0–5. 0 = unguarded. |
+
+**Connection**
+
+| Field | Meaning |
+|-------|---------|
+| `from`, `to` | Region ids. |
+| `crossings` | 1 or 2 passages. |
+| `guard` | Strength level of the guard in each passage, 0–5. 0 = open. |
+
+**Rules a template must follow**
+
+- Region ids are unique; a pair of regions has at most one connection, and never a region with itself.
+- Starts are exactly 1, 2, … N, with N ≥ 2. The player count is N.
+- Every region can be reached from every other through the connections.
+- Every region has at least one city or control node; the whole map has at most 254 territories.
+- Themes and content profiles exist.
+- **Start regions match** in `cities`, `nodes`, `content` and `guard`, and their themes' base terrain costs the same to
+  cross. The number of nodes and the list of objects are then rolled **once** and used for all of them.
+- Unknown fields are errors, so a typo is found when the file is loaded.
+
+Every mistake is reported with its place in the file, for example `regions[2].at: expected 2 integers from 0 to 100`.
+
+**Shipped templates:** `border_duel` (2 players, 3 regions), `three_crowns` (3 players, 7 regions), `four_corners`
+(4 players, 9 regions).
+
+---
+
+## 4. Steps
+
+```
+layout → regions → territories → borders → nodes → roads → obstacles → terrain → objects → guards
+       → map → checks → fairness → accept | next attempt | best so far
+```
+
+| Step | What it does |
+|------|--------------|
+| **Layout** | Rolls the node counts, computes the size, turns or mirrors the whole layout (8 ways) and moves every region's position by up to 4 %. |
+| **Regions** | Grows all regions from their positions at once, always extending the one furthest behind its target size. Connected regions must end up touching. |
+| **Territories** | Spreads the nodes over each region and grows territories the same way. The city takes the most central place. |
+| **Borders** | Decides which territories are linked, raises ridges between the others, and cuts the crossings (§4.1, §4.2). |
+| **Nodes** | Puts each node on the most interior free spot of its territory. |
+| **Roads** | Joins the nodes of each region along linked territories, and runs through every crossing. |
+| **Obstacles** | Fills land with extra ridges until each territory has its target size. Never on or next to a road, node or crossing, nor near an open border. |
+| **Terrain** | Paints the theme's base terrain, patches and ridges. |
+| **Objects** | Rolls the content profile and spreads the objects. |
+| **Guards** | One in every guarded crossing, then the most valuable objects. |
+
+### 4.1 Links and ridges
+
+- Territories that touch along at least 5 tiles **inside a region** may be linked. A random set of links always connects
+  the whole region; every other candidate is linked with a 70 % chance.
+- A linked border is open land. Between two territories that touch but aren't linked stands a ridge, so that not even a
+  diagonal step leads across.
+- **Between regions** the ridge is two tiles thick and only crossings lead through.
+
+### 4.2 Crossings
+
+A crossing is a straight corridor, 3 tiles wide and 6 long, half in each territory, with walls on both sides. Its guard
+stands on the centre tile and is next to all three lanes, so no army gets past without a fight. A second crossing of the
+same connection joins two other territories, as far from the first as possible.
+
+### 4.3 Placing objects
+
+An object may only stand where its footprint **and the ring of tiles around it** are walkable, free and off the road
+(the ring may touch a road). One can always walk around such an object, so objects never cut a territory in two.
+
+### 4.4 Guard strength
+
+- Crossing: 200 × the connection's `guard` level.
+- Object: region `guard` level × (100 + value ÷ 10). A gold mine (value 1500) at level 1 has a guard of strength 250.
+- Guards of objects stand at least 2 tiles from roads and node entrances: the roads inside a region are always free.
+
+---
+
+## 5. Themes and content
+
+### 5.1 Themes
+
+Patches are shares of the region's open tiles; ridges are shares of its blocked tiles.
+
+| Theme | Base | Patches | Ridges |
+|-------|------|---------|--------|
+| Grassland | grass | rough 8 %, forest 14 % | mountain 70 %, water 30 % |
+| Badlands | dirt | rough 25 % | mountain |
+| Desert | sand | rough 12 % | mountain 80 %, water 20 % |
+| Marsh | grass | swamp 25 %, forest 10 % | mountain 30 %, water 70 % |
+| Snowfield | snow | forest 15 % | mountain |
+
+### 5.2 Content profiles
+
+Counts per territory. *Guarded* is the share of the objects (without the node) that have a guard.
+
+| Profile | Territory | Sites | Buildings | Pickups | Guarded | Always |
+|---------|-----------|-------|-----------|---------|---------|--------|
+| Home | control node | 2 | 1–2 | 3 | 25 % | |
+| | city | 3–4 | 2 | 4 | 25 % | gold mine, farm |
+| Standard | control node | 2 | 2 | 3 | 30 % | |
+| | city | 4 | 3 | 5 | 30 % | gold mine |
+| Rich | control node | 2–3 | 2 | 4 | 40 % | |
+| | city | 4–5 | 3 | 6 | 40 % | gold mine |
+
+---
+
+## 6. Checks and fairness
+
+**Checks.** A map must pass all of them:
+
+- the structure rules of [adventure-map.md](adventure-map.md) (one node per territory, connected territories, the tiles
+  realise exactly the declared links, everything reachable);
+- every territory has its target size within 20 %;
+- every connection has its number of crossings, and a guard in a crossing really closes it;
+- every territory holds the objects that were rolled for it.
+
+The checks read only the finished map, so hand-made maps can use them too.
+
+**Fairness** compares the start regions. Spread = (largest − smallest) ÷ largest.
+
+| Measured per start region | Tolerance |
+|---------------------------|-----------|
+| Travel cost from the city to the 3 nearest control nodes | 25 % |
+| Travel cost to the nearest crossing | 25 % |
+| Travel cost to the nearest other start city | 25 % |
+| Walkable tiles | 15 % |
+| Total value of its objects | 0 % |
+
+**Attempts.** The generator tries up to 8 times. It returns the first map that passes the checks and stays within the
+tolerances; if no attempt is fair enough, it returns the correct map with the smallest spread and says so. If no attempt
+even passes the checks, it returns an error with the reasons, and the host picks another seed or template.
+
+---
+
+## 7. The map file
+
+A map is stored once per match and never changes. Owners, taken pickups and beaten guards are match state, saved
+separately, so a day's save stays small.
+
+- Extension `.mwmap`: a short header (format version, checksum) and the compressed map. Damaged files are recognised
+  before they are read.
+- Terrain, objects and themes are stored by id. A map that uses an object the game no longer has reports which one.
+- The file also names its template, seed and generator version. Maps are stored, never generated again from the seed, so
+  a newer generator doesn't change an old match.
+- Hand-made maps use the same format.
+
+---
+
+## 8. Preview
+
+The map preview (reached from the battle sandbox's debug buttons) generates, saves and opens maps. It has two views of
+the same map:
+
+- **Tiles:** terrain, roads, nodes, objects and guards, with territory and region borders. Tapping a tile shows what is
+  there.
+- **Global:** regions as coloured areas with their names, cities and control nodes as circles, and lines for the links
+  between them. Crossings are thick lines with the strength of their guard.
+
+---
+
+## 9. Open questions
+
+- Tolerances of §6 and all object counts are first values, to be tuned by playing. **Proposed.**
+- Should players see the template's name and layout before the match starts? (Proposed: yes, the global view without
+  objects.)
+- Player-made templates: the loader is strict enough for them; the folder and the menu come later.
+- 5–8 players: needs new templates (about 176×176 tiles), no new rules.

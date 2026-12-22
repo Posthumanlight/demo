@@ -15,7 +15,7 @@ structure, the order types, simultaneous movement, contact, and when battles hap
 Day N
  1. Orders     every player submits an order set (hidden), then Ready; or the deadline passes
  2. Resolution the server resolves all order sets at once, in fixed phases (§3)
-      a. economy orders         (build, recruit, hire, laws, edicts, trade, army transfers in nodes)
+      a. economy orders         (build, recruit, hire, laws, edicts, trade, claims, army transfers in nodes)
       b. movement               (lock-step, all armies together; visits; contacts)  §4
       c. sieges                 (siege days counted, assaults declared)             sieges.md
  3. Battles    every battle from 2b–2c is played out; the day waits for all of them  §5
@@ -48,6 +48,7 @@ them observe of its effects.
 | Transfer stacks (army ↔ garrison, army ↔ army in the same node) | [armies.md](armies.md) | 2a |
 | Hire / dismiss hero | [heroes.md](heroes.md) | 2a |
 | Set law, issue edict | [laws-and-edicts.md](laws-and-edicts.md) | 2a |
+| Claim a resource site (pay gold and manpower) | [items-and-map-sites.md](items-and-map-sites.md) | 2a |
 | Trade at a market | [resources-and-economy.md](resources-and-economy.md) | 2a |
 | Move army (full tile path) | this doc, §4 | 2b |
 | Build siege weapons / assault | [sieges.md](sieges.md) | 2c |
@@ -102,27 +103,26 @@ army-id order, but nothing depends on that order.
 
 ### 4.3 Contact
 
-**Two hostile player armies are in contact when, they stand in the same region. Contact with the neutral army is only on direct neighbour tiles.
-(8-neighbours).** Hostile = at war ([diplomacy.md](diplomacy.md)) or neutral guards. Contact starts a battle
-(§5).
+**Two hostile player armies are in contact when, at any time point, they stand in the same territory**
+([adventure-map.md](adventure-map.md) §4), wherever they are in it. **Contact with a neutral guard is only on the same
+or directly neighbouring tiles** (8 neighbours). Hostile = at war ([diplomacy.md](diplomacy.md)) or a neutral guard.
+Contact starts a battle (§5).
 
-- Checking adjacency at every time point catches every crossing: each army moves one tile per step, so two
-  armies can't pass or swap through each other without being adjacent at some time point. There is no separate
-  "swap" rule.
-- **Zone of control.** Because adjacency is contact, an army cannot walk past a hostile army; it can only go
-  around it out of reach.
-- **Neutral guards** are stationary armies and follow the same rule: walking next to one is a fight. To pass a
-  guarded crossing, an army must beat its guards.
-- **Starting adjacent.** Two hostile armies already adjacent at the start of the day (e.g. both survived
-  separate battles next to each other) are in contact at time 0 if either of them moves. If neither moves,
-  nothing happens. **Proposed.**
+- **An army defends the whole territory it stands in.** A hostile army can't walk past it; it can only take another
+  way through the territory graph.
+- **Swapping territories.** Two hostile armies that cross the same border in opposite directions at the same time point
+  are in contact too, although they never share a territory. Otherwise they could pass through each other.
+  **Proposed.**
+- **Neutral guards** are stationary and only guard their surroundings: walking next to one is a fight, crossing the rest
+  of the territory is not. To pass a guarded crossing, an army must beat its guard.
+- **Starting together.** Two hostile armies already in the same territory at the start of the day (e.g. war was declared
+  overnight) are in contact at time 0 if either of them moves. If neither moves, nothing happens. **Proposed.**
 - Own and allied armies never make contact; they may pass through each other's tiles (§2 of
   [adventure-map.md](adventure-map.md)).
 
 ### 4.4 Several armies at once
 
-- All contacts found at the same time point that touch each other (share a tile or adjacency) form **one
-  battle**. Every army is its own side; diplomacy sets the alliances. Battles already support N sides.
+- All contacts found at the same time point that share an army or a territory form **one battle**. Every army is its own side; diplomacy sets the alliances. Battles already support N sides.
 - An army that comes into contact, at a later time point, with armies already stopped in contact **joins that
   battle**. **Proposed.** It arrives as reinforcement in the same fight rather than causing a second battle the
   same day.
@@ -131,8 +131,9 @@ army-id order, but nothing depends on that order.
 
 ### 4.5 Visits
 
-- An army that enters an object's visit tile visits it at that time point: it takes a pickup, flags a resource
-  site, enters a shrine ([items-and-map-sites.md](items-and-map-sites.md)). Entering a node's entrance tile enters
+- An army that enters an object's visit tile visits it at that time point: it takes a pickup, claims a resource
+  site, enters a market ([items-and-map-sites.md](items-and-map-sites.md)). A site can also be claimed without an army,
+  by an order (§2.1). Entering a node's entrance tile enters
   an own or allied node, or starts a siege of a hostile one ([sieges.md](sieges.md)).
 - Contact is checked **before** visits at each time point: an army that makes contact on a visit tile fights first;
   the winner, if it still stands there, visits after the battle (phase 4).
@@ -199,10 +200,12 @@ waits for its players.
 ## 8. Worked example
 
 Hero **H1** (player 1, 12 MP per day) and hero **H2** (player 2, 8 MP), at war, on grass (orthogonal step =
-4 MP). Budgets are tiny to keep the example short. Row 0, columns 0–6:
+4 MP). Budgets are tiny to keep the example short. Row 0, columns 0–6; columns 0–2 belong to territory **T1**, columns
+3–6 to **T2**, and the two are linked:
 
 ```
-day start:   H1 . . . . . H2          H1 moves east 3 steps (12 MP), H2 moves west 2 steps (8 MP)
+             T1    | T2
+day start:   H1 . . | . . . H2        H1 moves east 3 steps (12 MP), H2 moves west 2 steps (8 MP)
 ```
 
 | Step | H1 finishes at | H2 finishes at |
@@ -214,15 +217,15 @@ day start:   H1 . . . . . H2          H1 moves east 3 steps (12 MP), H2 moves we
 Time points: 1/3, 1/2, 2/3, 1.
 
 ```
-t = 1/3:   . H1 . . . . H2        distance 5, no contact
-t = 1/2:   . H1 . . . H2 .        distance 4
-t = 2/3:   . . H1 . . H2 .        distance 3
-t = 1:     . . . H1 H2 . .        H1 steps to col 3, H2 to col 4 at the same time point: adjacent → contact
+t = 1/3:     . H1 . | . . . H2        H1 in T1, H2 in T2: no contact
+t = 1/2:     . H1 . | . . H2 .        no contact
+t = 2/3:     . . H1 | . . H2 .        no contact
+t = 1:       . . .  | H1 H2 . .       H1 enters T2, where H2 stands → contact
 ```
 
-H1 and H2 fight on day N; neither moves further. Had H2 ordered only one step, it would stand at column 5 when
-H1 reaches column 3: distance 2, no contact, and the day ends with them two tiles apart. On day N+1 there is a
-fight only if one of them steps next to the other. Submission order plays no part in any of this.
+H1 and H2 fight on day N; neither moves further. Had H1 ordered only two steps, it would stand at column 2, still in T1:
+no contact, and the day ends with them two tiles apart in different territories. On day N+1 there is a fight as soon as
+one of them enters the other's territory. Submission order plays no part in any of this.
 
 ---
 
@@ -239,13 +242,15 @@ fight only if one of them steps next to the other. Submission order plays no par
 
 ## 10. Open questions
 
+(Settled: hostile player armies fight in the same territory, neutral guards on neighbouring tiles (§4.3).)
+
 - Resolve the day as soon as every player is Ready (§1)? (Proposed: yes.)
 - Shared, limited things (§2.3): settled by a random draw from the match generator? An alternative is a rotating
   priority (player order rotated each day, as battle side order is rotated).
-- Contact by adjacency, i.e. a zone of control for every hostile army (§4.3)? It makes walking past an enemy
-  impossible; the alternative (contact only on the same tile) lets armies slip past each other, which simultaneous
-  movement makes feel random.
-- Starting adjacent (§4.3): contact only if one of them moves? (Proposed: yes.)
+- **Time within the day.** §4.2 and the example (§8) use step-finish times, but the section that defined them (§4.1:
+  spent MP ÷ daily MP) was removed. Is that still the rule?
+- Two hostile armies that swap territories at the same time point (§4.3): in contact? (Proposed: yes.)
+- Starting the day in the same territory (§4.3): contact only if one of them moves? (Proposed: yes.)
 - Late arrivals join a battle already formed that day (§4.4)? (Proposed: yes.)
 - Same visit tile at the same time, not hostile (§4.5): lowest army id wins? (Proposed: yes; alternative: a draw.)
 - No "follow army" orders (§4.6)? (Proposed: none in v1.)
