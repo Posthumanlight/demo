@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionThemeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/region_theme_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"snowfield"
+display_name = "Snowfield"
+base = &"snow"
+patches = Dictionary[StringName, int]({
+&"forest": 15
+})
+ridge = Dictionary[StringName, int]({
+&"mountain": 100
+})

@@ -1,0 +1,160 @@
+class_name AdventureRules
+extends RefCounted
+## All adventure-map content, checked and indexed by id: terrain, resources, map objects, region themes, content
+## profiles and the generator's tuning. Created once by a composition root and passed in (no autoload); read-only, so
+## worker threads may share it.
+
+const ROOT := "res://data/adventure/"
+## Terrain that roads are painted with.
+const ROAD := &"road"
+
+var tuning: WorldGenTuning
+
+var _terrains: Dictionary[StringName, Resource] = {}
+var _resources: Dictionary[StringName, Resource] = {}
+var _objects: Dictionary[StringName, Resource] = {}
+var _themes: Dictionary[StringName, Resource] = {}
+var _contents: Dictionary[StringName, Resource] = {}
+var _units: Dictionary[StringName, bool] = {}
+
+
+## SimResult with the rules, or every problem found in the content.
+static func create(content: AdventureContent) -> SimResult:
+	var errors := PackedStringArray()
+	var rules := new()
+	rules.tuning = content.tuning
+	rules._terrains = _index(content.terrains, "terrains", errors)
+	rules._resources = _index(content.resources, "resources", errors)
+	rules._objects = _index(content.objects, "objects", errors)
+	rules._themes = _index(content.themes, "themes", errors)
+	rules._contents = _index(content.contents, "content profiles", errors)
+	for unit_id in content.unit_ids:
+		rules._units[unit_id] = true
+	errors.append_array(rules._validate())
+	return SimResult.ok(rules) if errors.is_empty() else SimResult.fail(errors)
+
+
+## The shipped content. Invalid shipped content is a programming error (covered by tests).
+static func load_default() -> AdventureRules:
+	var result := create(AdventureContent.load_from(ROOT))
+	if not result.is_ok():
+		push_error("invalid shipped adventure content: %s" % [result.errors])
+		return null
+	return result.value
+
+
+## Lookups by id; null for an unknown id.
+func terrain(id: StringName) -> AdventureTerrainDef:
+	return _terrains.get(id)
+
+
+func resource(id: StringName) -> GameResourceDef:
+	return _resources.get(id)
+
+
+func object_def(id: StringName) -> MapObjectDef:
+	return _objects.get(id)
+
+
+func theme(id: StringName) -> RegionThemeDef:
+	return _themes.get(id)
+
+
+func content(id: StringName) -> RegionContentDef:
+	return _contents.get(id)
+
+
+func has_unit(id: StringName) -> bool:
+	return _units.has(id)
+
+
+## Every object id, sorted.
+func object_ids() -> Array[StringName]:
+	return _sorted_ids(_objects)
+
+
+## The objects of a category, sorted by id.
+func objects_in(category: MapObjectDef.Category) -> Array[MapObjectDef]:
+	var out: Array[MapObjectDef] = []
+	for id in object_ids():
+		if object_def(id).category == category:
+			out.append(object_def(id))
+	return out
+
+
+func _validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if tuning == null:
+		errors.append("no generator tuning")
+	else:
+		errors.append_array(tuning.validate())
+	for id in _sorted_ids(_terrains):
+		errors.append_array(terrain(id).validate())
+	if not _terrains.has(ROAD):
+		errors.append("no terrain '%s'" % ROAD)
+	for id in _sorted_ids(_resources):
+		errors.append_array(resource(id).validate())
+	var resource_ids := _sorted_ids(_resources)
+	for id in object_ids():
+		errors.append_array(object_def(id).validate(resource_ids))
+	for category: MapObjectDef.Category in MapObjectDef.Category.values():
+		if objects_in(category).is_empty():
+			errors.append("no object of category %s" % MapObjectDef.Category.keys()[category])
+	for id in _sorted_ids(_themes):
+		errors.append_array(_validate_theme(theme(id)))
+	for id in _sorted_ids(_contents):
+		errors.append_array(_validate_content(content(id)))
+	return errors
+
+
+func _validate_theme(def: RegionThemeDef) -> PackedStringArray:
+	var errors := def.validate()
+	errors.append_array(_validate_terrain_use(def, [def.base], true))
+	errors.append_array(_validate_terrain_use(def, def.patches.keys(), true))
+	errors.append_array(_validate_terrain_use(def, def.ridge.keys(), false))
+	return errors
+
+
+func _validate_terrain_use(def: RegionThemeDef, ids: Array, passable: bool) -> PackedStringArray:
+	var errors := PackedStringArray()
+	for id: StringName in ids:
+		if terrain(id) == null:
+			errors.append("theme '%s': unknown terrain '%s'" % [def.id, id])
+		elif terrain(id).passable != passable:
+			errors.append("theme '%s': '%s' must be %s terrain"
+					% [def.id, id, "a passable" if passable else "an impassable"])
+	return errors
+
+
+func _validate_content(def: RegionContentDef) -> PackedStringArray:
+	var errors := PackedStringArray()
+	for is_city: bool in [false, true]:
+		var part := def.for_territory(is_city)
+		if part == null:
+			errors.append("content '%s': no %s profile" % [def.id, "city" if is_city else "node"])
+			continue
+		for problem in part.validate():
+			errors.append("content '%s': %s" % [def.id, problem])
+		for id in part.required:
+			if object_def(id) == null:
+				errors.append("content '%s': unknown object '%s'" % [def.id, id])
+			elif object_def(id).is_node():
+				errors.append("content '%s': the node '%s' can't be required" % [def.id, id])
+	return errors
+
+
+## Id -> def; a repeated id is an error.
+static func _index(defs: Array, what: String, errors: PackedStringArray) -> Dictionary[StringName, Resource]:
+	var out: Dictionary[StringName, Resource] = {}
+	for def: Resource in defs:
+		var id := StringName(def.get("id"))
+		if out.has(id):
+			errors.append("two %s with id '%s'" % [what, id])
+		out[id] = def
+	return out
+
+
+static func _sorted_ids(index: Dictionary[StringName, Resource]) -> Array[StringName]:
+	var ids := index.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return ids

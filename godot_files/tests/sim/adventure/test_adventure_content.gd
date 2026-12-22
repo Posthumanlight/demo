@@ -1,0 +1,112 @@
+extends GutTest
+## The shipped adventure content (terrain, resources, objects, themes, content profiles, generator tuning) and the
+## registry that checks it (items-and-map-sites.md §6, strategic-map-generation.md §5).
+
+const OBJECT_IDS: Array[StringName] = [
+	&"city", &"control_node", &"farm", &"gold_mine", &"ironworks", &"market", &"mercenary_camp", &"pile_food",
+	&"pile_gold", &"pile_manpower", &"pile_materials", &"pile_metals", &"quarry", &"storehouse", &"training_ground",
+	&"treasure_chest", &"village", &"watchtower",
+]
+
+var _rules := AdventureRules.load_default()
+
+
+func _theme(patches: Dictionary[StringName, int], ridge: Dictionary[StringName, int]) -> RegionThemeDef:
+	var theme := RegionThemeDef.new()
+	theme.id = &"test"
+	theme.base = &"grass"
+	theme.patches = patches
+	theme.ridge = ridge
+	return theme
+
+
+func test_shipped_content_loads() -> void:
+	assert_not_null(_rules)
+	for folder: String in ["terrain", "resources", "objects", "themes", "contents"]:
+		var paths := ContentIndex.files(AdventureRules.ROOT + folder)
+		assert_gt(paths.size(), 0, folder)
+		for path in paths:
+			assert_eq(String(load(path).id) + ".tres", path.get_file(), "file name must match the id")
+
+
+func test_shipped_objects_match_the_spec() -> void:
+	assert_eq(_rules.object_ids(), OBJECT_IDS)
+	var mine := _rules.object_def(&"gold_mine")
+	assert_eq(mine.size, Vector2i(2, 1))
+	assert_eq(mine.entrance, Vector2i(1, 1))
+	assert_eq(mine.value, 1500)
+	assert_eq(mine.describe(), PackedStringArray(["500 gold per day", "Claim: 1000 gold, 20 manpower"]))
+	assert_eq(_rules.object_def(&"storehouse").describe(), PackedStringArray([
+		"+25 % income from resource sites in this territory", "Claim: 500 gold, 5 manpower"]))
+	assert_eq(_rules.object_def(&"watchtower").describe()[0], "Vision radius 8")
+	assert_eq(_rules.object_def(&"market").describe(), PackedStringArray(["Opens the market screen"]))
+	assert_eq(_rules.object_def(&"pile_food").describe(), PackedStringArray(["Visit: 20 food", "Disappears when taken"]))
+	assert_eq(_rules.object_def(&"city").size, Vector2i(3, 3))
+	assert_eq(_rules.object_def(&"control_node").size, Vector2i(2, 2))
+
+
+func test_objects_in_a_category_are_sorted() -> void:
+	var ids: Array[StringName] = []
+	for def in _rules.objects_in(MapObjectDef.Category.SITE):
+		ids.append(def.id)
+	assert_eq(ids, [&"farm", &"gold_mine", &"ironworks", &"quarry", &"village"] as Array[StringName])
+
+
+func test_terrain_costs() -> void:
+	var costs := {&"road": 1, &"grass": 2, &"sand": 2, &"dirt": 2, &"rough": 3, &"forest": 3, &"snow": 3, &"swamp": 4,
+			&"water": 0, &"mountain": 0}
+	for id: StringName in costs:
+		assert_eq(_rules.terrain(id).enter_cost(), costs[id], String(id))
+
+
+func test_battle_presets_exist() -> void:
+	for path in ContentIndex.files(AdventureRules.ROOT + "terrain"):
+		var terrain: AdventureTerrainDef = load(path)
+		if terrain.passable:
+			assert_true(ResourceLoader.exists("res://data/mapgen/presets/%s.tres" % terrain.battle_preset), path)
+
+
+func test_unknown_ids_give_null() -> void:
+	assert_null(_rules.terrain(&"lava"))
+	assert_null(_rules.object_def(&"old_mine"))
+	assert_null(_rules.theme(&"moon"))
+	assert_null(_rules.content(&"none"))
+	assert_true(_rules.has_unit(&"trooper"))
+	assert_false(_rules.has_unit(&"nobody"))
+
+
+func test_theme_percentages() -> void:
+	assert_eq(_theme({&"rough": 60}, {&"mountain": 100}).validate(), PackedStringArray())
+	assert_eq(_theme({&"rough": 40, &"forest": 21}, {&"mountain": 100}).validate(), PackedStringArray([
+		"theme 'test': patches add up to 61 %, at most 60 % allowed"]))
+	assert_eq(_theme({}, {&"mountain": 70}).validate(), PackedStringArray([
+		"theme 'test': ridges add up to 70 %, expected 100 %"]))
+
+
+func test_registry_reports_bad_references() -> void:
+	var content := AdventureContent.load_from(AdventureRules.ROOT)
+	content.themes = [_theme({&"mountain": 5}, {&"lava": 100})]
+	var node := TerritoryContentDef.new()
+	node.required = [&"old_mine"]
+	var profile := RegionContentDef.new()
+	profile.id = &"test"
+	profile.node = node
+	content.contents = [profile]
+	content.resources.append(content.resources[0])
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray([
+		"two resources with id 'food'",
+		"theme 'test': 'mountain' must be a passable terrain",
+		"theme 'test': unknown terrain 'lava'",
+		"content 'test': unknown object 'old_mine'",
+		"content 'test': no city profile",
+	]))
+
+
+func test_tuning_matches_the_spec() -> void:
+	var t := _rules.tuning
+	assert_eq([t.node_tiles, t.city_tiles, t.open_pct, t.size_step, t.link_pct, t.max_attempts],
+			[220, 330, 70, 8, 70, 8])
+	assert_eq([t.travel_tolerance_pct, t.tiles_tolerance_pct, t.value_tolerance_pct], [25, 15, 0])
+	assert_eq(t.crossing_guard_strength(3), 600)
+	assert_eq(t.object_guard_strength(1, 1500), 250)
+	assert_eq(t.validate(), PackedStringArray())

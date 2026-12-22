@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AdventureTerrainDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/adventure_terrain_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rough"
+display_name = "Rough"
+move_cost = 3
+battle_preset = &"chokepoints"
