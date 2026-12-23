@@ -75,6 +75,16 @@ func test_overlay_image_encodes_territory_and_region() -> void:
 	assert_eq(image.get_pixel(9, 1), Color8(2, 2, 0))
 
 
+func test_grid_can_be_turned_off() -> void:
+	var view := _overlay(AdventureMapBuilder.doc_example(_rules))
+	assert_true(view.show_grid, "on by default")
+	assert_eq(view.shader_value(&"show_grid"), true)
+	view.show_grid = false
+	assert_eq(view.shader_value(&"show_grid"), false)
+	view.build(AdventureMapBuilder.crossing_example(_rules), THEME)
+	assert_eq(view.shader_value(&"show_grid"), false, "a new map keeps the choice")
+
+
 func test_rebuild_replaces_the_old_map() -> void:
 	var view := _markers(AdventureMapBuilder.doc_example(_rules))
 	view.build(AdventureMapBuilder.crossing_example(_rules), _rules, THEME)

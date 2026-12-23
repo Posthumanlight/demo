@@ -13,6 +13,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
+#include "res://client/shaders/grid_lines.gdshaderinc"
+
 const int MAX_LAYERS = 16;
 const int KIND_FOOTPRINT = 1;
 const int PATTERN_HATCH = 1;
@@ -84,11 +86,7 @@ void fragment() {
 
 	vec4 acc = vec4(0.0);
 
-	// Grid: a thin line on every cell side (each cell draws its half), faded out as cells get small on screen.
-	vec2 line_px = min(local, vec2(1.0) - local) / px;
-	float line = 1.0 - smoothstep(grid_width_px * 0.5 - 0.5, grid_width_px * 0.5 + 0.5, min(line_px.x, line_px.y));
-	float cell_px = 1.0 / max(px.x, px.y);
-	acc = over(grid_color, line * smoothstep(grid_fade_px.x, grid_fade_px.y, cell_px), acc);
+	acc = over(grid_color, grid_line(local, px, grid_width_px, grid_fade_px), acc);
 
 	ivec2 me = fetch_cell(cell);
 	if (me.x != 0) {

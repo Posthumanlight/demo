@@ -12,6 +12,13 @@ static func distance_at(zoom: float, min_distance: float, max_distance: float) -
 	return min_distance * pow(max_distance / min_distance, zoom)
 
 
+## The zoom at which the camera is `distance` away: the inverse of distance_at, limited to what the zoom can reach.
+static func zoom_for_distance(distance: float, min_distance: float, max_distance: float) -> float:
+	if distance <= min_distance or max_distance <= min_distance:
+		return 0.0
+	return minf(log(distance / min_distance) / log(max_distance / min_distance), 1.0)
+
+
 ## Pitch below the horizon, in radians: flatter when zoomed in.
 static func pitch_at(profile: CameraProfile, zoom: float) -> float:
 	return deg_to_rad(lerpf(profile.pitch_near_degrees, profile.pitch_far_degrees, zoom))

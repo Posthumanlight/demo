@@ -10,6 +10,15 @@ func test_distance_is_exponential() -> void:
 	assert_almost_eq(CameraMath.distance_at(0.5, 4.0, 16.0), 8.0, EPS)
 
 
+func test_zoom_for_distance_inverts_distance_at() -> void:
+	for zoom: float in [0.0, 0.3, 1.0]:
+		var distance := CameraMath.distance_at(zoom, 18.0, 230.0)
+		assert_almost_eq(CameraMath.zoom_for_distance(distance, 18.0, 230.0), zoom, 1e-5)
+	assert_eq(CameraMath.zoom_for_distance(5.0, 18.0, 230.0), 0.0, "nearer than possible")
+	assert_eq(CameraMath.zoom_for_distance(900.0, 18.0, 230.0), 1.0, "farther than possible")
+	assert_eq(CameraMath.zoom_for_distance(30.0, 18.0, 18.0), 0.0, "nothing to zoom")
+
+
 func test_distance_when_board_is_tiny() -> void:
 	assert_almost_eq(CameraMath.distance_at(0.7, 4.0, 3.0), 4.0, EPS)
 

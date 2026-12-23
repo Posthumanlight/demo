@@ -1,7 +1,7 @@
 class_name MapOverlayView
 extends Node3D
-## Who owns the land, drawn over the ground of the adventure-map preview: a tint per region, thin lines between
-## territories and thick ones between regions. One quad drawn by map_overlay.gdshader from a per-tile picture.
+## Drawn over the ground of the adventure map: the tile grid, a tint per region, thin lines between territories and thick
+## ones between regions. One quad drawn by map_overlay.gdshader from a per-tile picture.
 
 const SHADER := preload("res://client/adventure/map_overlay.gdshader")
 ## Size of the shader's colour array.
@@ -13,6 +13,12 @@ var region_fill := 0.18:
 		region_fill = value
 		_material.set_shader_parameter(&"region_fill", value)
 
+## Thin lines around the tiles an army can stand on.
+var show_grid := true:
+	set(value):
+		show_grid = value
+		_material.set_shader_parameter(&"show_grid", value)
+
 var _material := ShaderMaterial.new()
 var _image: Image
 
@@ -21,6 +27,7 @@ func _init() -> void:
 	_material.shader = SHADER
 	_material.render_priority = RenderOrder.OVERLAY
 	_material.set_shader_parameter(&"region_fill", region_fill)
+	_material.set_shader_parameter(&"show_grid", show_grid)
 
 
 func build(map: AdventureMapDef, theme: MapMarkerTheme) -> void:
@@ -48,6 +55,10 @@ func build(map: AdventureMapDef, theme: MapMarkerTheme) -> void:
 ## One pixel per tile: red = territory + 1, green = region + 1, blue = 255 where one can walk.
 func cells_image() -> Image:
 	return _image
+
+
+func shader_value(parameter: StringName) -> Variant:
+	return _material.get_shader_parameter(parameter)
 
 
 ## Impassable tiles count to the nearest territory here, so that borders run along the middle of the ridges.

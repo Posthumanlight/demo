@@ -77,6 +77,29 @@ func test_zoom_at_corner_stays_in_bounds() -> void:
 		rig.zoom_at(5.0, _centre())
 
 
+func test_zoom_to_distance_glides_and_is_clamped() -> void:
+	rig.profile.smoothing = 12.0
+	var focus := rig.target.focus
+	var start := rig.current_distance()
+	rig.zoom_to_distance(6.0)
+	assert_eq(rig.current_distance(), start, "nothing jumps")
+	rig.advance(0.05)
+	assert_between(rig.current_distance(), 6.0, start)
+	rig.advance(10.0)
+	assert_almost_eq(rig.current_distance(), 6.0, 1e-3)
+	assert_eq(rig.target.focus, focus)
+	rig.zoom_to_distance(9999.0)
+	assert_eq(rig.target.zoom, 1.0)
+	rig.zoom_to_distance(0.0)
+	assert_eq(rig.target.zoom, 0.0)
+
+
+func test_zoom_to_distance_does_nothing_on_a_tiny_board() -> void:
+	rig.frame_area(Rect2(0, 0, 1, 1))
+	rig.zoom_to_distance(1.0)
+	assert_eq(rig.target.zoom, 1.0)
+
+
 func test_tiny_board_zoom_is_noop() -> void:
 	rig.frame_area(Rect2(0, 0, 1, 1))
 	var before := rig.camera.global_transform

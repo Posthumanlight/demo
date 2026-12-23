@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1_profile")
 near_plane = 2.0
-min_distance = 12.0
+fov_degrees = 35.0
+min_distance = 18.0
 pitch_far_degrees = 74.0
-pitch_near_degrees = 50.0
+pitch_near_degrees = 55.0
 fit_margin = 0.84
 bounds_margin = 2.0

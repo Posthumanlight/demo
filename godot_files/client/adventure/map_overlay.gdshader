@@ -1,8 +1,10 @@
-// Regions and borders of the adventure-map preview (docs/strategic design/strategic-map-generation.md §8), on one flat
-// quad (OverlaySurface; UV in tiles). `cells`: R = territory + 1, G = region + 1, B = walkable.
+// The tile grid, regions and borders of the adventure map (docs/strategic design/world-map-view.md §3), on one flat quad
+// (OverlaySurface; UV in tiles). `cells`: R = territory + 1, G = region + 1, B = walkable.
 // Compatibility renderer: GLSL ES 3.0 only.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+
+#include "res://client/shaders/grid_lines.gdshaderinc"
 
 uniform sampler2D cells : filter_nearest;
 uniform ivec2 map_size;
@@ -17,6 +19,11 @@ uniform float region_width = 0.24;
 // Lines never get thinner than this on screen.
 uniform float territory_px = 1.0;
 uniform float region_px = 2.5;
+// The grid, on walkable tiles only.
+uniform bool show_grid = true;
+uniform vec4 grid_color : source_color = vec4(0.03, 0.04, 0.03, 0.3);
+uniform float grid_width_px = 1.0;
+uniform vec2 grid_fade_px = vec2(10.0, 24.0);
 
 ivec3 fetch(ivec2 cell) {
 	if (cell.x < 0 || cell.y < 0 || cell.x >= map_size.x || cell.y >= map_size.y) {
@@ -51,8 +58,10 @@ void fragment() {
 			thin = max(thin, band(dist[i], territory_width, territory_px, pixel));
 		}
 	}
+	float grid = show_grid && me.b > 0 ? grid_line(local, px, grid_width_px, grid_fade_px) * grid_color.a : 0.0;
 	// Each region draws its own half of a region border, in a strong version of its colour.
-	vec4 color = vec4(region, fill);
+	vec4 color = vec4(region, grid + fill * (1.0 - grid));
+	color.rgb = color.a > 0.0 ? mix(region, grid_color.rgb, grid / color.a) : region;  // the grid over the tint
 	color = mix(color, territory_line, thin * territory_line.a);
 	color.a = max(color.a, thin * territory_line.a);
 	color.rgb = mix(color.rgb, region * 0.75, thick);
