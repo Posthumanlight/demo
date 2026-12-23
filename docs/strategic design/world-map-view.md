@@ -24,7 +24,8 @@ changes a rule or is stored in a map. How the graphics are made, and what they c
 | Guard | 1×1 | 1.1 | Chest / piles | 1×1 | 0.4 / 0.35 |
 
 - Footprints and entrances are rules ([items-and-map-sites.md](items-and-map-sites.md) §6); heights are looks.
-- **Height rule: nothing hides more than 1 tile of ground behind it at the closest zoom.** A point `depth` tiles in front
+- **Height rule: nothing hides more than 1 tile of ground behind it at the closest zoom**, seen in the middle of the
+  screen (towards the top edge the view is flatter and hides more). A point `depth` tiles in front
   of the north edge of its footprint is at most `(1 + depth) × tan(pitch)` high. This is why a city is low walls around a
   tall keep, and why it holds for mountains too.
 - Until there are models, every object is a block of its real size with a letter. A stand-in hero stands at each start
@@ -85,8 +86,9 @@ ground with a dark bank and foam. Where an army can walk is visible at a glance.
   tiles are decoration and stay low.
 - Decoration keeps clear of roads, crossings, footprints, visit tiles and guards. It is worked out from the map's seed,
   the same for everybody, and is not stored in the map.
-- Terrains blend into each other over about a quarter of a tile, water included: shores are round and never reach more
-  than that into a walkable tile. The tile grid stays readable.
+- Terrains blend into each other along a wavy edge. It strays from the tile's edge by less than a quarter of a tile on
+  most of the land and by about half a tile at most. Shores are round and reach at most a third of a tile into a walkable
+  tile. The tile grid stays readable.
 - **Mountains are one mass of rock**, never rocks standing on a hill: their peaks are part of the relief.
 
 **Relief formula.** `D(tile)` = distance in tiles to the nearest tile that is not a mountain (edge tile = 1, others 0).
@@ -102,10 +104,13 @@ it.
 
 ## 5. Tapping
 
-**What you see is what you tap.** In the 3D look a tap means, in this order:
+**What you see is what you tap.** In the 3D look a tap means the first thing under the finger:
 
-1. the nearest object whose block is under the finger (a city's keep selects the city, not the land behind it);
-2. else the terrain that is seen there (a mountain slope selects the mountain, not the tile behind it).
+- An object's block selects the object: a city's keep means the city, not the land behind it.
+- A mountain slope selects the mountain, not the tile behind it.
+- A tree, bush, rock or ruin selects the tile it grows on. Its real shape counts, so land seen between two trees can still
+  be tapped.
+- Everything else is the ground that is seen there.
 
 In the strategic look only the flat ground counts. The scenery beyond the map's edge is no tile.
 

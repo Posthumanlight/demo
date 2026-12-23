@@ -463,7 +463,7 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
   - Nothing placed may cut the land: objects go only where `SiteFinder.spots` allows (the ring rule), obstacles never on
     `road` or `trail`.
   - **Each barrier is one thing** (mountain, water, dense forest or ruins): `BarrierStretches.find` divides the blocked
-    land, `TerrainStep` gives each stretch one terrain by the theme's shares.
+    land (the back of a thick wall belongs to the wall), `TerrainStep` gives each stretch one terrain by the theme's shares.
   - Bump `WorldGenerator.GENERATOR_VERSION` (now 2) when the golden hashes (`test_world_sweep.gd`) change, and repeat the
     sweep. It is not the battle generator's version.
 - **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules)`,
@@ -479,8 +479,9 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
     every object style.
   - **Ground:** one material for all land. `world_ground.gdshader` blends the 4 nearest tiles, draws roads and water, and
     reads one pixel per tile (`TerrainTiles`). Meshes have no normals: the shader derives them.
-  - `MapObjectView.footprints` says what stands where, `MapBlockMeshes.boxes` how big it is; drawing and tapping
-    (`WorldPicker`: nearest box or land the ray meets) both use them.
+  - `MapObjectView.footprints` says what stands where, `MapBlockMeshes.boxes` how big it is. **What you see is what you
+    tap:** `WorldPicker` takes the first thing the ray meets of these boxes, the relief and the props of `DecorScatter`
+    (their real triangles; a prop means the tile it grows on), all from the same source as the drawing.
   - **Decoration is never saved:** `DecorScatter` works it out from the map's seed, per tile, clear of everything one can
     visit. What blocks an army is always a terrain, never a prop.
   - Budget (UHD 630, 1280x720, largest map): 3D look 16.6 ms, 200 draw calls, 250k triangles; strategic 8 ms, 60 draw
@@ -488,6 +489,7 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
 - **Preview:** `MapPreview` is the composition root; `WorldGenJob` runs the generator on a worker thread (leaving the scene
   cancels the request and waits). The strategic look's graph: `MapGraphModel` (pure) → `MapGraphView`.
   `MapInspector.describe` is the text for a tile.
+- `NodeChildren.clear(node)` (`client/`) empties a view before it is built again.
 - Tests: `AdventureMapBuilder` (`tests/helpers/`) builds maps from ASCII (`doc_example()`, `crossing_example()`).
 
 ### Determinism rules (needed for server authority and replays)

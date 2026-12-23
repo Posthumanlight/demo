@@ -24,9 +24,9 @@ draw calls):
 
 | View | Draw calls | Triangles | Frame time |
 |---|---|---|---|
-| Close (distance 18) | 86 | 120,000 | 9.7 ms |
-| Farthest 3D view (61) | 155 | 221,000 | 13.1 ms |
-| Strategic | 50 | 7,000 | 4.6 ms |
+| Close (distance 18) | 87 | 120,000 | 9.5 ms |
+| Farthest 3D view (61) | 156 | 218,000 | 11.5 ms |
+| Strategic | 50 | 7,000 | 3.8 ms |
 | **Budget, 3D / strategic** | 200 / 60 | 250,000 | 16.6 / 8 ms |
 
 Building the view takes 0.8–1.6 s (budget 2 s). Of a close frame, about 3 ms are fixed, 3 ms the ground, 1.5 ms the overlay

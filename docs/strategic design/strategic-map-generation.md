@@ -179,11 +179,14 @@ A **stretch** is a connected group of blocked tiles that separates the same two 
 
 1. Every blocked tile counts to its nearest territory. Its key is that territory plus the lowest different one among the
    territories its 8 neighbours count to (or itself twice).
-2. Connected blocked tiles (8 directions) with the same key are one stretch. Stretches under 5 tiles join their largest
-   neighbour stretch.
-3. A stretch belongs to the region holding most of its tiles. Largest first, each stretch gets the terrain of that
+2. Connected blocked tiles (8 directions) with the same key are one stretch.
+3. The back of a thick barrier belongs to it: a stretch inside one territory joins the stretch between two territories
+   that most of its tiles touch, if at least half of its tiles touch any. A lake that only meets a mountain range with
+   one side stays a lake.
+4. Stretches under 5 tiles join their largest neighbour stretch.
+5. A stretch belongs to the region holding most of its tiles. Largest first, each stretch gets the terrain of that
    region's theme that is furthest below its share (ties: id order).
-4. The map's edge keeps the theme's most common barrier.
+6. The map's edge keeps the theme's most common barrier.
 
 Painting never changes *which* tiles are blocked, so it can't change a link or a distance.
 

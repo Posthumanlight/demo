@@ -14,7 +14,7 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | Doc | Owns | Status |
 |-----|------|--------|
 | [adventure-map.md](adventure-map.md) | Regions, territories, tiles, terrain and movement costs, crossings, object placement | Draft |
-| [world-map-view.md](world-map-view.md) | How the map looks and is tapped: scale, camera, the two looks, relief, decoration | Draft |
+| [world-map-view.md](world-map-view.md) | How the map looks and is tapped: scale, camera, the two looks, relief, decoration | Implemented |
 | [map-turns-and-orders.md](map-turns-and-orders.md) | The day: order submission, simultaneous resolution, lock-step movement, contact, battles, day end | Draft |
 | control-nodes-and-cities.md | Node tiers, ownership, capture and conversion, friendly territory, node income | Planned |
 | sieges.md | Assaults at a disadvantage, siege-weapon days, garrisons, alerts, relief | Planned |
