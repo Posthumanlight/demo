@@ -3,7 +3,8 @@ extends SceneTree
 ##   godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel]
 ##       [--seed=1] [--states=tiles,global] [--window=WxH]
 ## Saves `<dir>/<template>_<state>_<window width>.png` (`--window=1560x720` is a 19.5:9 phone in landscape) and prints
-## the draw calls of each picture. States:
+## what each picture costs: draw calls, triangles, and the mean and worst time of FRAMES frames without vsync. Run nothing
+## else meanwhile. States:
 ##   tiles         the whole map as tiles
 ##   tiles_zoomed  close to the first player's city
 ##   global        the whole map as regions, nodes and links
@@ -15,6 +16,7 @@ const STATES: Array[String] = ["tiles", "tiles_zoomed", "global", "info"]
 ## Time for the camera and the layout to settle.
 const SETTLE_SECONDS := 0.4
 const CLOSE_ZOOM := 0.25
+const FRAMES := 120
 
 var _preview: MapPreview
 
@@ -35,6 +37,8 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 	var template := StringName(args.get("template", "border_duel"))
 	DirAccess.make_dir_recursive_absolute(String(args["capture"]))
 	DisplayServer.window_set_size(window)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
 	_preview = load(SCENE).instantiate()
 	root.add_child(_preview)
 	await process_frame
@@ -51,9 +55,28 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 		await RenderingServer.frame_post_draw
 		var path := String(args["capture"]).path_join("%s_%s_%d.png" % [template, state, window.x])
 		root.get_texture().get_image().save_png(path)
-		print("saved %s  draw calls %d" % [path,
-				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		print("saved %s  %s" % [path, await _cost()])
 	quit()
+
+
+## What drawing the current picture costs.
+func _cost() -> String:
+	var times := PackedFloat64Array()
+	await process_frame
+	var last := Time.get_ticks_usec()
+	for i in FRAMES:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		last = now
+	times.sort()
+	var sum := 0.0
+	for time in times:
+		sum += time
+	return "draw calls %d  triangles %d  frame %.1f ms (worst %.1f)" % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			sum / FRAMES, times[-1]]
 
 
 func _prepare(state: String) -> void:
