@@ -1,10 +1,15 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://client/battle/lighting/battle_lighting.tscn" id="1_battle"]
+[ext_resource type="Environment" path="res://client/adventure/world/world_environment.tres" id="2_env"]
 
 [node name="WorldLighting" instance=ExtResource("1_battle")]
 
+[node name="WorldEnvironment" parent="." index="0"]
+environment = ExtResource("2_env")
+
 [node name="Sun" parent="." index="1"]
+light_energy = 1.1
 shadow_bias = 0.1
 shadow_normal_bias = 2.0
 directional_shadow_max_distance = 110.0
