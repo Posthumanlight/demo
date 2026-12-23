@@ -40,6 +40,14 @@ M16 generates correct, fair maps, but shows them as a flat colour picture with l
 - **A stand-in hero** stands at each start city's entrance, for scale only.
 - **Grid:** thin lines on walkable tiles, on by default, a button turns it off, fades when zoomed out.
 
+### Changed after Task 4 (your answer to the pictures)
+
+These replace whatever the tasks below still say. Reasons and numbers: `docs/art/strategic-map-graphics.md`.
+
+- **Water is flat**, drawn in the ground shader. No `BASIN` relief, no `TerrainMesher.water`, no `world_water.gdshader`.
+- **Mountains are relief only**, with a much stronger noise. The prop `peak` is dropped: 7 prop kinds.
+- **Shadows:** the flat land casts none; mountains cast from a coarser mesh; the sun's shadow distance follows the camera.
+
 ## Issues to know about
 
 1. **Rivers are borders, not flowing water.** They follow barrier stretches, so a river can end at a mountain. Crossings through water look like causeways. Real rivers with bridges would change links and fairness: a separate milestone.

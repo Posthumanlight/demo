@@ -60,8 +60,8 @@ One continuous zoom, two looks:
 
 ## 4. Terrain
 
-**Walkable land is flat.** Only blocked tiles rise (mountains) or sink (water), so where an army can walk is visible at a
-glance.
+**The land is flat; only mountains rise.** All walkable land lies at height 0, and so does water, which is drawn into the
+ground with a dark bank and foam. Where an army can walk is visible at a glance.
 
 | Terrain | Ground | Relief | Decoration per tile |
 |---|---|---|---|
@@ -71,8 +71,8 @@ glance.
 | forest | forest floor | flat | broadleaf 2–3 (at most 0.9 high, near the tile's edge), bush 20 % |
 | swamp | mud | flat | reeds 70 % (1–3) |
 | road | road strip over the region's base terrain | flat | – |
-| mountain | rock | up to 3.4 | peak 35 % |
-| water | riverbed | down to −0.45 | – |
+| mountain | rock | up to 3.4 | – |
+| water | riverbed, covered by water | flat | – |
 | dense forest | forest floor | flat | conifer 4–5 (1.2–1.5 high) |
 | ruins | rubble | flat | ruined wall 70 %, column 80 % (1–2), rock 40 % |
 
@@ -80,19 +80,17 @@ glance.
   tiles are decoration and stay low.
 - Decoration keeps clear of roads, crossings, footprints, visit tiles and guards. It is worked out from the map's seed,
   the same for everybody, and is not stored in the map.
-- Terrains blend into each other over about a quarter of a tile. The tile grid stays readable.
+- Terrains blend into each other over about a quarter of a tile, water included: shores are round and never reach more
+  than that into a walkable tile. The tile grid stays readable.
+- **Mountains are one mass of rock**, never rocks standing on a hill: their peaks are part of the relief.
 
-**Relief formula.** `D(tile)` = distance in tiles to the nearest tile without that relief (edge tile = 1, others 0).
-`B(p)` = `D` interpolated between tile centres. Height = `slope × max(B − 0.5, 0) × (1 ± noise)`, capped, never above the
-height rule of §1 (`depth` counted from the north edge of the barrier), and exactly 0 anywhere on or touching a walkable
-tile.
+**Relief formula.** `D(tile)` = distance in tiles to the nearest tile that is not a mountain (edge tile = 1, others 0).
+`B(p)` = `D` interpolated between tile centres. Height = `2.2 × max(B − 0.5, 0) × ruggedness`, at most 3.4, never above
+the height rule of §1 (`depth` counted from the north edge of the mountain), and exactly 0 anywhere on or touching a tile
+that is not a mountain. The ruggedness is a noise between 0.4 and 1.8 that changes about every 1½ tiles; it makes the
+peaks and saddles of a ridge.
 
-| | Slope | Noise | Cap |
-|---|---|---|---|
-| Mountain | 2.2 | 25 % | 3.4 |
-| Water | −0.9 | none | −0.45; the surface lies at −0.10 |
-
-Two blocked tiles that touch only diagonally therefore show a gap between them. That is right: an army may walk through
+Two mountain tiles that touch only diagonally therefore show a gap between them. That is right: an army may walk through
 it.
 
 ---

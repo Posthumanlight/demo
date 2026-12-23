@@ -7,15 +7,15 @@ measured. This page keeps the results, so nobody has to repeat the comparison. W
 | Feature | Choice | Status |
 |---|---|---|
 | Ground | Blend the 4 nearest tiles by painted height | Chosen |
-| Water | Drawn flat in the ground shader | **Proposed** (the plan had a sunken bed) |
-| Mountains | Relief mesh plus rock peaks | Chosen |
+| Water | Drawn flat in the ground shader | Chosen |
+| Mountains | Relief mesh only, with strong noise | Chosen |
 | Props | One MultiMesh per prop and 32×32-tile chunk | Chosen |
-| Shadows | Props only, distance follows the camera | Chosen |
+| Shadows | Props and mountains, not the flat land; distance follows the camera | Chosen |
 
 ![The chosen techniques, close view](images/map-close.jpg)
 ![The same map from distance 61, just before the strategic view](images/map-far.jpg)
 
-These are prototypes: colours, the rock texture and the shapes of the props are still rough.
+These are prototypes: the colours and the shapes of the props are still rough, and the mountains cast no shadow yet.
 
 ## How it was measured
 
@@ -26,7 +26,8 @@ These are prototypes: colours, the rock texture and the shapes of the props are 
   calls and triangles are exact and include shadows.
 - Budget: 16.6 ms, 200 draw calls, 250,000 triangles.
 
-"Plan" is the plan's first choice in every row. The rows below it change one thing each, until "Chosen".
+"Plan" is the plan's first choice in every row. The rows below it change one thing each. The last two rows combine the
+choices, without and with mountains casting shadows.
 
 | Variant | Close: calls / triangles / ms | Far: calls / triangles / ms |
 |---|---|---|
@@ -38,10 +39,10 @@ These are prototypes: colours, the rock texture and the shapes of the props are 
 | Chunks of 16 tiles | 98 / 138k / 8 | **254** / **277k** / 10 |
 | Terrain casts no shadow | 52 / 172k / 8 | 108 / **288k** / 10 |
 | No shadows at all | 23 / 89k / 6 | 52 / 142k / 7 |
-| **Chosen** | 36 / 136k / 8–10 | 101 / **273k** / 11–13 |
+| **Chosen**, mountains cast none | 28 / 122k / 9 | 81 / 245k / 11–12 |
+| **Chosen**, mountains cast in full detail | 36 / 157k / 10 | 102 / **341k** / 12–14 |
 
-**The far view is still 9 % over the triangle budget**, though its frame time fits. Task 11 of the plan brings it down
-when the final props exist.
+Mountain shadows in full detail break the triangle budget, so the game draws them from a coarser mesh (see Shadows).
 
 ## Ground
 
@@ -55,7 +56,7 @@ off the grid. All layers are slices of one texture array, so the whole land is o
   the two, so it brings nothing.
 - **Roads** are drawn as lines between road tiles, over the ground. They stay continuous on diagonals.
 - **Textures** come from a script that paints thousands of overlapping brush dabs. This suits every layer but rock, which
-  looks like fur and needs larger, flatter strokes.
+  looked like fur. Rock is made of flat, chiselled planes with dark cracks instead.
 
 Later: more variants per layer, seasonal sets.
 
@@ -77,13 +78,17 @@ Later: flow direction on rivers, reflections of the sky colour.
 
 ## Mountains
 
-![With peaks and with the relief only](images/map-mountains.jpg)
+![Peak props, plain relief and rugged relief](images/map-mountains.jpg)
 
-The relief alone reads as one smooth hill. Peaks give the ridge a silhouette and most of its shadow, for 21 draw calls and
-31,000 triangles in the far view. Two things make them belong together: the same colour, and flat facets on the relief
-(the normal comes from the screen derivatives of the position, so no extra vertices are needed).
+- **Peak props** look out of place: their shape, texture and outline never match the slope they stand on. They also cost
+  21 draw calls and 31,000 triangles in the far view.
+- **The relief alone** is one mass, but with little noise it is a smooth hill.
+- **The relief with strong noise** gives a ridge peaks and saddles for free. Two things make it read as rock: a texture of
+  chiselled planes, and flat facets (the normal comes from the screen derivatives of the position, so no extra vertices
+  are needed).
+- Pyramids sculpted into the relief were tried too: hardly visible after the facets, and three times slower to calculate.
 
-Later: Meshy peaks, snow caps by theme.
+Later: snow caps by theme, single Meshy landmarks.
 
 ## Props
 
@@ -99,8 +104,10 @@ Later: Meshy models (change the mesh, nothing else), wind in the vertex shader.
 
 ![Terrain casting shadows and not](images/map-terrain-shadow.jpg)
 
-- **Terrain casts none.** Drawing the land again for the shadow map cost 170,000 triangles and about 4 ms, and changes
-  under 1 % of the pixels: peaks and trees throw the shadows people notice.
+- **The flat land casts none.** Drawing all the land again for the shadow map cost 170,000 triangles and about 4 ms, and
+  nobody sees the difference.
+- **Mountains must cast**, or they seem to float. In full detail that costs 95,000 triangles in the far view, so their
+  shadow comes from a mesh with half the points in each direction (a quarter of the triangles).
 - **The shadow distance follows the camera** (1.6 × its distance). Up close this saves 33,000 triangles and makes the
   shadows sharper.
 - **One shadow split** is enough. 2 or 4 splits cost 2–6 ms more and look the same from above.
