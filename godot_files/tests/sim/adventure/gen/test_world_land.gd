@@ -122,16 +122,57 @@ func test_terrain_fits_the_land() -> void:
 func test_patches_have_exact_percentages() -> void:
 	for ctx: WorldGenContext in _maps:
 		var open := {0: 0, 1: 0}
-		var blocked := {0: 0, 1: 0}
 		for tile in ctx.terrain.size():
-			if ctx.region_of[tile] in open:
-				if ctx.territory_of[tile] == NONE:
-					blocked[ctx.region_of[tile]] += 1
-				elif ctx.road[tile] == 0:
-					open[ctx.region_of[tile]] += 1
+			if ctx.region_of[tile] in open and ctx.territory_of[tile] != NONE and ctx.road[tile] == 0:
+				open[ctx.region_of[tile]] += 1
 		assert_eq(_terrain_count(ctx, 1, &"rough"), open[1] * 25 / 100, "badlands: 25 % rough")
 		assert_eq(_terrain_count(ctx, 1, &"dirt"), open[1] - open[1] * 25 / 100)
 		assert_eq(_terrain_count(ctx, 0, &"rough"), open[0] * 8 / 100, "grassland: 8 % rough")
 		assert_eq(_terrain_count(ctx, 0, &"forest"), open[0] * 14 / 100, "grassland: 14 % forest")
-		assert_eq(_terrain_count(ctx, 0, &"water"), blocked[0] * 30 / 100, "grassland: 30 % of the ridges are water")
-		assert_eq(_terrain_count(ctx, 1, &"water"), 0)
+
+
+func _stretches(ctx: WorldGenContext) -> Array[PackedInt32Array]:
+	return BarrierStretches.find(ctx.size, ctx.territory_of, ctx.region_of)
+
+
+func test_each_stretch_has_one_terrain() -> void:
+	for ctx: WorldGenContext in _maps:
+		var mixed := 0
+		for stretch in _stretches(ctx):
+			for tile in stretch:
+				mixed += int(ctx.terrain[tile] != ctx.terrain[stretch[0]])
+		assert_eq(mixed, 0)
+
+
+## A stretch goes to the terrain furthest below its share, so no terrain gets more than one stretch too much.
+func test_barrier_shares_stay_near_the_theme() -> void:
+	for ctx: WorldGenContext in _maps:
+		for region in ctx.region_plans.size():
+			var painted: Dictionary[StringName, int] = {}
+			var total := 0
+			var largest := 0
+			for stretch in _stretches(ctx):
+				if BarrierStretches.region_of(stretch, ctx.region_of) == region:
+					var id := ctx.terrain_ids[ctx.terrain[stretch[0]]]
+					painted[id] = painted.get(id, 0) + stretch.size()
+					total += stretch.size()
+					largest = maxi(largest, stretch.size())
+			var shares := _rules.theme(ctx.region_spec(region).theme).ridge
+			for id in painted:
+				assert_true(shares.has(id), "%s belongs to the theme" % id)
+				assert_lte(painted[id] - total * shares[id] / 100, largest, "region %d, %s" % [region, id])
+
+
+func test_the_edge_of_the_map_is_the_most_common_barrier() -> void:
+	# Mountain, in both themes of border_duel.
+	for ctx: WorldGenContext in _maps:
+		var others := 0
+		for tile in ctx.terrain.size():
+			others += int(ctx.region_of[tile] == NONE and ctx.terrain_ids[ctx.terrain[tile]] != &"mountain")
+		assert_eq(others, 0)
+
+
+func test_blocked_tiles_are_the_same_before_and_after_painting() -> void:
+	var duel := WorldGenFixtures.shipped(&"border_duel", _rules)
+	var before := WorldGenFixtures.run(duel, 1, _rules, WorldGenFixtures.pipeline(7)).territory_of
+	assert_eq(WorldGenFixtures.run(duel, 1, _rules, WorldGenFixtures.pipeline(8)).territory_of, before)

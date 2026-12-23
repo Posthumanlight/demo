@@ -35,6 +35,23 @@ static func contacts(size: Vector2i, owner: PackedByteArray) -> Dictionary[Vecto
 	return out
 
 
+## The territory each tile lies nearest to, for walkable tiles their own; NO_TERRITORY if there is no land at all.
+static func nearest_territory(size: Vector2i, territory: PackedByteArray) -> PackedByteArray:
+	var owned := PackedInt32Array()
+	for tile in territory.size():
+		if territory[tile] != AdventureMapDef.NO_TERRITORY:
+			owned.append(tile)
+	var everywhere := PackedInt32Array()
+	everywhere.resize(territory.size())
+	everywhere.fill(1)
+	var source := TileSearch.run(size, everywhere, owned).source
+	var out := territory.duplicate()
+	for tile in out.size():
+		if source[tile] != TileField.UNREACHED:
+			out[tile] = territory[owned[source[tile]]]
+	return out
+
+
 ## The territory layer with NO_TERRITORY wherever `costs` says no army can stand.
 static func walkable_owner(map: AdventureMapDef, costs: PackedInt32Array) -> PackedByteArray:
 	var out := map.territory.duplicate()

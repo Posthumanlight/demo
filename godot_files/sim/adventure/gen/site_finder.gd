@@ -22,12 +22,15 @@ func spots(territory: int, def: MapObjectDef) -> Array[Vector2i]:
 	return out
 
 
-## Footprint and ring. Never reads outside the map: rows are read from the anchor's own tile outward to the first tile
-## that isn't free, and the map's edge never is.
+## Footprint and ring.
 func _is_free(territory: int, tile: int, size: Vector2i) -> bool:
 	var owner := _ctx.territory_of
 	var occupied := _ctx.occupied
 	var width := _ctx.size.x
+	var x0 := tile % width
+	var y0 := tile / width
+	if x0 < 1 or y0 < 1 or x0 + size.x >= width or y0 + size.y >= _ctx.size.y:
+		return false
 	for y in range(-1, size.y + 1):
 		var row := tile + y * width
 		for x in range(-1, size.x + 1):

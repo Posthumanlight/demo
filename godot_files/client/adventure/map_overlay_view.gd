@@ -52,19 +52,12 @@ func cells_image() -> Image:
 
 ## Impassable tiles count to the nearest territory here, so that borders run along the middle of the ridges.
 static func _picture(map: AdventureMapDef) -> Image:
-	var owned := PackedInt32Array()
-	for tile in map.territory.size():
-		if map.territory[tile] != AdventureMapDef.NO_TERRITORY:
-			owned.append(tile)
-	var everywhere := PackedInt32Array()
-	everywhere.resize(map.territory.size())
-	everywhere.fill(1)
-	var nearest := TileSearch.run(map.size, everywhere, owned).source
+	var nearest := AdventureMapGraph.nearest_territory(map.size, map.territory)
 	var bytes := PackedByteArray()
 	bytes.resize(map.territory.size() * 3)
 	for tile in nearest.size():
-		var owner := map.territory[owned[nearest[tile]]] if nearest[tile] != TileField.UNREACHED else -1
-		if owner < 0:
+		var owner := nearest[tile]
+		if owner == AdventureMapDef.NO_TERRITORY:
 			continue
 		bytes[tile * 3] = owner + 1
 		bytes[tile * 3 + 1] = map.territories[owner].region + 1

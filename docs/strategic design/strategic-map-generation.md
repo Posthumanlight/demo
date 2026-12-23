@@ -143,7 +143,8 @@ stands on the centre tile and is next to all three lanes, so no army gets past w
 same connection joins two other territories, as far from the first as possible.
 
 The place is random between neutral regions. For start regions the generator picks one distance per map and takes the
-places that come closest to it, so every player's city is about equally far from its nearest crossing.
+places that come closest to it, so every player's city is about equally far from its nearest crossing. Distances are
+measured from the spot the city will get: from its entrance, around its walls.
 
 ### 4.3 Placing objects
 
@@ -228,15 +229,15 @@ The checks read only the finished map, so hand-made maps can use them too.
 tolerances; if no attempt is fair enough, it returns the correct map with the smallest spread and says so. If no attempt
 even passes the checks, it returns an error with the reasons, and the host picks another seed or template.
 
-**Measured** (generator version 1, seeds 1–50 of each template, development PC with six generators running at once):
+**Measured** (generator version 2, seeds 1–50 of each template, development PC with six generators running at once):
 
 | Template | Failed | Fair | Attempts per map | Time per map | Largest file |
 |----------|--------|------|------------------|--------------|--------------|
-| `border_duel` (72×72) | 0 | 50 of 50 | 2.0 | 1.1 s | 5 KB |
-| `three_crowns` (112×112) | 0 | 49 of 50 | 2.5 | 3.1 s | 13 KB |
-| `four_corners` (128×128) | 0 | 50 of 50 | 2.3 | 3.4 s | 17 KB |
+| `border_duel` (72×72) | 0 | 50 of 50 | 1.4 | 1.0 s | 5 KB |
+| `three_crowns` (112×112) | 0 | 50 of 50 | 2.4 | 3.6 s | 14 KB |
+| `four_corners` (128×128) | 0 | 48 of 50 | 2.7 | 4.7 s | 17 KB |
 
-The slowest map took 12 s (six attempts and more). `tools/worldgen_preview.gd --sweep` repeats the measurement.
+The slowest map took 15 s (all eight attempts). `tools/worldgen_preview.gd --sweep` repeats the measurement.
 
 ---
 

@@ -1,55 +1,76 @@
 class_name TerrainStep
 extends WorldGenStep
-## Paints every tile by its region's theme (strategic-map-generation.md §5.1): the base terrain, patches and ridge terrain
-## in exact percentages where each one's noise is highest, and the roads.
+## Paints every tile by its region's theme (strategic-map-generation.md §5.1): the base terrain, patches in exact
+## percentages where each one's noise is highest, the roads, and one barrier terrain per stretch of blocked tiles.
 
 const PATCH_SALT := 10
-const RIDGE_SALT := 20
 const NOISE_LATTICE := 8
 
 
 func run(ctx: WorldGenContext) -> void:
 	ctx.terrain = ctx.layer(0)
 	var land: Array[PackedInt32Array] = []
-	var walls: Array[PackedInt32Array] = []
 	for i in ctx.region_plans.size():
 		land.append(PackedInt32Array())
-		walls.append(PackedInt32Array())
-	var edge := _nearest_region(ctx)
+	_paint_barriers(ctx)
 	for tile in ctx.terrain.size():
 		if ctx.territory_of[tile] == WorldGenContext.NONE:
-			walls[edge[tile]].append(tile)
-		elif ctx.road[tile] == 1:
+			continue
+		if ctx.road[tile] == 1:
 			ctx.terrain[tile] = _palette_index(ctx, AdventureRules.ROAD)
 		else:
 			land[ctx.region_of[tile]].append(tile)
 	for i in ctx.region_plans.size():
-		var theme := ctx.rules.theme(ctx.region_spec(i).theme)
-		_paint(ctx, land[i], theme.base, theme.patches, PATCH_SALT)
-		# The edge of the map isn't part of the region, so its tiles don't count toward the percentages.
-		var inner := PackedInt32Array()
-		var ridge := _sorted_ids(theme.ridge)
-		for tile in walls[i]:
-			if ctx.region_of[tile] == i:
-				inner.append(tile)
-			else:
-				ctx.terrain[tile] = _palette_index(ctx, _most_common(theme.ridge))
-		var rest := theme.ridge.duplicate()
-		rest.erase(ridge[0])
-		_paint(ctx, inner, ridge[0], rest, RIDGE_SALT)
+		_paint_land(ctx, land[i], _theme(ctx, i))
 
 
-## Everything gets `base`, then each other terrain takes its share where its noise is highest.
-static func _paint(ctx: WorldGenContext, tiles: PackedInt32Array, base: StringName,
-		shares: Dictionary[StringName, int], salt: int) -> void:
-	var base_index := _palette_index(ctx, base)
+## Each stretch is one thing. It gets the terrain of its region's theme that is furthest below its share (ties: id
+## order). The map's edge isn't part of any region: it gets the most common barrier of the region beside it.
+static func _paint_barriers(ctx: WorldGenContext) -> void:
+	var stretches := BarrierStretches.find(ctx.size, ctx.territory_of, ctx.region_of)
+	var owners := PackedInt32Array()
+	var totals := PackedInt32Array()
+	totals.resize(ctx.region_plans.size())
+	for stretch in stretches:
+		owners.append(BarrierStretches.region_of(stretch, ctx.region_of))
+		totals[owners[-1]] += stretch.size()
+	var painted: Array[Dictionary] = []
+	for i in ctx.region_plans.size():
+		painted.append({})
+	for i in stretches.size():
+		var done := painted[owners[i]]
+		var shares := _theme(ctx, owners[i]).ridge
+		var best := &""
+		var best_missing := 0
+		for id in _sorted_ids(shares):
+			var missing: int = totals[owners[i]] * shares[id] - done.get(id, 0) * 100
+			if best == &"" or missing > best_missing:
+				best = id
+				best_missing = missing
+		done[best] = done.get(best, 0) + stretches[i].size()
+		var barrier := _palette_index(ctx, best)
+		for tile in stretches[i]:
+			ctx.terrain[tile] = barrier
+	var edge := _nearest_region(ctx)
+	for tile in ctx.terrain.size():
+		if ctx.region_of[tile] == WorldGenContext.NONE:
+			ctx.terrain[tile] = _palette_index(ctx, _most_common(_theme(ctx, edge[tile]).ridge))
+
+
+static func _theme(ctx: WorldGenContext, region: int) -> RegionThemeDef:
+	return ctx.rules.theme(ctx.region_spec(region).theme)
+
+
+## Everything gets the theme's base, then each patch terrain takes its share where its noise is highest.
+static func _paint_land(ctx: WorldGenContext, tiles: PackedInt32Array, theme: RegionThemeDef) -> void:
+	var base_index := _palette_index(ctx, theme.base)
 	for tile in tiles:
 		ctx.terrain[tile] = base_index
-	var ids := _sorted_ids(shares)
+	var ids := _sorted_ids(theme.patches)
 	for i in ids.size():
-		var left := tiles.size() * shares[ids[i]] / 100
+		var left := tiles.size() * theme.patches[ids[i]] / 100
 		var patch := _palette_index(ctx, ids[i])
-		for tile in WorldGenContext.by_noise(tiles, ctx.noise(salt + i, NOISE_LATTICE)):
+		for tile in WorldGenContext.by_noise(tiles, ctx.noise(PATCH_SALT + i, NOISE_LATTICE)):
 			if left == 0:
 				break
 			if ctx.terrain[tile] == base_index:

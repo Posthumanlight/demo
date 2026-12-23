@@ -12,6 +12,8 @@ patches = Dictionary[StringName, int]({
 &"forest": 10
 })
 ridge = Dictionary[StringName, int]({
-&"mountain": 30,
-&"water": 70
+&"water": 55,
+&"dense_forest": 25,
+&"mountain": 15,
+&"ruins": 5
 })

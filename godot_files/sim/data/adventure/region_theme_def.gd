@@ -1,6 +1,7 @@
 class_name RegionThemeDef
 extends Resource
-## How a region looks: its terrain mix (strategic-map-generation.md §5.1). Percentages are exact on generated maps.
+## How a region looks: its terrain mix (strategic-map-generation.md §5.1). Patch percentages are exact on generated maps;
+## barrier percentages are targets, because a barrier is one thing along its whole length.
 
 const MAX_PATCHES_PCT := 60
 
@@ -10,7 +11,7 @@ const MAX_PATCHES_PCT := 60
 @export var base: StringName
 ## Terrain id -> percent of the region's open tiles painted with it instead of the base.
 @export var patches: Dictionary[StringName, int] = {}
-## Impassable terrain id -> percent of the region's blocked tiles; adds up to 100.
+## Barriers: impassable terrain id -> percent of the region's blocked tiles; adds up to 100.
 @export var ridge: Dictionary[StringName, int] = {}
 
 

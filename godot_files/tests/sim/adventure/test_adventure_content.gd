@@ -55,7 +55,7 @@ func test_objects_in_a_category_are_sorted() -> void:
 
 func test_terrain_costs() -> void:
 	var costs := {&"road": 1, &"grass": 2, &"sand": 2, &"dirt": 2, &"rough": 3, &"forest": 3, &"snow": 3, &"swamp": 4,
-			&"water": 0, &"mountain": 0}
+			&"water": 0, &"mountain": 0, &"dense_forest": 0, &"ruins": 0}
 	for id: StringName in costs:
 		assert_eq(_rules.terrain(id).enter_cost(), costs[id], String(id))
 
@@ -74,6 +74,21 @@ func test_unknown_ids_give_null() -> void:
 	assert_null(_rules.content(&"none"))
 	assert_true(_rules.has_unit(&"trooper"))
 	assert_false(_rules.has_unit(&"nobody"))
+
+
+func test_shipped_barriers_match_the_spec() -> void:
+	var shares := {
+		&"grassland": {&"mountain": 45, &"water": 25, &"dense_forest": 25, &"ruins": 5},
+		&"badlands": {&"mountain": 85, &"ruins": 15},
+		&"desert": {&"mountain": 70, &"water": 15, &"ruins": 15},
+		&"marsh": {&"water": 55, &"dense_forest": 25, &"mountain": 15, &"ruins": 5},
+		&"snowfield": {&"mountain": 75, &"dense_forest": 25},
+	}
+	for id: StringName in shares:
+		var ridge := _rules.theme(id).ridge
+		assert_eq(ridge.size(), shares[id].size(), String(id))
+		for terrain: StringName in shares[id]:
+			assert_eq(ridge.get(terrain, 0), shares[id][terrain], "%s: %s" % [id, terrain])
 
 
 func test_theme_percentages() -> void:

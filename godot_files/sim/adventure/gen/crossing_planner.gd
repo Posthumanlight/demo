@@ -22,9 +22,11 @@ func _init(ctx: WorldGenContext, places: Dictionary[Vector2i, Array], reached: P
 			if stamp.leads_to(ctx, reached):
 				usable.append(stamp)
 		_usable.append(usable)
+	var finder := SiteFinder.new(ctx)
+	var inland := NodeStep.distance_to_border(ctx)
 	for region in ctx.region_plans.size():
 		if ctx.region_spec(region).is_start():
-			_walks[region] = _walk_from_home(region, reached)
+			_walks[region] = _walk_from_home(region, reached, finder, inland)
 	_distance = _common_distance()
 
 
@@ -108,17 +110,25 @@ func _distance_from(region: int, stamp: CrossingStamp) -> int:
 	return nearest
 
 
-## From the seat of the region's first city (of its first territory if it has none).
-func _walk_from_home(region: int, reached: PackedByteArray) -> TileField:
+## From the entrance of the region's first city (of its first territory's node if it has none) and around its walls. The
+## node step comes later, but it will choose the same spot: only the crossings change the land until then.
+func _walk_from_home(region: int, reached: PackedByteArray, finder: SiteFinder, inland: TileField) -> TileField:
 	var enter := PackedInt32Array()
 	enter.resize(reached.size())
 	for tile in reached.size():
 		enter[tile] = 1 if reached[tile] == 1 and _region(_ctx.territory_of[tile]) == region else TileSearch.BLOCKED
-	var home: TerritoryPlan = null
-	for plan in _ctx.territory_plans:
-		if plan.region == region and (home == null or (plan.is_city and not home.is_city)):
-			home = plan
-	return TileSearch.run(_ctx.size, enter, PackedInt32Array([_ctx.index(home.seat)]))
+	var home := -1
+	for i in _ctx.territory_plans.size():
+		if _region(i) == region and (home < 0 or (_ctx.territory_plans[i].is_city and not _ctx.territory_plans[home].is_city)):
+			home = i
+	var start := _ctx.territory_plans[home].seat
+	var anchor := NodeStep.best_spot(_ctx, finder, inland, home)
+	if anchor != NodeStep.NO_SPOT:
+		var node := NodeStep.def_for(_ctx, home)
+		start = node.entrance_cell(anchor)
+		for cell in node.footprint(anchor):
+			enter[_ctx.index(cell)] = TileSearch.BLOCKED
+	return TileSearch.run(_ctx.size, enter, PackedInt32Array([_ctx.index(start)]))
 
 
 func _region(territory: int) -> int:

@@ -5,15 +5,14 @@ const NONE := AdventureMapDef.NO_TERRITORY
 const SEEDS := 8
 
 var _rules := AdventureRules.load_default()
-## border_duel after the border step, seeds 1..SEEDS; attempts that fail are left out.
+## border_duel after the border and node steps, seeds 1..SEEDS; attempts that fail are left out.
 var _maps: Array = []
 
 
 func before_all() -> void:
 	var duel := WorldGenFixtures.shipped(&"border_duel", _rules)
 	for seed_value in range(1, SEEDS + 1):
-		var ctx := WorldGenFixtures.run(duel, seed_value, _rules,
-				[LayoutStep.new(), RegionStep.new(), TerritoryStep.new(), BorderStep.new()])
+		var ctx := WorldGenFixtures.run(duel, seed_value, _rules, WorldGenFixtures.pipeline(5))
 		if ctx.failure.is_empty():
 			_maps.append(ctx)
 
@@ -95,22 +94,25 @@ func test_guard_on_the_centre_closes_the_crossing() -> void:
 			assert_false(AdventureMapGraph.contacts(ctx.size, closed).has(Vector2i(link.a, link.b)))
 
 
+## Measured from the city's real entrance and around its walls. The generator takes the places that come closest to one distance, so it is
+## never exact.
 func test_start_cities_are_equally_far_from_their_nearest_crossing() -> void:
 	for ctx: WorldGenContext in _maps:
 		var open := PackedInt32Array()
-		for owner in ctx.territory_of:
-			open.append(0 if owner == NONE else 1)
+		for tile in ctx.territory_of.size():
+			open.append(0 if ctx.territory_of[tile] == NONE or ctx.occupied[tile] == 1 else 1)
 		var distances := PackedInt32Array()
 		for i in ctx.territory_plans.size():
 			var plan: TerritoryPlan = ctx.territory_plans[i]
 			if plan.is_city and ctx.region_spec(plan.region).is_start():
-				var walk := TileSearch.run(ctx.size, open, PackedInt32Array([ctx.index(plan.seat)]))
+				var walk := TileSearch.run(ctx.size, open, PackedInt32Array([ctx.index(ctx.entrance_of(plan.node))]))
 				var costs := _crossings(ctx).filter(func(link: TerritoryLink) -> bool:
 					return plan.region in [ctx.territory_plans[link.a].region, ctx.territory_plans[link.b].region]) \
 						.map(func(link: TerritoryLink) -> int: return walk.cost_at(link.centre))
 				distances.append(costs.min())
 		assert_eq(distances.size(), 2)
-		assert_lte(absi(distances[0] - distances[1]) * 100, maxi(distances[0], distances[1]) * 15, str(distances))
+		assert_lte(absi(distances[0] - distances[1]) * 100,
+				maxi(distances[0], distances[1]) * _rules.tuning.travel_tolerance_pct, str(distances))
 
 
 func test_every_territory_is_in_one_piece() -> void:

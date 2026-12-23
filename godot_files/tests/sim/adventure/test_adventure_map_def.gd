@@ -109,3 +109,12 @@ func test_ascii_shows_the_doc_example() -> void:
 	var crossing := AdventureMapBuilder.crossing_example(_rules)
 	assert_eq(AdventureMapAscii.feature_rows(crossing, _rules),
 			PackedStringArray(AdventureMapBuilder.CROSSING_FEATURES))
+
+
+func test_blocked_tiles_have_a_nearest_territory() -> void:
+	var map := AdventureMapBuilder.crossing_example(_rules)
+	var nearest := AdventureMapGraph.nearest_territory(map.size, map.territory)
+	assert_eq([nearest[map.index(Vector2i(2, 1))], nearest[map.index(Vector2i(12, 1))]], [0, 1], "their own")
+	assert_eq([nearest[map.index(Vector2i(8, 1))], nearest[map.index(Vector2i(9, 1))]], [0, 1], "the ridge's halves")
+	var nobody := PackedByteArray([AdventureMapDef.NO_TERRITORY, AdventureMapDef.NO_TERRITORY])
+	assert_eq(AdventureMapGraph.nearest_territory(Vector2i(2, 1), nobody), nobody, "no land at all")

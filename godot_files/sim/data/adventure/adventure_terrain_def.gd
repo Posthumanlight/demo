@@ -5,7 +5,7 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
-## Whether armies may enter it (false for mountains and deep water).
+## Whether armies may enter it (false for the barriers: mountain, water, dense forest, ruins).
 @export var passable := true
 ## Multiplies the cost of steps entering this terrain.
 @export_range(1, 10) var move_cost := 1
