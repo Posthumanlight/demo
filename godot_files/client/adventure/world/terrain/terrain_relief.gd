@@ -60,6 +60,19 @@ func lattice_height(x: int, y: int) -> float:
 	return _heights[(y + MARGIN * STEPS) * _stride + x + MARGIN * STEPS]
 
 
+## The lowest of a lattice point and the 8 around it; 0 at the end of the margin.
+func lowest_around(x: int, y: int) -> float:
+	var column := x + MARGIN * STEPS
+	var row := y + MARGIN * STEPS
+	if column < 1 or row < 1 or column >= _stride - 1 or row >= _size.y * STEPS:
+		return 0.0
+	var i := row * _stride + column
+	var above := i - _stride
+	var below := i + _stride
+	return minf(minf(minf(minf(_heights[above - 1], _heights[above]), minf(_heights[above + 1], _heights[i - 1])),
+			minf(minf(_heights[i], _heights[i + 1]), minf(_heights[below - 1], _heights[below]))), _heights[below + 1])
+
+
 func _find_mountains(map: AdventureMapDef, style: WorldStyle) -> void:
 	_size = map.size + Vector2i(MARGIN, MARGIN) * 2
 	_stride = _size.x * STEPS + 1
@@ -75,12 +88,12 @@ func _find_mountains(map: AdventureMapDef, style: WorldStyle) -> void:
 
 
 func _raise(map_size: Vector2i, map_seed: int) -> void:
-	var depth := _tiles_to_the_foot()
+	var depth := TileDepth.inside(_size, _raised)
 	var width := _size.x
 	var noise := FastNoiseLite.new()
 	noise.seed = map_seed & 0x7FFFFFFF
 	noise.frequency = 1.0 / PEAK_SPACING
-	noise.fractal_octaves = 3
+	noise.fractal_octaves = 2
 	# Tiles of mountain to the north of each tile, for the height rule.
 	var behind := PackedInt32Array()
 	behind.resize(_raised.size())
@@ -122,18 +135,3 @@ func _raise(map_size: Vector2i, map_seed: int) -> void:
 					var beyond := maxf(maxf(-px, px - map_size.x), maxf(-py, py - map_size.y))
 					var rim := clampf(1.0 - beyond / MARGIN, 0.0, 1.0)
 					_heights[(ty * STEPS + sy) * _stride + tx * STEPS + sx] = minf(SLOPE * foot * rugged, highest) * rim
-
-
-## Per tile the distance in tiles to the nearest one that is no mountain; 0 on those.
-func _tiles_to_the_foot() -> PackedFloat32Array:
-	var enter := PackedInt32Array()
-	enter.resize(_raised.size())
-	enter.fill(1)
-	var flat := PackedInt32Array()
-	for tile in _raised.size():
-		if _raised[tile] == 0:
-			flat.append(tile)
-	var out := PackedFloat32Array()
-	for cost in TileSearch.run(_size, enter, flat).cost:
-		out.append(maxi(cost, 0) / float(GridMath.ORTHO_COST))
-	return out

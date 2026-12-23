@@ -19,6 +19,10 @@ uniform float region_width = 0.24;
 // Lines never get thinner than this on screen.
 uniform float territory_px = 1.0;
 uniform float region_px = 2.5;
+// The borders are this faint without a tint and full at the tint of the strategic look. On impassable land they start
+// at nothing: there the mountain or the river is the border.
+uniform float faint_borders = 0.25;
+uniform float full_fill = 0.8;
 // The grid, on walkable tiles only.
 uniform bool show_grid = true;
 uniform vec4 grid_color : source_color = vec4(0.03, 0.04, 0.03, 0.3);
@@ -59,6 +63,9 @@ void fragment() {
 		}
 	}
 	float grid = show_grid && me.b > 0 ? grid_line(local, px, grid_width_px, grid_fade_px) * grid_color.a : 0.0;
+	float borders = mix(me.b > 0 ? faint_borders : 0.0, 1.0, clamp(region_fill / full_fill, 0.0, 1.0));
+	thin *= borders;
+	thick *= borders;
 	// Each region draws its own half of a region border, in a strong version of its colour.
 	vec4 color = vec4(region, grid + fill * (1.0 - grid));
 	color.rgb = color.a > 0.0 ? mix(region, grid_color.rgb, grid / color.a) : region;  // the grid over the tint

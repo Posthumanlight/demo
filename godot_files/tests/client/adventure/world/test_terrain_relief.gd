@@ -98,6 +98,18 @@ func test_mountains_respect_the_height_rule() -> void:
 		assert_lte(worst, 1e-4, "%s: height above the rule" % map.name)
 
 
+func test_lowest_point_around() -> void:
+	var relief := _drawn([".....", ".^^^.", ".^^^.", ".^^^.", "....."])
+	var middle := Vector2i(10, 10)  # the lattice point in the middle of the map
+	var expected := INF
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			expected = minf(expected, relief.lattice_height(middle.x + x, middle.y + y))
+	assert_gt(expected, 0.0)
+	assert_eq(relief.lowest_around(middle.x, middle.y), expected)
+	assert_eq(relief.lowest_around(-TerrainRelief.MARGIN * STEPS, 3), 0.0, "at the end of the margin")
+
+
 func test_the_land_goes_on_beyond_the_map() -> void:
 	var relief := _drawn(["^^^^", "^..^", "^..^", "^^^^"])
 	assert_false(relief.is_flat(Vector2i(-1, -1)))

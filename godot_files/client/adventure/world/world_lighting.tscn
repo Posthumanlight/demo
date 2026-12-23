@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://client/battle/lighting/battle_lighting.tscn" id="1_battle"]
+
+[node name="WorldLighting" instance=ExtResource("1_battle")]
+
+[node name="Sun" parent="." index="1"]
+directional_shadow_max_distance = 110.0

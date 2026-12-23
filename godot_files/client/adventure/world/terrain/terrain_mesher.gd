@@ -31,7 +31,8 @@ static func land(relief: TerrainRelief, area: Rect2i) -> Array:
 	return _surface(points, index)
 
 
-## The mountains in `area` with fewer points, to cast their shadows.
+## The mountains in `area` with fewer points, to cast their shadows. Each point lies as low as the lowest one around it, so
+## that the larger triangles stay inside the mountain and don't darken it.
 static func mountain_shadow(relief: TerrainRelief, area: Rect2i) -> Array:
 	var points := PackedVector3Array()
 	var index := PackedInt32Array()
@@ -39,6 +40,8 @@ static func mountain_shadow(relief: TerrainRelief, area: Rect2i) -> Array:
 		for x in range(area.position.x, area.end.x):
 			if not relief.is_flat(Vector2i(x, y)):
 				_add_squares(points, index, relief, Vector2i(x, y), SHADOW_STEPS)
+	for i in points.size():
+		points[i].y = relief.lowest_around(roundi(points[i].x * STEPS), roundi(points[i].z * STEPS))
 	return _surface(points, index)
 
 
