@@ -12,8 +12,10 @@ Status: early stage. The tactical battle sim is built (grid, terrain, units and 
 damage, turns, triggers, abilities, objectives and victory points, random battle maps, animated 3D unit models)
 with a playable sandbox and a zoom/pan camera, and a deployment phase (turn 0) on maps with deploy zones
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map).
-Adventure maps can be generated from templates, saved, opened and looked at (`client/adventure/map_preview.tscn`, the
-sandbox's debug button *World map*), but nothing happens on them yet: no match state, armies or days. The strategic
+Adventure maps can be generated from templates, saved, opened and looked at as they will look in the game (textured
+terrain, objects at their real size as placeholder blocks, a zoom from close up to a strategic view;
+`client/adventure/map_preview.tscn`, the sandbox's debug button *World map*), but nothing happens on them yet: no match
+state, armies or days. The strategic
 rules, server, AI and multiplayer below are the **target design**; create missing directories following it. No export
 presets yet.
 
@@ -55,7 +57,8 @@ Target layout under `godot_files/`:
 - `ai/`: AI players. They read sim state and emit the **same order objects** a human would submit. AI runs on
   the server and takes its activations or map orders as soon as it is its turn.
 - `assets/`: models (`.glb`), textures, audio. Unit models: `assets/units/<faction>/<family>/<id>.glb`
-  (+ the extracted texture), imported through the unit pipeline (see Assets).
+  (+ the extracted texture), imported through the unit pipeline (see Assets). `assets/world/`: the adventure map's
+  ground textures and props, made by the scripts in `raw_assets/world/`.
 - `data/`: rules data as `.tres` Resources (terrain types, unit types, maps, scenarios). The definition classes
   live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
   Units are nested by **faction and family**: `data/units/<faction>/<family>/<id>.tres` (a family = a base unit
@@ -428,7 +431,8 @@ Target layout under `godot_files/`:
 ### Adventure map: how it fits together
 
 Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-sites.md` (objects),
-`strategic-map-generation.md` (templates, generator, fairness, file, preview).
+`strategic-map-generation.md` (templates, generator, fairness, file, preview), `world-map-view.md` (scale, camera, looks,
+tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, their budget, how to add things).
 
 - **Map and match are separate.** `AdventureMapDef` (`sim/adventure/map/`) is written once and never changes during a
   match: terrain and territory layers (one byte per tile), regions, territories (exactly one node each), links, objects,
@@ -458,13 +462,32 @@ Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-site
   - Randomness only through `ctx.random` (`MapGenRandom`) and `ctx.noise(salt, lattice)`; each use has its own salt.
   - Nothing placed may cut the land: objects go only where `SiteFinder.spots` allows (the ring rule), obstacles never on
     `road` or `trail`.
-  - Bump `WorldGenerator.GENERATOR_VERSION` (now 1) when the golden hashes (`test_world_sweep.gd`) change, and repeat the
+  - **Each barrier is one thing** (mountain, water, dense forest or ruins): `BarrierStretches.find` divides the blocked
+    land, `TerrainStep` gives each stretch one terrain by the theme's shares.
+  - Bump `WorldGenerator.GENERATOR_VERSION` (now 2) when the golden hashes (`test_world_sweep.gd`) change, and repeat the
     sweep. It is not the battle generator's version.
-- **Preview** (`client/adventure/`, client-only): `MapPreview` is the composition root; `WorldGenJob` runs the generator
-  on a worker thread (leaving the scene cancels the request and waits). Tiles: `GroundView` + `MapOverlayView` (borders,
-  one quad) + `MapMarkerView` (tokens, one `MultiMesh` pair per kind). Global: `MapGraphModel` (pure) →
-  `MapGraphView`. `MapInspector.describe` is the text for a tile. The look per object is `map_marker_theme.tres`, keyed by
-  the object's id (plus `guard`); a new object needs a row there. Budget: 60 draw calls for a 128×128 map without HUD.
+- **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules)`,
+  `set_view_distance` (every frame, from the rig), `pick(camera, screen_pos)`, `show_grid`. It composes the parts and
+  switches the looks (`WorldLook`, pure: strategic from distance 62, back below 56, region tint from 45). The logic is pure
+  and tested; views only turn it into nodes:
+  - **Looks are data:** `world_style.tres` (`WorldStyle`: one `TerrainLook` per terrain id: ground layer, shape, decoration
+    rules) and `map_marker_theme.tres` (`MapMarkerStyle` per object id, plus `guard` and `hero`: token, block size, or a
+    `model`). A new terrain or object needs a row there; unknown ones get the fallback.
+  - **Heights:** all land and water is flat, only mountains rise. `TerrainRelief` holds the heights (mesh and picking read
+    the same), `TerrainMesher` makes the triangles (no cracks; mountains cast shadows from a coarser mesh of their own).
+    `WorldScale.max_height` is the one height rule (nothing hides more than 1 tile behind it); it holds for mountains and
+    every object style.
+  - **Ground:** one material for all land. `world_ground.gdshader` blends the 4 nearest tiles, draws roads and water, and
+    reads one pixel per tile (`TerrainTiles`). Meshes have no normals: the shader derives them.
+  - `MapObjectView.footprints` says what stands where, `MapBlockMeshes.boxes` how big it is; drawing and tapping
+    (`WorldPicker`: nearest box or land the ray meets) both use them.
+  - **Decoration is never saved:** `DecorScatter` works it out from the map's seed, per tile, clear of everything one can
+    visit. What blocks an army is always a terrain, never a prop.
+  - Budget (UHD 630, 1280x720, largest map): 3D look 16.6 ms, 200 draw calls, 250k triangles; strategic 8 ms, 60 draw
+    calls; build 2 s. In this renderer a shadowed sun draws everything twice, so new full-screen shader work counts double.
+- **Preview:** `MapPreview` is the composition root; `WorldGenJob` runs the generator on a worker thread (leaving the scene
+  cancels the request and waits). The strategic look's graph: `MapGraphModel` (pure) → `MapGraphView`.
+  `MapInspector.describe` is the text for a tile.
 - Tests: `AdventureMapBuilder` (`tests/helpers/`) builds maps from ASCII (`doc_example()`, `crossing_example()`).
 
 ### Determinism rules (needed for server authority and replays)
@@ -536,7 +559,10 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
-- Capture adventure-map preview screenshots (windowed, prints draw calls): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=tiles,tiles_zoomed,global,info] [--window=1560x720]`
+- Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0]`
+- Rebuild the adventure map's ground textures (30 s) and props, then `--import`:
+  `blender --background --factory-startup --python raw_assets/world/build_ground.py -- godot_files/assets/world/ground`,
+  `... --python raw_assets/world/build_props.py -- godot_files/assets/world/props`
 - Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
 - Measure a unit's model for melee contact (prints blocks for its visual): `godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack] [--weapon-bone=<bone>]`
 - Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>]`

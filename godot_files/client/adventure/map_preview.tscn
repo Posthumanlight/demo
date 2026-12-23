@@ -1,35 +1,20 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://client/adventure/map_preview.gd" id="1_root"]
-[ext_resource type="PackedScene" path="res://client/battle/lighting/battle_lighting.tscn" id="2_lighting"]
-[ext_resource type="Script" path="res://client/battle/ground/ground_view.gd" id="3_ground"]
-[ext_resource type="Script" path="res://client/adventure/map_overlay_view.gd" id="4_overlay"]
-[ext_resource type="Script" path="res://client/adventure/world/objects/map_object_view.gd" id="5_markers"]
-[ext_resource type="Script" path="res://client/adventure/map_graph_view.gd" id="6_graph"]
-[ext_resource type="Script" path="res://client/adventure/world_gen_job.gd" id="7_job"]
-[ext_resource type="Script" path="res://client/adventure/map_preview_hud.gd" id="8_hud"]
+[ext_resource type="Script" path="res://client/adventure/world/world_map_view.gd" id="2_world"]
+[ext_resource type="Script" path="res://client/adventure/world_gen_job.gd" id="3_job"]
+[ext_resource type="Script" path="res://client/adventure/map_preview_hud.gd" id="4_hud"]
 
 [node name="MapPreview" type="Node3D"]
 script = ExtResource("1_root")
 
-[node name="Lighting" parent="." instance=ExtResource("2_lighting")]
-
 [node name="Camera3D" type="Camera3D" parent="."]
 
-[node name="Ground" type="Node3D" parent="."]
-script = ExtResource("3_ground")
-
-[node name="Overlay" type="Node3D" parent="."]
-script = ExtResource("4_overlay")
-
-[node name="Markers" type="Node3D" parent="."]
-script = ExtResource("5_markers")
-
-[node name="Graph" type="Node3D" parent="."]
-script = ExtResource("6_graph")
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2_world")
 
 [node name="Job" type="Node" parent="."]
-script = ExtResource("7_job")
+script = ExtResource("3_job")
 
 [node name="Hud" type="CanvasLayer" parent="."]
-script = ExtResource("8_hud")
+script = ExtResource("4_hud")

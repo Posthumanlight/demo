@@ -1,21 +1,26 @@
 extends SceneTree
 ## Screenshots of the adventure-map preview, for checking its look. Windowed:
 ##   godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel]
-##       [--seed=1] [--states=tiles,global] [--window=WxH]
+##       [--seed=1] [--states=near,mid] [--window=WxH] [--hud=0]
 ## Saves `<dir>/<template>_<state>_<window width>.png` (`--window=1560x720` is a 19.5:9 phone in landscape) and prints
 ## what each picture costs: draw calls, triangles, and the mean and worst time of FRAMES frames without vsync. Run nothing
 ## else meanwhile. States:
-##   tiles         the whole map as tiles
-##   tiles_zoomed  close to the first player's city
-##   global        the whole map as regions, nodes and links
+##   near          the first player's start from the closest zoom
+##   mid           the middle of the map from just before the strategic look: the most the 3D look ever shows
+##   strategic     the whole map
+##   city          the start city and what lies around it
+##   mountain, water, forest, dense_forest, ruins, swamp, sand, snow   where there is most of that terrain
 ##   info          the first resource site tapped: its text in the right panel
 
 const ToolArgs := preload("res://tools/tool_args.gd")
 const SCENE := "res://client/adventure/map_preview.tscn"
-const STATES: Array[String] = ["tiles", "tiles_zoomed", "global", "info"]
+const TERRAIN_STATES: Array[String] = ["mountain", "water", "forest", "dense_forest", "ruins", "swamp", "sand", "snow"]
+const STATES: Array[String] = ["near", "mid", "strategic", "city", "mountain", "water", "forest", "ruins", "info"]
 ## Time for the camera and the layout to settle.
 const SETTLE_SECONDS := 0.4
-const CLOSE_ZOOM := 0.25
+const SITE_DISTANCE := 26.0
+## Half the size of the area searched for the most of a terrain, in tiles.
+const AROUND := Vector2i(8, 5)
 const FRAMES := 120
 
 var _preview: MapPreview
@@ -25,9 +30,11 @@ func _initialize() -> void:
 	var args := ToolArgs.parse()
 	var states := String(args.get("states", ",".join(STATES))).split(",", false)
 	var window := String(args.get("window", "1280x720")).split("x")
-	var is_known := Array(states).all(func(state: String) -> bool: return STATES.has(state))
+	var is_known := Array(states).all(
+			func(state: String) -> bool: return STATES.has(state) or TERRAIN_STATES.has(state))
 	if not args.has("capture") or not is_known or window.size() != 2:
-		printerr("usage: -- --capture=<dir> [--template=<id>] [--seed=<n>] [--states=%s] [--window=WxH]" % ",".join(STATES))
+		printerr("usage: -- --capture=<dir> [--template=<id>] [--seed=<n>] [--states=%s] [--window=WxH] [--hud=0]"
+				% ",".join(STATES))
 		quit(1)
 		return
 	_run(args, states, Vector2i(window[0].to_int(), window[1].to_int()))
@@ -42,6 +49,7 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 	_preview = load(SCENE).instantiate()
 	root.add_child(_preview)
 	await process_frame
+	(_preview.get_node("Hud") as CanvasLayer).visible = String(args.get("hud", "1")) != "0"
 	_preview.generate(template, String(args.get("seed", "1")).to_int())
 	while _preview.is_busy():
 		await process_frame
@@ -50,7 +58,9 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 		quit(1)
 		return
 	for state in states:
-		_prepare(state)
+		if not _prepare(state):
+			print("skipped %s: there is none on this map" % state)
+			continue
 		await create_timer(SETTLE_SECONDS).timeout
 		await RenderingServer.frame_post_draw
 		var path := String(args["capture"]).path_join("%s_%s_%d.png" % [template, state, window.x])
@@ -79,27 +89,61 @@ func _cost() -> String:
 			sum / FRAMES, times[-1]]
 
 
-func _prepare(state: String) -> void:
+## Moves the camera; false when the map has no such place.
+func _prepare(state: String) -> bool:
 	var map := _preview.map
 	var rig := _preview.get_node("CameraRig") as CameraRig
+	var start := WorldMeasurer.start_cells(map, AdventureRules.load_default())[0]
 	_preview.frame_map()
-	_preview.set_mode(MapPreview.Mode.GLOBAL if state == "global" else MapPreview.Mode.TILES)
-	var site: AdventureObject = map.objects.filter(
-			func(item: AdventureObject) -> bool: return item.def_id == &"gold_mine")[0]
+	if state != "strategic":
+		# Near the switch the look depends on where the camera comes from: it comes from close up.
+		(_preview.get_node("World") as WorldMapView).set_view_distance(rig.min_distance())
 	match state:
-		"tiles_zoomed":
-			_look_at(rig, map.object(map.territories[0].node_id).anchor)
+		"near":
+			_look_at(start, rig.min_distance())
+		"mid":
+			_look_at(map.size / 2, WorldLook.ENTER - 1.0)
+		"city":
+			_look_at(start + Vector2i.UP * 2, SITE_DISTANCE)
 		"info":
-			_look_at(rig, site.anchor)
+			var sites := map.objects.filter(
+					func(item: AdventureObject) -> bool: return item.def_id == &"gold_mine")
+			if sites.is_empty():
+				return false
+			_look_at(sites[0].anchor, SITE_DISTANCE)
 			for pressed: bool in [true, false]:
 				var tap := InputEventMouseButton.new()
 				tap.button_index = MOUSE_BUTTON_LEFT
 				tap.pressed = pressed
-				tap.position = rig.camera.unproject_position(BoardCoords.cell_center(site.anchor))
+				tap.position = rig.camera.unproject_position(BoardCoords.cell_center(sites[0].anchor))
 				root.push_input(tap, true)
+		"strategic":
+			pass
+		_:
+			var place := _most_of(map, StringName(state))
+			if place == CellPicker.NO_CELL:
+				return false
+			_look_at(place, SITE_DISTANCE)
+	return true
 
 
-func _look_at(rig: CameraRig, cell: Vector2i) -> void:
-	rig.target.zoom = CLOSE_ZOOM
-	rig.target.focus = BoardCoords.cell_center(cell)
+## The middle of the area with the most tiles of a terrain, away from the map's edge.
+static func _most_of(map: AdventureMapDef, terrain: StringName) -> Vector2i:
+	var best := CellPicker.NO_CELL
+	var most := 0
+	for y in range(AROUND.y, map.size.y - AROUND.y, 2):
+		for x in range(AROUND.x, map.size.x - AROUND.x, 2):
+			var count := 0
+			for dy in range(-AROUND.y, AROUND.y + 1):
+				for dx in range(-AROUND.x, AROUND.x + 1):
+					count += int(map.terrain_id_at(Vector2i(x + dx, y + dy)) == terrain)
+			if count > most:
+				most = count
+				best = Vector2i(x, y)
+	return best
+
+
+func _look_at(cell: Vector2i, distance: float) -> void:
+	var rig := _preview.get_node("CameraRig") as CameraRig
+	rig.glide_to(BoardCoords.cell_center(cell), distance)
 	rig.snap()

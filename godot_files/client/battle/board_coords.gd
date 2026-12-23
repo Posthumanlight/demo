@@ -13,6 +13,11 @@ static func cell_center(cell: Vector2i) -> Vector3:
 	return Vector3((cell.x + 0.5) * CELL_SIZE, 0.0, (cell.y + 0.5) * CELL_SIZE)
 
 
+## The top left corner of a cell, on the ground.
+static func cell_corner(cell: Vector2i) -> Vector3:
+	return Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+
+
 ## Ground-level centre of a size x size footprint anchored at `anchor`.
 static func footprint_center(anchor: Vector2i, size: int) -> Vector3:
 	return Vector3((anchor.x + size * 0.5) * CELL_SIZE, 0.0, (anchor.y + size * 0.5) * CELL_SIZE)

@@ -94,6 +94,17 @@ func test_zoom_to_distance_glides_and_is_clamped() -> void:
 	assert_eq(rig.target.zoom, 0.0)
 
 
+func test_glide_to_a_place() -> void:
+	rig.profile.smoothing = 12.0
+	rig.glide_to(Vector3(3, 0, 2), 5.0)
+	assert_eq(rig.current.focus, Vector3(6, 0, 4), "nothing jumps")
+	rig.advance(10.0)
+	assert_eq(rig.current.focus, Vector3(3, 0, 2))
+	assert_almost_eq(rig.current_distance(), 5.0, 1e-3)
+	rig.glide_to(Vector3(500, 0, 2), 5.0)
+	assert_eq(rig.target.focus.x, AREA.end.x + rig.profile.bounds_margin, "inside the bounds")
+
+
 func test_zoom_to_distance_does_nothing_on_a_tiny_board() -> void:
 	rig.frame_area(Rect2(0, 0, 1, 1))
 	rig.zoom_to_distance(1.0)

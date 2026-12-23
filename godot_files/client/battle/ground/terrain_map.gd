@@ -10,12 +10,3 @@ static func build_image(grid: BattleGrid, palette: TerrainPalette) -> Image:
 			var color := palette.color_for(grid.terrain_at(Vector2i(x, y)).id)
 			image.set_pixel(x, y, Color(color.r, color.g, color.b, 1.0))
 	return image
-
-
-## The same from a layer of indices into `ids` (an adventure map's terrain).
-static func from_layer(size: Vector2i, layer: PackedByteArray, ids: Array[StringName], palette: TerrainPalette) -> Image:
-	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
-	for tile in layer.size():
-		var color := palette.color_for(ids[layer[tile]])
-		image.set_pixel(tile % size.x, tile / size.x, Color(color, 1.0))
-	return image

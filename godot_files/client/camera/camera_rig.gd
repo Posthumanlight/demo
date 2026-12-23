@@ -82,6 +82,12 @@ func zoom_to_distance(distance: float) -> void:
 		target.zoom = CameraMath.zoom_for_distance(distance, profile.min_distance, _max_distance)
 
 
+## Glides to a place on the ground, seen from `distance`.
+func glide_to(place: Vector3, distance: float) -> void:
+	target.focus = _bounds.clamp_focus(place)
+	zoom_to_distance(distance)
+
+
 ## Drags the ground: the point under `from` ends up under `to`. `immediate` also moves the view itself by the
 ## same amount (no easing for the pan, so a grabbed point never lags the cursor); a zoom glide keeps easing.
 func pan_screen(from: Vector2, to: Vector2, immediate := false) -> void:

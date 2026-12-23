@@ -1,7 +1,7 @@
 # Strategic map graphics: how the terrain is drawn, and why
 
-Research for milestone 17. Each feature of the adventure map was built in two ways on a real map, looked at and
-measured. This page keeps the results, so nobody has to repeat the comparison. What the map must look like is in
+How milestone 17 draws the adventure map, what it costs, and how to add to it. Before it was built, each feature was tried
+in two ways on a real map, looked at and measured; this page keeps those results, so nobody has to repeat the comparison. What the map must look like is in
 [world-map-view.md](<../strategic design/world-map-view.md>).
 
 | Feature | Choice | Status |
@@ -12,14 +12,32 @@ measured. This page keeps the results, so nobody has to repeat the comparison. W
 | Props | One MultiMesh per prop and 32×32-tile chunk | Chosen |
 | Shadows | Props and mountains, not the flat land; distance follows the camera | Chosen |
 
-![The chosen techniques, close view](images/map-close.jpg)
-![The same map from distance 61, just before the strategic view](images/map-far.jpg)
+![From the closest zoom](images/map-close.jpg)
+![Forest, mountains, coast and ruins](images/map-places.jpg)
+![From distance 61, just before the strategic view: the regions are already tinted](images/map-far.jpg)
+![The strategic view](images/map-strategic.jpg)
 
-These are prototypes: the colours and the shapes of the props are still rough, and the mountains cast no shadow yet.
+## What it costs
 
-## How it was measured
+Largest template (`four_corners`, seed 1), 1280×720, vsync off, Intel UHD 630, without the preview's controls (they add 27
+draw calls):
 
-- Map: template `four_corners`, seed 1 (128×128 tiles). 1280×720, vsync off, Intel UHD 630, Compatibility renderer.
+| View | Draw calls | Triangles | Frame time |
+|---|---|---|---|
+| Close (distance 18) | 86 | 120,000 | 9.7 ms |
+| Farthest 3D view (61) | 155 | 221,000 | 13.1 ms |
+| Strategic | 50 | 7,000 | 4.6 ms |
+| **Budget, 3D / strategic** | 200 / 60 | 250,000 | 16.6 / 8 ms |
+
+Building the view takes 0.8–1.6 s (budget 2 s). Of a close frame, about 3 ms are fixed, 3 ms the ground, 1.5 ms the overlay
+with grid and borders, and the rest shadows, objects and props. **A sun with shadows makes this renderer draw everything
+twice**, so work in the ground shader counts double. Not measured yet: a phone.
+
+## How the variants were compared
+
+These are the prototypes' numbers, without objects.
+
+- Map: template `four_corners`, seed 1 (120×120 tiles). 1280×720, vsync off, Intel UHD 630, Compatibility renderer.
 - **Close**: camera distance 18, a spot with water, mountains, forest and road. **Far**: distance 61, the most the 3D look
   ever shows.
 - Frame time is the median of 90 frames. Repeated runs differ by 1–2 ms, so **smaller differences mean nothing**. Draw
@@ -111,5 +129,32 @@ Later: Meshy models (change the mesh, nothing else), wind in the vertex shader.
 - **The shadow distance follows the camera** (1.6 × its distance). Up close this saves 33,000 triangles and makes the
   shadows sharper.
 - **One shadow split** is enough. 2 or 4 splits cost 2–6 ms more and look the same from above.
+- **The shadow picture has 2048 pixels a side** while a map is on screen, instead of the engine's 4096: it looks the same and
+  saves 2–3 ms.
 - **Turning shadows off changes the colours**: the picture gets darker and greyer in this renderer. A "no shadows" setting
   for slow phones would need its own light values.
+
+## How to add things
+
+Everything is data in `godot_files/client/adventure/`; rules files never mention looks.
+
+**A terrain.** Its rules are `data/adventure/terrain/<id>.tres`. Give it a look in `world/world_style.tres`: the ground
+layer, the shape (land, road, water or mountain) and the decoration rules (which prop, how often, how many, how high, and
+whether the middle of the tile stays free). Walkable terrain gets props of at most 0.9. A test fails for a terrain without
+a look.
+
+**A ground layer.** Write a function with the layer's name in `raw_assets/world/build_ground.py`, put the name into
+`LAYERS` there and at the same place in `world_style.tres`, and run the script (command in its header). There is room for
+12 layers; the last slot is free. Colours should look a little too bright in the script: it darkens them for the map's
+light.
+
+**A prop.** Write a function in `raw_assets/world/build_props.py`, run it, and use the prop's name in a decoration rule.
+A Meshy model works too: save it as `assets/world/props/<id>.glb` with one mesh, 1 unit high, standing on the ground around
+the origin, at most 150 triangles, coloured by its vertices. At most 8 kinds of props: each one costs a draw call per chunk,
+two with a shadow.
+
+**A model for a map object.** Set `model` in the object's style in `map_marker_theme.tres`. It is scaled to the style's
+`height`; its front is +Z and its feet stand at y = 0. Keep the style's sizes true to the model, because tapping goes by
+them. The height rule (world-map-view.md §1) is tested for every style.
+
+**After any change** look at it with `tools/map_preview_capture.gd` and compare its numbers with the budget above.

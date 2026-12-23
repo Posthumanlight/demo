@@ -55,6 +55,18 @@ func _show_doc_example() -> void:
 	await wait_process_frames(1)
 
 
+## Land of one territory with a control node; 72 tiles are as small as shipped maps get.
+func _show_plain_map(side: int) -> void:
+	var rows: Array[String] = []
+	var land: Array[String] = []
+	for y in side:
+		rows.append(".".repeat(side))
+		land.append("A".repeat(side))
+	preview.show_map(AdventureMapBuilder.new(_rules).features(rows).territories(land).region(&"home", "A", 1) \
+			.object(&"control_node", Vector2i(3, 3)).build())
+	await wait_process_frames(1)
+
+
 ## A left press at one place and a release at another; `between` runs before the release.
 func _press(from: Vector2, to: Vector2, between := Callable()) -> void:
 	for pressed: bool in [true, false]:
@@ -76,9 +88,8 @@ func test_generate_shows_a_map() -> void:
 	assert_true(_button("Generating…").disabled)
 	await _wait_for_job()
 	assert_eq([preview.map.template_id, preview.map.seed], [&"border_duel", 3])
-	assert_eq((preview.get_node("Markers") as MapObjectView).count(&"city"), 3)
-	assert_eq((preview.get_node("Overlay") as MapOverlayView).cells_image().get_size(), preview.map.size)
-	assert_eq((preview.get_node("Ground") as GroundView).board_cells, preview.map.size)
+	assert_eq((preview.get_node("World/Objects") as MapObjectView).count(&"city"), 3)
+	assert_eq((preview.get_node("World/Overlay") as MapOverlayView).cells_image().get_size(), preview.map.size)
 	assert_string_contains(_hud().status_text(), "Border Duel")
 	assert_false(_button("Generate").disabled)
 
@@ -155,23 +166,46 @@ func test_a_template_that_fails_shows_why() -> void:
 	assert_eq(preview.map, shown, "the old map stays")
 
 
-func test_toggle_switches_views_and_keeps_the_camera() -> void:
-	await _show_doc_example()
+func test_button_glides_to_the_strategic_view_and_back() -> void:
+	await _show_plain_map(72)
 	var rig := preview.get_node("CameraRig") as CameraRig
-	rig.zoom_at(-0.4, Vector2(50, 50))
+	var world := preview.get_node("World") as WorldMapView
+	assert_true(world.is_strategic(), "a new map is seen as a whole")
+	_button("Close view").pressed.emit()
+	assert_true(world.is_strategic(), "nothing jumps")
 	rig.snap()
-	var camera_at := _camera().global_transform
-	assert_true((preview.get_node("Markers") as Node3D).visible)
-	assert_false((preview.get_node("Graph") as Node3D).visible)
-	var tint := (preview.get_node("Overlay") as MapOverlayView).region_fill
-	_button("View: Tiles").pressed.emit()
-	assert_false((preview.get_node("Markers") as Node3D).visible)
-	assert_true((preview.get_node("Graph") as Node3D).visible)
-	assert_gt((preview.get_node("Overlay") as MapOverlayView).region_fill, tint)
-	assert_eq(_camera().global_transform, camera_at)
-	_button("View: Global").pressed.emit()
-	assert_true((preview.get_node("Markers") as Node3D).visible)
-	assert_eq((preview.get_node("Overlay") as MapOverlayView).region_fill, tint)
+	await wait_process_frames(2)
+	assert_almost_eq(rig.current_distance(), MapPreview.CLOSE_DISTANCE, 0.01)
+	assert_false(world.is_strategic())
+	rig.pan_view(Vector2(20, 20))
+	_button("Strategic view").pressed.emit()
+	rig.snap()
+	await wait_process_frames(2)
+	assert_eq(rig.current_distance(), rig.max_distance())
+	assert_true(world.is_strategic())
+	assert_false(_button("Close view").disabled)
+	var framed := rig.target.focus
+	preview.frame_map()
+	assert_eq(framed, rig.target.focus, "the whole map again")
+
+
+func test_small_maps_stay_in_3d() -> void:
+	assert_true(_button("Strategic view").disabled, "no map yet")
+	await _show_plain_map(8)
+	assert_false((preview.get_node("World") as WorldMapView).is_strategic())
+	assert_true(_button("Strategic view").disabled)
+	await _show_plain_map(72)
+	assert_false(_button("Close view").disabled)
+
+
+func test_grid_button_toggles_the_grid() -> void:
+	await _show_doc_example()
+	var world := preview.get_node("World") as WorldMapView
+	assert_true(world.show_grid)
+	_button("Grid: on").pressed.emit()
+	assert_false(world.show_grid)
+	_button("Grid: off").pressed.emit()
+	assert_true(world.show_grid)
 
 
 func test_tap_shows_info_but_a_drag_or_pinch_does_not() -> void:
@@ -184,6 +218,9 @@ func test_tap_shows_info_but_a_drag_or_pinch_does_not() -> void:
 	assert_eq(_hud().info_text(), "", "a pinch")
 	_press(mine, mine)
 	assert_string_starts_with(_hud().info_text(), "Gold mine\n")
+	var keep := _camera().unproject_position(Vector3(17.5, 3.3, 9.9))
+	_press(keep, keep)
+	assert_string_starts_with(_hud().info_text(), "City\n", "the keep, not the land behind it")
 	var outside := _camera().unproject_position(Vector3(-5, 0, 5))
 	_press(outside, outside)
 	assert_eq(_hud().info_text(), "", "off the map")
@@ -272,7 +309,7 @@ func test_controls_are_touch_sized() -> void:
 	var controls := _hud().find_children("*", "Button", true, false) + _hud().find_children("*", "LineEdit", true, false)
 	# Without the inner parts of the lists' own popup windows.
 	controls = controls.filter(func(control: Control) -> bool: return control.get_viewport() == _hud().get_viewport())
-	assert_eq(controls.size(), 11)
+	assert_eq(controls.size(), 12)
 	for control: Control in controls:
 		assert_gte(control.size.y, 52.0, control.name)
 

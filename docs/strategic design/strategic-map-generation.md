@@ -260,12 +260,12 @@ separately, so a day's save stays small.
 The map preview (the battle sandbox's debug button *World map*) generates, saves and opens maps. Pick a template and a
 seed, then *Generate*; it runs in the background, and leaving the screen stops it. Saved maps go to `user://maps/` as
 `<template>_<seed>.mwmap`, with a number behind the name if a different map already has it; opening one checks it first
-and shows what is wrong instead of a broken map. The preview has two views of the same map:
+and shows what is wrong instead of a broken map.
 
-- **Tiles:** terrain, roads, nodes, objects and guards, with territory and region borders. Tapping a tile shows what is
-  there.
-- **Global:** regions as coloured areas with their names, cities and control nodes as circles, and lines for the links
-  between them. Crossings are thick lines with the strength of their guard.
+The map is shown as it looks in the game ([world-map-view.md](world-map-view.md)): textured land with every object at its
+real size up close, and from far away the strategic view, with regions as coloured areas with their names, cities and
+control nodes as circles, and lines for the links between them (crossings are thick lines with the strength of their
+guard). One button glides between the two, another one turns the tile grid on and off. Tapping something shows what it is.
 
 ---
 

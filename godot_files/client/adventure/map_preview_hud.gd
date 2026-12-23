@@ -1,11 +1,12 @@
 class_name MapPreviewHud
 extends CanvasLayer
-## Controls of the adventure-map preview: template, seed, Generate, the view, saving and opening on the left; what the
-## tapped tile holds on the right. It only asks (signals) and shows; MapPreview does the work.
+## Controls of the adventure-map preview: template, seed, Generate, the look, the grid, saving and opening on the left;
+## what the tapped tile holds on the right. It only asks (signals) and shows; MapPreview does the work.
 
 signal generate_requested(template_id: StringName, seed_value: int)
-## A MapPreview.Mode.
-signal mode_requested(mode: int)
+## True for the strategic view, false for the close one.
+signal look_requested(strategic: bool)
+signal grid_requested(on: bool)
 signal save_requested
 signal open_requested(map_name: String)
 signal back_requested
@@ -13,7 +14,6 @@ signal back_requested
 const LEFT_WIDTH := 290
 const RIGHT_WIDTH := 290
 const TEXT_WIDTH := 260
-const MODE_NAMES: Array[String] = ["Tiles", "Global"]
 const RANDOM_SEEDS := 1000000
 ## Space between the lines of a list, so that a finger hits the right one.
 const LIST_SPACING := 26
@@ -23,7 +23,8 @@ const MAX_ERRORS := 6
 var _templates := OptionButton.new()
 var _seed_box := LineEdit.new()
 var _generate: Button
-var _view: Button
+var _look: Button
+var _grid: Button
 var _save: Button
 var _saved := OptionButton.new()
 var _open: Button
@@ -31,7 +32,8 @@ var _status := Label.new()
 var _info := Label.new()
 var _info_column: HudColumn
 var _seed := 1
-var _mode := 0
+var _is_strategic := false
+var _has_grid := true
 
 
 func _ready() -> void:
@@ -61,7 +63,11 @@ func _ready() -> void:
 		type_seed(_seed_box.text)
 		if _templates.selected >= 0:
 			generate_requested.emit(_templates.get_selected_metadata(), _seed))
-	_view = _add_button("", box, func() -> void: mode_requested.emit((_mode + 1) % MODE_NAMES.size()))
+	var look_row := HBoxContainer.new()
+	box.add_child(look_row)
+	_look = _add_button("", look_row, func() -> void: look_requested.emit(not _is_strategic))
+	_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid = _add_button("", look_row, func() -> void: grid_requested.emit(not _has_grid))
 	var saved_row := HBoxContainer.new()
 	box.add_child(saved_row)
 	_add_list(_saved, saved_row)
@@ -80,7 +86,9 @@ func _ready() -> void:
 	_add_text(_info, _info_column.panel)
 	set_map_seed(_seed)
 	set_saved(PackedStringArray())
-	show_mode(_mode)
+	show_look(_is_strategic)
+	show_grid(_has_grid)
+	set_strategic_allowed(false)
 	show_info(PackedStringArray())
 
 
@@ -133,9 +141,20 @@ func set_busy(busy: bool) -> void:
 	_generate.text = "Generating…" if busy else "Generate"
 
 
-func show_mode(mode: int) -> void:
-	_mode = mode
-	_view.text = "View: %s" % MODE_NAMES[mode]
+## The button offers the look that is not on screen.
+func show_look(strategic: bool) -> void:
+	_is_strategic = strategic
+	_look.text = "Close view" if strategic else "Strategic view"
+
+
+## Without a map, or on a small one that fits on the screen up close, there is no strategic view.
+func set_strategic_allowed(allowed: bool) -> void:
+	_look.disabled = not allowed
+
+
+func show_grid(on: bool) -> void:
+	_has_grid = on
+	_grid.text = "Grid: on" if on else "Grid: off"
 
 
 func set_can_save(can_save: bool) -> void:
