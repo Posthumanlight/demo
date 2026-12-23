@@ -12,9 +12,7 @@ static func measure(map: AdventureMapDef, rules: AdventureRules) -> WorldMetrics
 		if owner != AdventureMapDef.NO_TERRITORY:
 			out.territory_tiles[owner] += 1
 	var regions := _start_regions(map)
-	var homes: Array[Vector2i] = []
-	for region in regions:
-		homes.append(_home(map, rules, region))
+	var homes := start_cells(map, rules)
 	var costs := AdventureTravel.enter_costs(map, rules)
 	for i in regions.size():
 		var field := TileSearch.run(map.size, costs, PackedInt32Array([map.index(homes[i])]))
@@ -26,6 +24,15 @@ static func measure(map: AdventureMapDef, rules: AdventureRules) -> WorldMetrics
 			&"value": _value(map, rules, regions[i]),
 		})
 	out.compare(rules.tuning)
+	return out
+
+
+## Where each player starts, in the order of their slots: the visit tile of their first city, or of their first control
+## node without one.
+static func start_cells(map: AdventureMapDef, rules: AdventureRules) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for region in _start_regions(map):
+		out.append(_home(map, rules, region))
 	return out
 
 

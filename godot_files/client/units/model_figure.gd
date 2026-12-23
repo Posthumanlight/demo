@@ -31,7 +31,7 @@ static func create(def: UnitVisualDef) -> ModelFigure:
 	figure.add_child(pivot)
 	var model: Node3D = def.scene.instantiate()
 	pivot.add_child(model)
-	var body := _measure_body(model)
+	var body := measure_body(model)
 	var scale_factor := fit_scale(body.size.y, def.height)
 	pivot.scale = Vector3.ONE * scale_factor
 	pivot.rotation.y = deg_to_rad(def.yaw_degrees)
@@ -134,7 +134,8 @@ func _on_animation_finished(_clip: StringName) -> void:
 
 ## Union of the body's mesh bounds, in the model root's space. Meshes on a bone attachment (weapons, props) are not
 ## part of the body.
-static func _measure_body(model: Node3D) -> AABB:
+## The bounds of a model without what it holds in its hands.
+static func measure_body(model: Node3D) -> AABB:
 	var bounds := AABB()
 	var first := true
 	for node in model.find_children("*", "MeshInstance3D", true, false):

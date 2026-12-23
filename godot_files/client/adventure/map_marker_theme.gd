@@ -1,9 +1,10 @@
 class_name MapMarkerTheme
 extends Resource
-## The looks of every marker and region on the adventure-map preview.
+## The looks of everything that stands on the adventure map, and the colours of its regions.
 
-## Key of the marker for neutral guards.
+## Keys of what is no map object: neutral guards, and the heroes that stand in until there are armies.
 const GUARD := &"guard"
+const HERO := &"hero"
 
 @export var styles: Array[MapMarkerStyle] = []
 ## For objects without a style of their own.

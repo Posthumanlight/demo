@@ -76,7 +76,7 @@ func test_generate_shows_a_map() -> void:
 	assert_true(_button("Generating…").disabled)
 	await _wait_for_job()
 	assert_eq([preview.map.template_id, preview.map.seed], [&"border_duel", 3])
-	assert_eq((preview.get_node("Markers") as MapMarkerView).count(&"city"), 3)
+	assert_eq((preview.get_node("Markers") as MapObjectView).count(&"city"), 3)
 	assert_eq((preview.get_node("Overlay") as MapOverlayView).cells_image().get_size(), preview.map.size)
 	assert_eq((preview.get_node("Ground") as GroundView).board_cells, preview.map.size)
 	assert_string_contains(_hud().status_text(), "Border Duel")
