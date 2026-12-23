@@ -1,6 +1,6 @@
 # Camera
 
-**Status:** Implemented (zoom and pan on the battle screen). Sections marked *Future* are designed but not
+**Status:** Implemented (zoom and pan on the battle screen; the adventure map uses the same rig). Sections marked *Future* are designed but not
 active yet. Behaviour is covered by tests in `godot_files/tests/client/camera/` and
 `godot_files/tests/client/test_sandbox_camera.gd`.
 
@@ -59,4 +59,6 @@ Every camera feature can be used by touch; the mouse and keys are desktop conven
 - *Future:* rotation (Q/E, a two-finger twist); the camera already has a heading, fixed for now.
 - *Future:* one-finger / left-button drag panning, if playtests ask for it.
 - *Future:* optionally glide to the active unit when it is off-screen.
-- *Future:* an adventure-map camera: the same rig with its own tuning.
+
+The adventure map uses the same rig and controls with its own tuning:
+[world-map-view.md](<../strategic design/world-map-view.md>) §2.

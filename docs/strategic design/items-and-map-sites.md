@@ -95,7 +95,7 @@ Resources: gold, metals, materials, food, manpower. All amounts are placeholders
 
 | Object | Category | Size | Entrance | Value | Claim cost | Effect |
 |--------|----------|------|----------|-------|------------|--------|
-| City | city | 3×3 | (1, 3) | 0 | – | Opens the city screen |
+| City | city | 5×5 | (2, 5) | 0 | – | Opens the city screen |
 | Control node | control node | 2×2 | (0, 2) | 0 | – | Opens the node screen |
 | Gold mine | site | 2×1 | (1, 1) | 1500 | 1000 gold, 20 manpower | 500 gold per day |
 | Ironworks | site | 2×1 | (1, 1) | 1000 | 500 gold, 10 manpower | 2 metals per day |

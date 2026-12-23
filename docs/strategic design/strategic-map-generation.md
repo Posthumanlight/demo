@@ -28,7 +28,7 @@ Not included: underground levels, naval movement, a map editor for players.
 
 | | Control-node territory | City territory |
 |---|---|---|
-| Walkable tiles | about 220 | about 330 |
+| Walkable tiles | about 220 | about 346 |
 | Objects, guards included | 8–10 | 14–18 |
 
 - A typical region has **1 city and 3–5 control nodes**: about 1,200 walkable tiles.
@@ -120,11 +120,11 @@ layout → regions → territories → borders → nodes → roads → obstacles
 | **Layout** | Rolls the node counts, computes the size, turns or mirrors the whole layout (8 ways) and moves every region's position by up to 4 %. |
 | **Regions** | Grows all regions from their positions at the same pace, then divides the land again, with regions that came out too large starting later, until the sizes fit. Connected regions must end up touching. |
 | **Territories** | Spreads the nodes over each region and grows territories the same way. The city takes the most central place. |
-| **Borders** | Decides which territories are linked, raises ridges between the others, and cuts the crossings (§4.1, §4.2). |
+| **Borders** | Decides which territories are linked, raises barriers between the others, and cuts the crossings (§4.1, §4.2). |
 | **Nodes** | Puts each node on the most interior free spot of its territory. |
 | **Roads** | Joins the nodes of each region along linked territories, and runs through every crossing. |
-| **Obstacles** | Fills land with extra ridges until each territory has its target size. Never on or next to a road, node or crossing, nor near an open border; every open link keeps a free way between its two nodes. |
-| **Terrain** | Paints the theme's base terrain, patches and ridges. |
+| **Obstacles** | Fills land with extra barriers until each territory has its target size. Never on or next to a road, node or crossing, nor near an open border; every open link keeps a free way between its two nodes. |
+| **Terrain** | Paints the theme's base terrain and patches, and one kind of barrier per stretch of blocked tiles (§5.1). |
 | **Objects** | Rolls the content profile and spreads the objects. |
 | **Guards** | One in every guarded crossing, then the most valuable objects. |
 
@@ -163,15 +163,28 @@ never cut a territory in two. Nothing but its guard stands inside a crossing.
 
 ### 5.1 Themes
 
-Patches are shares of the region's open tiles; ridges are shares of its blocked tiles.
+Patches are shares of the region's open tiles; barriers are shares (in %) of its blocked tiles.
 
-| Theme | Base | Patches | Ridges |
-|-------|------|---------|--------|
-| Grassland | grass | rough 8 %, forest 14 % | mountain 70 %, water 30 % |
-| Badlands | dirt | rough 25 % | mountain |
-| Desert | sand | rough 12 % | mountain 80 %, water 20 % |
-| Marsh | grass | swamp 25 %, forest 10 % | mountain 30 %, water 70 % |
-| Snowfield | snow | forest 15 % | mountain |
+| Theme | Base | Patches | mountain | water | dense_forest | ruins |
+|-------|------|---------|----------|-------|--------------|-------|
+| Grassland | grass | rough 8 %, forest 14 % | 45 | 25 | 25 | 5 |
+| Badlands | dirt | rough 25 % | 85 | – | – | 15 |
+| Desert | sand | rough 12 % | 70 | 15 | – | 15 |
+| Marsh | grass | swamp 25 %, forest 10 % | 15 | 55 | 25 | 5 |
+| Snowfield | snow | forest 15 % | 75 | – | 25 | – |
+
+**A barrier is one thing along its whole length**: a mountain range, a river or lake, a dense forest or a field of ruins.
+A **stretch** is a connected group of blocked tiles that separates the same two territories, or lies inside one:
+
+1. Every blocked tile counts to its nearest territory. Its key is that territory plus the lowest different one among the
+   territories its 8 neighbours count to (or itself twice).
+2. Connected blocked tiles (8 directions) with the same key are one stretch. Stretches under 5 tiles join their largest
+   neighbour stretch.
+3. A stretch belongs to the region holding most of its tiles. Largest first, each stretch gets the terrain of that
+   region's theme that is furthest below its share (ties: id order).
+4. The map's edge keeps the theme's most common barrier.
+
+Painting never changes *which* tiles are blocked, so it can't change a link or a distance.
 
 ### 5.2 Content profiles
 

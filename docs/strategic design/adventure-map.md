@@ -21,8 +21,8 @@ Map
          └─ Empty tiles
 ```
 
-- **Every passable tile belongs to exactly one territory.** Impassable tiles (mountains, deep water, map edge
-  filler) may belong to no territory; they only shape borders.
+- **Every passable tile belongs to exactly one territory.** Impassable tiles (mountains, deep water, dense
+  forest, ruins, map edge filler) may belong to no territory; they only shape borders.
 - **Every territory belongs to exactly one region** and has **exactly one node**.
 - A territory's owner is its node's owner ([control-nodes-and-cities.md](control-nodes-and-cities.md)).
   Neutral nodes make neutral territory.
@@ -39,7 +39,7 @@ Map
 - A diagonal step between two blocked tiles is allowed. That is why ridges between territories must also be closed
   diagonally (§4).
 - **Proportions.** The territory of a control node has about **220 walkable tiles** and 8–10 objects (guards included),
-  a city's about 330 and twice the objects. About 70 % of a map is walkable. A generated map's size follows from its
+  a city's about 346 and twice the objects. About 70 % of a map is walkable. A generated map's size follows from its
   template: 72×72 for 3 regions, 112×112 for 7, 128×128 for 9
   ([strategic-map-generation.md](strategic-map-generation.md) §2).
 
@@ -83,7 +83,7 @@ be deliberate. A diagonal gap in a mountain ridge must never open an unplanned r
 
 ## 5. Nodes and objects on tiles
 
-- A **node** occupies a small footprint near its territory's centre (2×2 for a control node, 3×3 for a city) with one
+- A **node** occupies a small footprint near its territory's centre (2×2 for a control node, 5×5 for a city) with one
   **entrance tile** in front. Armies interact with a node only by moving onto its entrance:
   entering an own or allied node, or starting a siege of a hostile one ([sieges.md](sieges.md)). The footprint's
   other tiles are impassable.
@@ -104,8 +104,8 @@ battle map a fight there uses.
 
 | Field | Meaning |
 |-------|---------|
-| `id` | e.g. `grass`, `road`, `rough`, `forest`, `swamp`, `snow`, `sand`, `water`, `mountain` |
-| `passable` | `false` for mountains and deep water. |
+| `id` | e.g. `grass`, `road`, `rough`, `forest`, `swamp`, `snow`, `sand`, `water`, `mountain`, `dense_forest`, `ruins` |
+| `passable` | `false` for the barriers: `mountain`, `water`, `dense_forest` and `ruins`. |
 | `move_cost` | Integer multiplier of the step cost. |
 | `battle_preset` | The battle map generator preset used for fights on this tile ([battle-integration.md](battle-integration.md)). |
 
@@ -122,6 +122,10 @@ A hero's daily movement points and how talents, items or unit types change terra
 "pathfinding" talent, a swamp-dwelling faction) are in [armies.md](armies.md) and [hero-talents.md](hero-talents.md).
 Terrain costs are rules data (`.tres`), so a faction modifier is a stat modifier, never a special case.
 
+The four **barrier** terrains block in the same way and differ only in look. `forest` slows an army down, `dense_forest`
+stops it. How each terrain looks is in [world-map-view.md](world-map-view.md) §4, which barrier stands where in
+[strategic-map-generation.md](strategic-map-generation.md) §5.1.
+
 ---
 
 ## 7. Worked example
@@ -135,16 +139,20 @@ territory tiles, `N` node footprint, `e` node entrance, `$` resource site, `v` i
     012345678901234567890123
  0  ^^^^^^^^^^^^^^^^^^^^^^^^
  1  ^AAAAAAAAA^BBBBBBBBBBBB^
- 2  ^AANNAAAAA^BBBBB$vBBBBB^
- 3  ^AANNAAAA==BBNNNBBBBBBB^      Graph:  A ─ B
- 4  ^AAeAA====ABBNNNBBBBBBB^              │   │
- 5  ^AAAA=AAAA^BBNNNBBBBBBB^              C ─ D ─(crossing)─ R1
- 6  ^^^^=^^^^^^^BBeBBBBBBBB^
+ 2  ^AANNAAAAA^BBBBB$$BBBBB^
+ 3  ^AANNAAAA==BBNNBBvBBBBB^      Graph:  A ─ B
+ 4  ^AAeAA====ABBNNBBBBBBBB^              │   │
+ 5  ^AAAA=AAAA^BBeBBBBBBBBB^              C ─ D ─(crossing)─ R1
+ 6  ^^^^=^^^^^^^BBBBBBBBBBB^
  7  ^CCC=CCCCCC^DDDDDDDDDDD^
- 8  ^CCNN=CCCCCC=DDNNDDDDDg^
- 9  ^CCNN=========DNNDDDDDxx  → R1
-10  ^CCeCCCCCCCCC^DeDDDDDDD^
-11  ^^^^^^^^^^^^^^^^^^^^^^^^
+ 8  ^CCNN=CCCCCC=DDNNNNNDDg^
+ 9  ^CCNN=========DNNNNNDDxx  → R1
+10  ^CCeCCCCCCCCC^DNNNNNDDD^
+11  ^CCCCCCCCCCCC^DNNNNNDDD^
+12  ^CCCCCCCCCCCC^DNNNNNDDD^
+13  ^CCCCCCCCCCCC^DDDeDDDDD^
+14  ^CCCCCCCCCCCC^DDDDDDDDD^
+15  ^^^^^^^^^^^^^^^^^^^^^^^^
 ```
 
 - Road tiles (`=`) belong to the territory around them; the letter is hidden by the road.
@@ -152,7 +160,7 @@ territory tiles, `N` node footprint, `e` node entrance, `$` resource site, `v` i
   road east (rows 8–9); `B`–`D` where their tiles touch (rows 6–7). `A`–`D` and `B`–`C` are not linked: row 6 is
   mountain up to column 11, so no tile of `B` touches a tile of `C`, even diagonally. Had row 6 column 11 been a
   `B` tile, it would touch `C` at row 7 column 10 diagonally, and the check (§4) would fail the map.
-- `B`'s node is a city (3×3); the others are control nodes (2×2).
+- `D`'s node is a city (5×5); the others are control nodes (2×2).
 - The guard `g` stands next to the crossing `x` that leads to region `R1`.
 
 ---
