@@ -10,7 +10,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 |-----|---------|--------|
 | [strategic-overview.md](strategic-overview.md) | Pillars, glossary, match flow, scale targets, doc map | Draft |
 | [adventure-map.md](adventure-map.md) | Regions, territories, tiles, terrain and movement costs, crossings, nodes and objects on tiles | Draft |
-| [world-map-view.md](world-map-view.md) | How the map looks: scale of objects, camera, the two looks, terrain relief and decoration, tapping | Draft |
+| [world-map-view.md](world-map-view.md) | How the map looks: scale of objects, camera, the two looks, terrain relief and decoration, tapping | Implemented |
 | [map-turns-and-orders.md](map-turns-and-orders.md) | The day, order sets, simultaneous lock-step movement, contact, battles, deadlines | Draft |
 
 ### Territory and armies

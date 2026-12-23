@@ -1,6 +1,7 @@
 # World map view
 
-**Status:** Draft.
+**Status:** Implemented (`client/adventure/world/`, shown by the map preview). Objects are placeholder blocks until there are
+models.
 
 How the adventure map ([adventure-map.md](adventure-map.md)) looks and is touched: the size of everything on it, the
 camera, the two looks, the terrain's shape and decoration, and which tile a tap means. Presentation only: nothing here
@@ -55,6 +56,10 @@ One continuous zoom, two looks:
 - The region tint grows from nothing at distance 45 to its full strength at 62, so the switch is not a jump.
 - A button jumps between the looks. A map that fits on the screen from less than 62 away never turns strategic.
 - **Grid:** thin lines on walkable tiles, on by default. A button turns it off. It fades when zoomed out.
+- **Borders are always shown**, whatever the grid button says. A bold dark line, a third of a tile wide, separates two
+  territories; a wider one in darkened region colours separates two regions. Up close they are drawn on walkable
+  land only, because elsewhere the mountain, water, forest or ruin is the border; there they appear together with the
+  region tint. They never get too thin to see when zoomed out.
 
 ---
 

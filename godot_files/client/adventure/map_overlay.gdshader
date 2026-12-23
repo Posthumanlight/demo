@@ -13,15 +13,18 @@ uniform int color_count = 1;
 uniform float region_fill = 0.18;
 // Impassable land keeps this share of the region's tint.
 uniform float ridge_share = 0.55;
-uniform vec4 territory_line : source_color = vec4(0.05, 0.05, 0.08, 0.75);
-uniform float territory_width = 0.07;
+uniform vec4 territory_line : source_color = vec4(0.05, 0.05, 0.08, 0.85);
+// Widths in tiles, on each side of the border.
+uniform float territory_width = 0.16;
 uniform float region_width = 0.24;
 // Lines never get thinner than this on screen.
-uniform float territory_px = 1.0;
-uniform float region_px = 2.5;
-// The borders are this faint without a tint and full at the tint of the strategic look. On impassable land they start
-// at nothing: there the mountain or the river is the border.
-uniform float faint_borders = 0.25;
+uniform float territory_px = 1.75;
+uniform float region_px = 3.0;
+// Region borders are drawn in the region's colour, darkened to this share.
+uniform float region_line_share = 0.45;
+// The borders are this strong up close and full at the tint of the strategic look. On impassable land they start at
+// nothing: there the mountain or the river is the border.
+uniform float close_borders = 0.85;
 uniform float full_fill = 0.8;
 // The grid, on walkable tiles only.
 uniform bool show_grid = true;
@@ -39,6 +42,12 @@ ivec3 fetch(ivec2 cell) {
 float band(float dist, float width, float min_px, float px) {
 	float w = max(width, min_px * px);
 	return 1.0 - smoothstep(w - px * 0.5, w + px * 0.5, dist);
+}
+
+// A colour with its own opacity laid over what is drawn so far.
+vec4 over(vec4 below, vec3 color, float alpha) {
+	float a = alpha + below.a * (1.0 - alpha);
+	return vec4(a > 0.0 ? mix(below.rgb, color, alpha / a) : below.rgb, a);
 }
 
 void fragment() {
@@ -62,17 +71,14 @@ void fragment() {
 			thin = max(thin, band(dist[i], territory_width, territory_px, pixel));
 		}
 	}
-	float grid = show_grid && me.b > 0 ? grid_line(local, px, grid_width_px, grid_fade_px) * grid_color.a : 0.0;
-	float borders = mix(me.b > 0 ? faint_borders : 0.0, 1.0, clamp(region_fill / full_fill, 0.0, 1.0));
+	float borders = mix(me.b > 0 ? close_borders : 0.0, 1.0, clamp(region_fill / full_fill, 0.0, 1.0));
 	thin *= borders;
 	thick *= borders;
-	// Each region draws its own half of a region border, in a strong version of its colour.
-	vec4 color = vec4(region, grid + fill * (1.0 - grid));
-	color.rgb = color.a > 0.0 ? mix(region, grid_color.rgb, grid / color.a) : region;  // the grid over the tint
-	color = mix(color, territory_line, thin * territory_line.a);
-	color.a = max(color.a, thin * territory_line.a);
-	color.rgb = mix(color.rgb, region * 0.75, thick);
-	color.a = max(color.a, thick);
+	float grid = show_grid && me.b > 0 ? grid_line(local, px, grid_width_px, grid_fade_px) * grid_color.a : 0.0;
+	grid *= 1.0 - max(thin, thick);  // a border replaces the grid line it lies on
+	vec4 color = over(vec4(region, fill), grid_color.rgb, grid);
+	color = over(color, territory_line.rgb, thin * territory_line.a);
+	color = over(color, region * region_line_share, thick);  // each region draws its own half
 	ALBEDO = color.rgb;
 	ALPHA = color.a;
 }
