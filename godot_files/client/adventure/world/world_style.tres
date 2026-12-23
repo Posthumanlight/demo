@@ -1,0 +1,177 @@
+[gd_resource type="Resource" script_class="WorldStyle" format=3]
+
+[ext_resource type="Script" path="res://client/adventure/world/world_style.gd" id="1_style"]
+[ext_resource type="Script" path="res://client/adventure/world/terrain_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://client/adventure/world/decor_rule.gd" id="3_decor"]
+
+[sub_resource type="Resource" id="dense_forest_conifer"]
+script = ExtResource("3_decor")
+prop = &"conifer"
+chance_pct = 100
+count = Vector2i(4, 5)
+height = Vector2(1.2, 1.5)
+
+[sub_resource type="Resource" id="dense_forest"]
+script = ExtResource("2_look")
+terrain = &"dense_forest"
+ground = &"forest_floor"
+decor = Array[ExtResource("3_decor")]([SubResource("dense_forest_conifer")])
+
+[sub_resource type="Resource" id="dirt_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 6
+height = Vector2(0.15, 0.35)
+
+[sub_resource type="Resource" id="dirt"]
+script = ExtResource("2_look")
+terrain = &"dirt"
+ground = &"dirt"
+decor = Array[ExtResource("3_decor")]([SubResource("dirt_rock")])
+
+[sub_resource type="Resource" id="forest_broadleaf"]
+script = ExtResource("3_decor")
+prop = &"broadleaf"
+chance_pct = 100
+count = Vector2i(2, 3)
+height = Vector2(0.6, 0.9)
+near_edge = true
+
+[sub_resource type="Resource" id="forest_bush"]
+script = ExtResource("3_decor")
+prop = &"bush"
+chance_pct = 20
+height = Vector2(0.25, 0.4)
+
+[sub_resource type="Resource" id="forest"]
+script = ExtResource("2_look")
+terrain = &"forest"
+ground = &"forest_floor"
+decor = Array[ExtResource("3_decor")]([SubResource("forest_broadleaf"), SubResource("forest_bush")])
+
+[sub_resource type="Resource" id="grass_bush"]
+script = ExtResource("3_decor")
+prop = &"bush"
+chance_pct = 6
+height = Vector2(0.25, 0.4)
+
+[sub_resource type="Resource" id="grass_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 3
+height = Vector2(0.15, 0.35)
+
+[sub_resource type="Resource" id="grass"]
+script = ExtResource("2_look")
+terrain = &"grass"
+ground = &"grass"
+decor = Array[ExtResource("3_decor")]([SubResource("grass_bush"), SubResource("grass_rock")])
+
+[sub_resource type="Resource" id="mountain"]
+script = ExtResource("2_look")
+terrain = &"mountain"
+ground = &"rock"
+shape = 3
+
+[sub_resource type="Resource" id="road"]
+script = ExtResource("2_look")
+terrain = &"road"
+ground = &"road"
+shape = 1
+
+[sub_resource type="Resource" id="rough_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 60
+count = Vector2i(1, 2)
+height = Vector2(0.15, 0.35)
+
+[sub_resource type="Resource" id="rough_bush"]
+script = ExtResource("3_decor")
+prop = &"bush"
+chance_pct = 15
+height = Vector2(0.25, 0.4)
+
+[sub_resource type="Resource" id="rough"]
+script = ExtResource("2_look")
+terrain = &"rough"
+ground = &"rough"
+decor = Array[ExtResource("3_decor")]([SubResource("rough_rock"), SubResource("rough_bush")])
+
+[sub_resource type="Resource" id="ruins_ruin_wall"]
+script = ExtResource("3_decor")
+prop = &"ruin_wall"
+chance_pct = 70
+height = Vector2(0.7, 1.1)
+
+[sub_resource type="Resource" id="ruins_ruin_column"]
+script = ExtResource("3_decor")
+prop = &"ruin_column"
+chance_pct = 80
+count = Vector2i(1, 2)
+height = Vector2(0.8, 1.2)
+
+[sub_resource type="Resource" id="ruins_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 40
+height = Vector2(0.2, 0.4)
+
+[sub_resource type="Resource" id="ruins"]
+script = ExtResource("2_look")
+terrain = &"ruins"
+ground = &"rubble"
+decor = Array[ExtResource("3_decor")]([SubResource("ruins_ruin_wall"), SubResource("ruins_ruin_column"), SubResource("ruins_rock")])
+
+[sub_resource type="Resource" id="sand_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 4
+height = Vector2(0.15, 0.35)
+
+[sub_resource type="Resource" id="sand"]
+script = ExtResource("2_look")
+terrain = &"sand"
+ground = &"sand"
+decor = Array[ExtResource("3_decor")]([SubResource("sand_rock")])
+
+[sub_resource type="Resource" id="snow_rock"]
+script = ExtResource("3_decor")
+prop = &"rock"
+chance_pct = 3
+height = Vector2(0.15, 0.35)
+
+[sub_resource type="Resource" id="snow"]
+script = ExtResource("2_look")
+terrain = &"snow"
+ground = &"snow"
+decor = Array[ExtResource("3_decor")]([SubResource("snow_rock")])
+
+[sub_resource type="Resource" id="swamp_reeds"]
+script = ExtResource("3_decor")
+prop = &"reeds"
+chance_pct = 70
+count = Vector2i(1, 3)
+height = Vector2(0.35, 0.55)
+
+[sub_resource type="Resource" id="swamp"]
+script = ExtResource("2_look")
+terrain = &"swamp"
+ground = &"mud"
+decor = Array[ExtResource("3_decor")]([SubResource("swamp_reeds")])
+
+[sub_resource type="Resource" id="water"]
+script = ExtResource("2_look")
+terrain = &"water"
+ground = &"riverbed"
+shape = 2
+
+[sub_resource type="Resource" id="fallback"]
+script = ExtResource("2_look")
+ground = &"dirt"
+
+[resource]
+script = ExtResource("1_style")
+layers = Array[StringName]([&"grass", &"dirt", &"sand", &"rough", &"forest_floor", &"snow", &"mud", &"road", &"rubble", &"rock", &"riverbed"])
+looks = Array[ExtResource("2_look")]([SubResource("dense_forest"), SubResource("dirt"), SubResource("forest"), SubResource("grass"), SubResource("mountain"), SubResource("road"), SubResource("rough"), SubResource("ruins"), SubResource("sand"), SubResource("snow"), SubResource("swamp"), SubResource("water")])
+fallback = SubResource("fallback")
