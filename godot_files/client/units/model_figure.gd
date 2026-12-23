@@ -132,9 +132,8 @@ func _on_animation_finished(_clip: StringName) -> void:
 		play(UnitAction.IDLE)
 
 
-## Union of the body's mesh bounds, in the model root's space. Meshes on a bone attachment (weapons, props) are not
+## Union of the bounds of a model's meshes, in the space of its root. Meshes on a bone attachment (weapons, props) are not
 ## part of the body.
-## The bounds of a model without what it holds in its hands.
 static func measure_body(model: Node3D) -> AABB:
 	var bounds := AABB()
 	var first := true

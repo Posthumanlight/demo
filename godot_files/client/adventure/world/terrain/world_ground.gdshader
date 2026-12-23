@@ -12,9 +12,7 @@ render_mode diffuse_lambert;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap, repeat_enable;
 // Three independent smooth noises.
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
-uniform sampler2D tiles : filter_nearest;
-// The same picture, read between the pixels (for the water's depth).
-uniform sampler2D tiles_smooth : filter_linear, repeat_disable;
+uniform sampler2D tiles : filter_linear, repeat_disable;  // smooth for the water's depth; texelFetch reads single pixels
 uniform float depth_steps = 64.0;
 uniform ivec2 map_size;
 // The land fades out over this many tiles beyond the map.
@@ -84,12 +82,21 @@ void fragment() {
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 slope = (INV_VIEW_MATRIX * vec4(facet, 0.0)).xyz;
 	bool raised = world.y > 0.001;
-	vec2 uv = world.xz / repeat_tiles;
+	// The texture's place, and how it changes to the next pixel right and down: on steep rock from the side it is seen from.
+	vec3 right = dFdx(world);
+	vec3 down = dFdy(world);
+	vec2 uv = world.xz;
+	vec2 dx = right.xz;
+	vec2 dy = down.xz;
 	if (raised && slope.y < 0.75) {
-		uv = (abs(slope.x) > abs(slope.z) ? world.zy : world.xy) / repeat_tiles;
+		bool faces_x = abs(slope.x) > abs(slope.z);
+		uv = faces_x ? world.zy : world.xy;
+		dx = faces_x ? right.zy : right.xy;
+		dy = faces_x ? down.zy : down.xy;
 	}
-	vec2 dx = dFdx(world.xz) / repeat_tiles;
-	vec2 dy = dFdy(world.xz) / repeat_tiles;
+	uv /= repeat_tiles;
+	dx /= repeat_tiles;
+	dy /= repeat_tiles;
 	vec3 wobble = texture(noise, world.xz * 0.11).rgb - 0.5;
 	float patches = texture(noise, world.xz * 0.017).r - 0.5;
 
@@ -143,7 +150,7 @@ void fragment() {
 			float edge = road + (0.5 - strip.a) * 0.12;
 			color = mix(strip.rgb, color, smoothstep(road_half_width - 0.05, road_half_width + 0.05, edge));
 		}
-		float depth = textureLod(tiles_smooth, (world.xz + wobble.rg * 0.5) / vec2(map_size), 0.0).b * 255.0 / depth_steps;
+		float depth = textureLod(tiles, (world.xz + wobble.rg * 0.5) / vec2(map_size), 0.0).b * 255.0 / depth_steps;
 		color *= mix(1.0, 0.5, smoothstep(0.12, 0.42, depth));  // the wet, shaded bank
 		float water = smoothstep(0.38, 0.44, depth);
 		if (water > 0.0) {

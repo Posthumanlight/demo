@@ -52,6 +52,15 @@ func place(area: Rect2i) -> Dictionary[StringName, Array]:
 	return out
 
 
+## No prop on this map is higher.
+func tallest() -> float:
+	var out := 0.0
+	for rules in _rules:
+		for rule: DecorRule in rules:
+			out = maxf(out, rule.height.y)
+	return out
+
+
 func _grow(out: Dictionary[StringName, Array], cell: Vector2i, rule: DecorRule, index: int) -> void:
 	var dice := IntNoise.hash3(_map.seed, cell.x, cell.y, RULE_SALT + index)
 	if dice % 100 >= rule.chance_pct:

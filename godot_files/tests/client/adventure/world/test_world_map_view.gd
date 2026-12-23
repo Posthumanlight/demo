@@ -116,4 +116,4 @@ func test_largest_map_builds_in_time() -> void:
 	_view(map)
 	var took := Time.get_ticks_msec() - started
 	gut.p("192x192 built in %d ms" % took)
-	assert_lt(took, 8000)
+	assert_lt(took, 5000)

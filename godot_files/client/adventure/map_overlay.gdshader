@@ -10,7 +10,7 @@ uniform sampler2D cells : filter_nearest;
 uniform ivec2 map_size;
 uniform vec4 region_colors[16] : source_color;
 uniform int color_count = 1;
-uniform float region_fill = 0.18;
+uniform float region_fill;
 // Impassable land keeps this share of the region's tint.
 uniform float ridge_share = 0.55;
 uniform vec4 territory_line : source_color = vec4(0.05, 0.05, 0.08, 0.85);
@@ -22,10 +22,10 @@ uniform float territory_px = 1.75;
 uniform float region_px = 3.0;
 // Region borders are drawn in the region's colour, darkened to this share.
 uniform float region_line_share = 0.45;
-// The borders are this strong up close and full at the tint of the strategic look. On impassable land they start at
-// nothing: there the mountain or the river is the border.
+// The borders are this strong up close and full at `full_fill`, the tint of the strategic look (WorldLook.FULL_TINT). On
+// impassable land they start at nothing: there the mountain or the river is the border.
 uniform float close_borders = 0.85;
-uniform float full_fill = 0.8;
+uniform float full_fill;
 // The grid, on walkable tiles only.
 uniform bool show_grid = true;
 uniform vec4 grid_color : source_color = vec4(0.03, 0.04, 0.03, 0.3);

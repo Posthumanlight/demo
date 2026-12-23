@@ -7,8 +7,9 @@ const SHADER := preload("res://client/adventure/map_overlay.gdshader")
 ## Size of the shader's colour array.
 const MAX_COLORS := 16
 
-## How strongly regions are tinted: a hint over the tiles, nearly solid in the global view.
-var region_fill := 0.18:
+## How strongly regions are tinted: from nothing up close to WorldLook.FULL_TINT in the strategic look. The borders on
+## impassable land appear with it.
+var region_fill := 0.0:
 	set(value):
 		region_fill = value
 		_material.set_shader_parameter(&"region_fill", value)
@@ -26,14 +27,13 @@ var _image: Image
 func _init() -> void:
 	_material.shader = SHADER
 	_material.render_priority = RenderOrder.OVERLAY
+	_material.set_shader_parameter(&"full_fill", WorldLook.FULL_TINT)
 	_material.set_shader_parameter(&"region_fill", region_fill)
 	_material.set_shader_parameter(&"show_grid", show_grid)
 
 
 func build(map: AdventureMapDef, theme: MapMarkerTheme) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	NodeChildren.clear(self)
 	_image = _picture(map)
 	var colors := PackedColorArray()
 	for color in theme.region_colors:

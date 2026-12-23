@@ -22,6 +22,13 @@ func test_overlay_image_encodes_territory_and_region() -> void:
 	assert_eq(image.get_pixel(9, 1), Color8(2, 2, 0))
 
 
+func test_borders_are_full_at_the_tint_of_the_strategic_look() -> void:
+	var view: MapOverlayView = add_child_autofree(MapOverlayView.new())
+	assert_eq(view.region_fill, 0.0, "no tint until the camera's distance is known")
+	assert_eq(view.shader_value(&"region_fill"), 0.0)
+	assert_eq(view.shader_value(&"full_fill"), WorldLook.FULL_TINT)
+
+
 func test_grid_can_be_turned_off() -> void:
 	var view := _overlay(AdventureMapBuilder.doc_example(_rules))
 	assert_true(view.show_grid, "on by default")

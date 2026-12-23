@@ -3,12 +3,12 @@ extends RefCounted
 ## Fluent builder for adventure maps in tests (test-only). Usage:
 ##   AdventureMapBuilder.new(rules).features(rows).territories(rows).region(&"home", "AB")
 ##       .object(&"city", Vector2i(3, 2)).link("A", "B").build()
-## Feature rows use the docs' legend: ^ mountain, ~ water, = road; any other character is grass, so a map can be drawn
-## with its objects (AdventureMapAscii.feature_rows gives the same picture back). Territory rows: A = territory 0, B = 1…,
-## anything else = no territory. Objects and guards share the ids 1, 2, 3… in the order they are added. An object belongs
-## to the territory of its visit tile.
+## Feature rows use the docs' legend: ^ mountain, ~ water, = road, and f dense forest, r ruins; any other character is
+## grass, so a map can be drawn with its objects (AdventureMapAscii.feature_rows gives the same picture back). Territory
+## rows: A = territory 0, B = 1…, anything else = no territory. Objects and guards share the ids 1, 2, 3… in the order
+## they are added. An object belongs to the territory of its visit tile.
 
-const TERRAIN := {"^": &"mountain", "~": &"water", "=": &"road"}
+const TERRAIN := {"^": &"mountain", "~": &"water", "=": &"road", "f": &"dense_forest", "r": &"ruins"}
 const DOC_FEATURES: Array[String] = [
 	"^^^^^^^^^^^^^^^^^^^^^^^^",
 	"^.........^............^",
@@ -47,7 +47,7 @@ var _next_id := 1
 func _init(rules: AdventureRules) -> void:
 	_rules = rules
 	_map.name = "Test map"
-	_map.terrain_ids = [&"grass", &"road", &"mountain", &"water"]
+	_map.terrain_ids = [&"grass", &"road", &"mountain", &"water", &"dense_forest", &"ruins"]
 
 
 ## The worked example of adventure-map.md §7 (territories A-D = 0-3), with a gold mine as B's site and the exit to the

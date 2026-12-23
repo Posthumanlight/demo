@@ -2,7 +2,7 @@ class_name BarrierStretches
 extends RefCounted
 ## Divides blocked land into stretches that can each be painted as one thing: a mountain range, a lake, a forest
 ## (strategic-map-generation.md §5.1). A stretch is a connected group of blocked tiles that separates the same two
-## territories, or lies inside one.
+## territories, or lies inside one without running along such a wall.
 
 ## Smaller groups join their largest neighbour.
 const MIN_TILES := 5
@@ -20,6 +20,7 @@ static func find(size: Vector2i, territory_of: PackedByteArray, region_of: Packe
 	for tile in keys.size():
 		if keys[tile] >= 0 and group_of[tile] < 0:
 			groups.append(_flood(size, keys, group_of, tile, groups.size()))
+	_join_strips(size, keys, groups, group_of)
 	_join_small(size, groups, group_of)
 	var out: Array[PackedInt32Array] = []
 	for group in groups:
@@ -80,6 +81,44 @@ static func _flood(size: Vector2i, keys: PackedInt32Array, group_of: PackedInt32
 	return tiles
 
 
+## The back of a thick wall separates nothing itself, but it is still that wall: a group inside one territory joins the
+## wall between territories that most of its tiles touch (ties: the first found) if at least half of them touch any.
+static func _join_strips(size: Vector2i, keys: PackedInt32Array, groups: Array[PackedInt32Array],
+		group_of: PackedInt32Array) -> void:
+	for i in groups.size():
+		if _is_wall(keys[groups[i][0]]):
+			continue
+		var leaning := 0
+		var by_wall: Dictionary[int, int] = {}
+		for tile in groups[i]:
+			var walls := PackedInt32Array()
+			for next in _around(size, tile):
+				if _is_wall(keys[next]) and not walls.has(group_of[next]):
+					walls.append(group_of[next])
+			leaning += int(not walls.is_empty())
+			for wall in walls:
+				by_wall[wall] = by_wall.get(wall, 0) + 1
+		if leaning * 2 < groups[i].size():
+			continue
+		var target := -1
+		for wall in by_wall:
+			if target < 0 or by_wall[wall] > by_wall[target] or (by_wall[wall] == by_wall[target] and wall < target):
+				target = wall
+		_move(groups, group_of, i, target)
+
+
+## Whether a tile with this key separates two territories.
+static func _is_wall(key: int) -> bool:
+	return key >= 0 and key / 256 != key % 256
+
+
+static func _move(groups: Array[PackedInt32Array], group_of: PackedInt32Array, from: int, to: int) -> void:
+	for tile in groups[from]:
+		group_of[tile] = to
+	groups[to].append_array(groups[from])
+	groups[from] = PackedInt32Array()
+
+
 ## Empties every group under MIN_TILES that has a neighbour into the largest one (ties: the first found).
 static func _join_small(size: Vector2i, groups: Array[PackedInt32Array], group_of: PackedInt32Array) -> void:
 	for i in groups.size():
@@ -94,12 +133,8 @@ static func _join_small(size: Vector2i, groups: Array[PackedInt32Array], group_o
 				if target < 0 or groups[other].size() > groups[target].size() \
 						or (groups[other].size() == groups[target].size() and other < target):
 					target = other
-		if target < 0:
-			continue
-		for tile in groups[i]:
-			group_of[tile] = target
-		groups[target].append_array(groups[i])
-		groups[i] = PackedInt32Array()
+		if target >= 0:
+			_move(groups, group_of, i, target)
 
 
 ## The up to 8 tiles next to one, row-major.

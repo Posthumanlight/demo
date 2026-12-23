@@ -8,7 +8,7 @@ var _rules := AdventureRules.load_default()
 
 
 func _picker(map: AdventureMapDef) -> WorldPicker:
-	return WorldPicker.new(map, _rules, THEME, TerrainRelief.of(map, STYLE))
+	return WorldPicker.new(map, _rules, THEME, TerrainRelief.of(map, STYLE), DecorScatter.new(map, _rules, STYLE))
 
 
 ## A ray from a camera 20 away that looks at `point` from the south, `pitch` degrees below the horizon.
@@ -40,7 +40,7 @@ func test_tapping_a_slope_selects_the_mountain() -> void:
 	var rows: Array[String] = ["..........", "..........", "..........", "..^^^^^^..", "..^^^^^^..", "..^^^^^^..", ".........."]
 	var map := AdventureMapBuilder.new(_rules).features(rows).build()
 	var relief := TerrainRelief.of(map, STYLE)
-	var picker := WorldPicker.new(map, _rules, THEME, relief)
+	var picker := WorldPicker.new(map, _rules, THEME, relief, DecorScatter.new(map, _rules, STYLE))
 	var tapped := 0
 	for x in range(3, 7):
 		# Close to the highest point of the column.
@@ -60,10 +60,62 @@ func test_a_mountain_hides_what_is_behind_it() -> void:
 	var map := AdventureMapBuilder.new(_rules).features(rows).territories(["AAAAAAAAAA", "AAAAAAAAAA", "A        A",
 			"A        A", "A        A", "AAAAAAAAAA"]).region(&"home", "A").object(&"pile_gold", Vector2i(4, 1)).build()
 	var relief := TerrainRelief.of(map, STYLE)
-	var picker := WorldPicker.new(map, _rules, THEME, relief)
+	var picker := WorldPicker.new(map, _rules, THEME, relief, DecorScatter.new(map, _rules, STYLE))
 	var ridge := Vector3(4.5, relief.height_at(Vector2(4.5, 3.5)) - 0.05, 3.5)
 	assert_eq(map.terrain_id_at(_pick(picker, ridge)), &"mountain")
 	assert_eq(_pick(picker, Vector3(4.5, 0.3, 1.5), 89.0), Vector2i(4, 1), "seen from above it is free")
+
+
+## A barrier two rows deep with open land around it.
+func _barrier(mark: String) -> AdventureMapDef:
+	var rows: Array[String] = ["..........", "..........", "..........", "..MMMMMM..", "..MMMMMM..", ".........."]
+	for i in rows.size():
+		rows[i] = rows[i].replace("M", mark)
+	return AdventureMapBuilder.new(_rules).features(rows).build()
+
+
+## A point on the highest triangle of every such prop in the barrier's back row.
+func _tips(map: AdventureMapDef, prop: StringName) -> Array[Vector3]:
+	var faces := PropLibrary.mesh(prop).get_faces()
+	var tip := Vector3.ZERO
+	for i in range(0, faces.size(), 3):
+		var middle := (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
+		if middle.y > tip.y:
+			tip = middle
+	var out: Array[Vector3] = []
+	for place: Transform3D in DecorScatter.new(map, _rules, STYLE).place(Rect2i(0, 3, map.size.x, 1)).get(prop, []):
+		out.append(place * tip)
+	return out
+
+
+func _assert_tips_mean(map: AdventureMapDef, prop: StringName, terrain: StringName) -> void:
+	var picker := _picker(map)
+	var tips := _tips(map, prop)
+	assert_gt(tips.size(), 2, "%s stands there" % prop)
+	var in_front_of_land := 0
+	for tip in tips:
+		in_front_of_land += int(_ground_behind(tip).y < 3)
+		assert_eq(map.terrain_id_at(_pick(picker, tip)), terrain, "%s at %s" % [prop, tip])
+	assert_gt(in_front_of_land, 0, "some of the ground behind is walkable")
+
+
+func test_tapping_a_tree_selects_the_forest() -> void:
+	_assert_tips_mean(_barrier("f"), &"conifer", &"dense_forest")
+
+
+func test_tapping_a_ruin_selects_the_ruins() -> void:
+	_assert_tips_mean(_barrier("r"), &"ruin_wall", &"ruins")
+	_assert_tips_mean(_barrier("r"), &"ruin_column", &"ruins")
+
+
+func test_ground_seen_between_trees_is_still_picked() -> void:
+	var picker := _picker(_barrier("f"))
+	var seen := 0
+	for i in range(0, 60):
+		var x := 2.05 + i * 0.1
+		assert_eq(_pick(picker, Vector3(x, 0.0, 2.05)), Vector2i(floori(x), 2), "over the tree tops at %.2f" % x)
+		seen += int(_pick(picker, Vector3(x, 0.0, 2.6)).y == 2)
+	assert_between(seen, 10, 50, "closer to the trees some of it is hidden, and some is seen between them")
 
 
 func test_open_ground_is_picked_exactly() -> void:

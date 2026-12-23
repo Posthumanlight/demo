@@ -22,12 +22,9 @@ func _init() -> void:
 
 
 func build(map: AdventureMapDef, rules: AdventureRules, style: WorldStyle, relief: TerrainRelief) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	NodeChildren.clear(self)
 	var tiles := ImageTexture.create_from_image(TerrainTiles.image(map, rules, style))
 	_material.set_shader_parameter(&"tiles", tiles)
-	_material.set_shader_parameter(&"tiles_smooth", tiles)
 	_material.set_shader_parameter(&"depth_steps", TerrainTiles.DEPTH_STEPS)
 	_material.set_shader_parameter(&"map_size", map.size)
 	_material.set_shader_parameter(&"margin", TerrainRelief.MARGIN)

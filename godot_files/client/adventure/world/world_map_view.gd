@@ -58,11 +58,12 @@ func build(map: AdventureMapDef, rules: AdventureRules) -> void:
 	set_view_distance(0.0)
 	_map = map
 	var relief := TerrainRelief.of(map, STYLE)
-	_picker = WorldPicker.new(map, rules, THEME, relief)
+	var scatter := DecorScatter.new(map, rules, STYLE)
+	_picker = WorldPicker.new(map, rules, THEME, relief, scatter)
 	_terrain.build(map, rules, STYLE, relief)
 	_overlay.build(map, THEME)
 	_objects.build(map, rules, THEME)
-	_decor.build(DecorScatter.new(map, rules, STYLE), map.size)
+	_decor.build(scatter, map.size)
 	_graph.build(MapGraphModel.from_map(map, rules), THEME)
 
 

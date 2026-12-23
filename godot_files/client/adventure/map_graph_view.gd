@@ -20,9 +20,7 @@ var _unit := 1.0
 
 
 func build(model: MapGraphModel, theme: MapMarkerTheme) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	NodeChildren.clear(self)
 	_unit = maxi(model.size.x, model.size.y)
 	_add_lines("OpenLinks", model, false, OPEN_WIDTH, OPEN_COLOR, LINE_LIFT)
 	_add_lines("Crossings", model, true, CROSSING_WIDTH, CROSSING_COLOR, LINE_LIFT * 2.0)

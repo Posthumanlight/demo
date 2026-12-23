@@ -10,9 +10,7 @@ var _tops: Dictionary[StringName, Mesh] = {}
 
 
 func build(map: AdventureMapDef, rules: AdventureRules, theme: MapMarkerTheme) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	NodeChildren.clear(self)
 	_tops.clear()
 	_places = footprints(map, rules)
 	for key in _places:

@@ -37,6 +37,39 @@ func test_a_wall_two_tiles_thick_is_one_stretch() -> void:
 	assert_eq(_sizes(_find(["AAA^^BBB", "AAA^^BBB", "AAA^^BBB"])), [6])
 
 
+func test_a_thicker_wall_is_one_stretch() -> void:
+	assert_eq(_sizes(_find(["AAA^^^BBB", "AAA^^^BBB", "AAA^^^BBB", "AAA^^^BBB", "AAA^^^BBB"])), [15])
+	assert_eq(_sizes(_find(["AAA^^^^^BBB", "AAA^^^^^BBB", "AAA^^^^^BBB", "AAA^^^^^BBB", "AAA^^^^^BBB"])), [25])
+
+
+func test_a_strip_joins_the_wall_it_touches_most() -> void:
+	# Eight tiles inside A along the wall to C; the last one also touches the wall to B.
+	var stretches := _find([
+		"CCCCCCCCCCCCC",
+		"CCCCCCCCCCCCC",
+		"^^^^^^^^^^^^^",
+		"^^^^^^^^^^^^^",
+		"AA^^^^^^^^^BB",
+		"AAAAAAAAA^^BB",
+		"AAAAAAAAA^^BB",
+		"AAAAAAAAA^^BB",
+		"AAAAAAAAA^^BB",
+	])
+	var strip := range(4 * 13 + 2, 4 * 13 + 8)
+	var top := stretches[0]
+	for tile: int in strip:
+		assert_true(top.has(tile), "tile %d belongs to the wall above it" % tile)
+	assert_true(top.has(2 * 13), "and that wall is the one to C")
+
+
+func test_a_lake_beside_a_wall_stays_its_own() -> void:
+	var rows: Array[String] = []
+	for y in 12:
+		rows.append("AAA^^^^^^BBB" if y in [4, 5, 6, 7] else "AAAAAAA^^BBB")
+	# The column beside the wall still separates A from B; only a third of the rest touches it.
+	assert_eq(_sizes(_find(rows)), [28, 12])
+
+
 func test_different_neighbours_make_different_stretches() -> void:
 	var stretches := _find([
 		"AAAAAAA^BBBBBBB",
