@@ -49,8 +49,8 @@ func test_marker_counts_match_the_map() -> void:
 
 func test_markers_stand_on_the_middle_of_the_footprint() -> void:
 	var view := _markers(AdventureMapBuilder.doc_example(_rules))
-	# Gold mine: 2x1 tiles from (16, 2). City: 3x3 from (13, 3). Guard on the tile (22, 8).
-	for expected: Array in [[&"gold_mine", Vector2(17.0, 2.5)], [&"city", Vector2(14.5, 4.5)],
+	# Gold mine: 2x1 tiles from (16, 2). City: 5x5 from (15, 8). Guard on the tile (22, 8).
+	for expected: Array in [[&"gold_mine", Vector2(17.0, 2.5)], [&"city", Vector2(17.5, 10.5)],
 			[MapMarkerTheme.GUARD, Vector2(22.5, 8.5)]]:
 		var at := view.position_of(expected[0], 0)
 		assert_eq(Vector2(at.x, at.z), expected[1], expected[0])
@@ -67,7 +67,7 @@ func test_an_icon_replaces_the_letter() -> void:
 
 func test_overlay_image_encodes_territory_and_region() -> void:
 	var image := _overlay(AdventureMapBuilder.crossing_example(_rules)).cells_image()
-	assert_eq(image.get_size(), Vector2i(18, 9))
+	assert_eq(image.get_size(), Vector2i(20, 9))
 	# Red: territory + 1, green: region + 1, blue: walkable.
 	assert_eq(image.get_pixel(2, 1), Color8(1, 1, 255), "A in the west")
 	assert_eq(image.get_pixel(12, 1), Color8(2, 2, 255), "B in the east")
@@ -82,7 +82,7 @@ func test_rebuild_replaces_the_old_map() -> void:
 	var overlay := _overlay(AdventureMapBuilder.doc_example(_rules))
 	overlay.region_fill = 0.7
 	overlay.build(AdventureMapBuilder.crossing_example(_rules), THEME)
-	assert_eq(overlay.cells_image().get_size(), Vector2i(18, 9))
+	assert_eq(overlay.cells_image().get_size(), Vector2i(20, 9))
 	assert_eq(overlay.get_child_count(), 1)
 	assert_eq(overlay.region_fill, 0.7, "kept")
 

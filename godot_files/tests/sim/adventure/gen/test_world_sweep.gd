@@ -6,9 +6,9 @@ const SEEDS := 3
 const MAX_FILE_BYTES := 32 * 1024
 ## SHA-256 of seed 1's map. They change only with WorldGenerator.GENERATOR_VERSION: bump it, then update them.
 const GOLDEN := {
-	&"border_duel": "930007e38b16bafdd95c8cadc19d32a540410f17f47a356d1f19ad881400b7dc",
-	&"three_crowns": "4f2742cbc219d0abdf49b04dfa790febf2f66f0d289823f8d7e71e2cc9439a23",
-	&"four_corners": "b4444defc9edbb22358c8e0bd45d2fb54949987f65c21e83bf493c8bdc174bdc",
+	&"border_duel": "0070eb95c1b3330c2980f2fce97703d004085a1c509ef300bce7fe77b0b9bdc0",
+	&"three_crowns": "a4c723018fdf525454c46314632f2388d90a17dc18ef35bbe88975c667e88f05",
+	&"four_corners": "513c853358cd88d6a26dc28b123a1affb7ff724f60b9ae6c11977bc0a3efcc50",
 }
 
 var _rules := AdventureRules.load_default()

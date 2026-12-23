@@ -7,7 +7,7 @@ extends RefCounted
 ## Stateless between calls. New steps and checks are one class each.
 
 ## Bump when the same request gives another map (the golden maps in test_world_sweep.gd show it).
-const GENERATOR_VERSION := 1
+const GENERATOR_VERSION := 2
 
 var _rules: AdventureRules
 var _steps: Array[WorldGenStep] = default_steps()

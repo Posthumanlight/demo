@@ -41,7 +41,8 @@ func test_shipped_objects_match_the_spec() -> void:
 	assert_eq(_rules.object_def(&"watchtower").describe()[0], "Vision radius 8")
 	assert_eq(_rules.object_def(&"market").describe(), PackedStringArray(["Opens the market screen"]))
 	assert_eq(_rules.object_def(&"pile_food").describe(), PackedStringArray(["Visit: 20 food", "Disappears when taken"]))
-	assert_eq(_rules.object_def(&"city").size, Vector2i(3, 3))
+	assert_eq(_rules.object_def(&"city").size, Vector2i(5, 5))
+	assert_eq(_rules.object_def(&"city").entrance, Vector2i(2, 5))
 	assert_eq(_rules.object_def(&"control_node").size, Vector2i(2, 2))
 
 
@@ -105,7 +106,7 @@ func test_registry_reports_bad_references() -> void:
 func test_tuning_matches_the_spec() -> void:
 	var t := _rules.tuning
 	assert_eq([t.node_tiles, t.city_tiles, t.open_pct, t.size_step, t.link_pct, t.max_attempts],
-			[220, 330, 70, 8, 70, 8])
+			[220, 346, 70, 8, 70, 8])
 	assert_eq([t.travel_tolerance_pct, t.tiles_tolerance_pct, t.value_tolerance_pct], [25, 15, 0])
 	assert_eq(t.crossing_guard_strength(3), 600)
 	assert_eq(t.object_guard_strength(1, 1500), 250)
@@ -113,7 +114,7 @@ func test_tuning_matches_the_spec() -> void:
 
 
 func test_map_side_follows_the_land() -> void:
-	var region_land := 330 + 4 * 220
+	var region_land := 346 + 4 * 220
 	for expected: Vector2i in [Vector2i(3, 72), Vector2i(7, 112), Vector2i(9, 128)]:
 		assert_eq(_rules.tuning.map_side(expected.x * region_land), expected.y, "%d regions" % expected.x)
 	assert_eq(_rules.tuning.map_side(10), 48, "never below the smallest size")

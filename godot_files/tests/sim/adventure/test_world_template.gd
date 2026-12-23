@@ -151,7 +151,7 @@ func _make_large(count: int) -> void:
 
 func test_map_must_not_be_too_large() -> void:
 	_make_large(8)
-	assert_eq(_rule_errors(), PackedStringArray(["the map could be 200 tiles wide, at most 192 are allowed"]))
+	assert_eq(_rule_errors(), PackedStringArray(["the map could be 208 tiles wide, at most 192 are allowed"]))
 
 
 func test_too_many_territories() -> void:

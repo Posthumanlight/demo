@@ -98,6 +98,7 @@ func test_every_region_gets_its_territories() -> void:
 		assert_eq(nodes, ctx.region_plans.map(func(plan: RegionPlan) -> int: return plan.node_count))
 
 
+## Within the tolerance that SizeCheck allows the finished map; about one map in ten is off by more than 15 %.
 func test_territories_fill_their_region_in_proportion() -> void:
 	for seed_value in range(1, 4):
 		var ctx := _layout(_duel, seed_value)
@@ -110,7 +111,8 @@ func test_territories_fill_their_region_in_proportion() -> void:
 		for i in counts.size():
 			var plan := ctx.territory_plans[i]
 			var expected: int = land[plan.region] * plan.target / targets[plan.region]
-			assert_almost_eq(counts[i], expected, expected * 15 / 100, "seed %d, territory %d" % [seed_value, i])
+			assert_almost_eq(counts[i], expected, expected * _rules.tuning.size_tolerance_pct / 100,
+					"seed %d, territory %d" % [seed_value, i])
 
 
 func test_territories_stay_inside_their_region() -> void:

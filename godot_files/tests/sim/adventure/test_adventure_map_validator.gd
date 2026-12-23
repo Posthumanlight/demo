@@ -33,14 +33,14 @@ func test_enter_costs() -> void:
 	assert_eq(costs[_map.index(Vector2i(1, 1))], 2, "grass")
 	assert_eq(costs[_map.index(Vector2i(9, 3))], 1, "road")
 	assert_eq(costs[_map.index(Vector2i(0, 0))], TileSearch.BLOCKED, "mountain")
-	assert_eq(costs[_map.index(Vector2i(14, 4))], TileSearch.BLOCKED, "inside the city")
-	assert_eq(costs[_map.index(Vector2i(14, 6))], 2, "the city's entrance")
+	assert_eq(costs[_map.index(Vector2i(17, 10))], TileSearch.BLOCKED, "inside the city")
+	assert_eq(costs[_map.index(Vector2i(17, 13))], 2, "the city's entrance")
 
 
 func test_guard_zone_blocks_travel_only_when_asked() -> void:
 	_map = AdventureMapBuilder.crossing_example(_rules)
 	var from := PackedInt32Array([_map.index(Vector2i(2, 4))])
-	var target := Vector2i(13, 5)
+	var target := Vector2i(15, 7)
 	assert_true(TileSearch.run(_map.size, AdventureTravel.enter_costs(_map, _rules), from).reached(target))
 	var avoiding := AdventureTravel.enter_costs(_map, _rules, true)
 	assert_false(TileSearch.run(_map.size, avoiding, from).reached(target))
@@ -178,10 +178,18 @@ func test_overlapping_and_misplaced_objects() -> void:
 	_assert_problems([
 		"object 5 (gold_mine) at (15, 2) stands on territory B, not D"])
 	_map.objects[4].territory = 1
-	_map.objects[4].anchor = Vector2i(15, 3)
-	_assert_problems(["object 5 (gold_mine) at (15, 3) overlaps object 2 at (15, 3)"])
+	_map.objects[4].anchor = Vector2i(14, 3)
+	_assert_problems(["object 5 (gold_mine) at (14, 3) overlaps object 2 at (14, 3)"])
 	_map.objects[4].anchor = Vector2i(22, 1)
 	_assert_problems(["object 5 (gold_mine) at (22, 1) covers the impassable tile (23, 1)"])
+
+
+## A map saved while cities were 3x3 tiles: today's city covers what stood beside it.
+func test_a_map_with_an_overlapping_city_is_refused() -> void:
+	_map.objects[1].def_id = &"city"
+	var problems := AdventureMapValidator.validate(_map, _rules)
+	assert_has(problems, "object 2 (city) at (13, 3) stands on territory D, not B")
+	assert_has(problems, "object 5 (gold_mine) at (16, 2): its visit tile (17, 3) is blocked")
 
 
 func test_blocked_visit_tile() -> void:
@@ -220,7 +228,7 @@ func test_map_without_territories_is_an_error() -> void:
 
 func test_a_layer_of_the_wrong_size_is_an_error_not_a_crash() -> void:
 	_map.terrain.resize(10)
-	_assert_problems(["terrain layer: 10 tiles, expected 288"])
+	_assert_problems(["terrain layer: 10 tiles, expected 384"])
 
 
 func test_every_territory_can_be_reached() -> void:

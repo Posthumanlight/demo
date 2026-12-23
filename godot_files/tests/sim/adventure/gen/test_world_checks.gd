@@ -10,28 +10,28 @@ func _problems(check: WorldCheck, map: AdventureMapDef, template: WorldTemplate 
 
 
 func test_measures_the_crossing_example() -> void:
-	# West: control node, entrance (2, 4). East: city, entrance (13, 5). Crossing (6..11, 3..5), centre (8, 4). A step on
+	# West: control node, entrance (2, 4). East: city, entrance (15, 7). Crossing (6..11, 3..5), centre (8, 4). A step on
 	# grass costs 4, a diagonal one 6. Neither region has a control node besides its home.
 	var map := AdventureMapBuilder.crossing_example(_rules)
 	var metrics := WorldMeasurer.measure(map, _rules)
-	assert_eq(metrics.territory_tiles, PackedInt32Array([6 * 7 + 6, 6 * 7 + 6]))
+	assert_eq(metrics.territory_tiles, PackedInt32Array([6 * 7 + 6, 8 * 7 + 6]))
 	assert_eq(metrics.starts, [
-		{&"nodes": 0, &"crossing": 6 * 4, &"enemy": 10 * 4 + 6, &"tiles": 48, &"value": 0},
-		{&"nodes": 0, &"crossing": 4 * 4 + 6, &"enemy": 10 * 4 + 6, &"tiles": 48, &"value": 0}])
+		{&"nodes": 0, &"crossing": 6 * 4, &"enemy": 10 * 4 + 3 * 6, &"tiles": 48, &"value": 0},
+		{&"nodes": 0, &"crossing": 4 * 4 + 3 * 6, &"enemy": 10 * 4 + 3 * 6, &"tiles": 62, &"value": 0}])
 
 
 func test_nodes_are_the_three_nearest_of_the_region() -> void:
-	# The doc example is one region: city B (entrance (14, 6)), control nodes A, C and D, one gold mine.
+	# The doc example is one region: city D (entrance (17, 13)), control nodes A, B and C, one gold mine.
 	var start := WorldMeasurer.measure(AdventureMapBuilder.doc_example(_rules), _rules).starts[0]
 	assert_eq(start[&"value"], 1500)
 	assert_eq(start[&"nodes"], _cost_from_city(Vector2i(3, 4)) + _cost_from_city(Vector2i(3, 10))
-			+ _cost_from_city(Vector2i(15, 10)))
+			+ _cost_from_city(Vector2i(13, 5)))
 	assert_eq(start[&"crossing"], 0, "no crossing on this map")
 
 
 func _cost_from_city(to: Vector2i) -> int:
 	var map := AdventureMapBuilder.doc_example(_rules)
-	var from := PackedInt32Array([map.index(Vector2i(14, 6))])
+	var from := PackedInt32Array([map.index(Vector2i(17, 13))])
 	return TileSearch.run(map.size, AdventureTravel.enter_costs(map, _rules), from).cost_at(to)
 
 
@@ -63,9 +63,9 @@ func test_structure_check_reports_the_validator() -> void:
 
 
 func test_size_check() -> void:
-	# The example's territories have 48 walkable tiles; the targets are 220 and 330.
+	# The targets are 220 and 346.
 	assert_eq(_problems(SizeCheck.new(), AdventureMapBuilder.crossing_example(_rules)), PackedStringArray([
-		"territory A has 48 walkable tiles, expected about 220", "territory B has 48 walkable tiles, expected about 330"]))
+		"territory A has 48 walkable tiles, expected about 220", "territory B has 62 walkable tiles, expected about 346"]))
 
 
 func test_crossing_check() -> void:

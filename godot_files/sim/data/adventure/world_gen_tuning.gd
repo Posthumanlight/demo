@@ -6,7 +6,7 @@ extends Resource
 @export_group("Proportions")
 ## Walkable tiles of a control node's and a city's territory.
 @export var node_tiles := 220
-@export var city_tiles := 330
+@export var city_tiles := 346
 ## Percent of the whole map that is walkable.
 @export var open_pct := 70
 ## A map's side is a multiple of this, within the limits.

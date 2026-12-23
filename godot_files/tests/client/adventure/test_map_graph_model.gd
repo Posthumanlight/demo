@@ -18,8 +18,8 @@ func _edges(model: MapGraphModel) -> Array:
 func test_doc_example() -> void:
 	var model := _model(AdventureMapBuilder.doc_example(_rules))
 	assert_eq(model.nodes.map(func(node: MapGraphModel.MapNode) -> bool: return node.is_city),
-			[false, true, false, false], "only B is a city")
-	assert_eq(model.nodes[1].position, Vector2(14.5, 4.5), "the middle of the city")
+			[false, false, false, true], "only D is a city")
+	assert_eq(model.nodes[3].position, Vector2(17.5, 10.5), "the middle of the city")
 	assert_eq(model.nodes[0].position, Vector2(4.0, 3.0))
 	assert_eq(_edges(model), ["0-1", "0-2", "1-3", "2-3"], "A-B, A-C, B-D, C-D; neither A-D nor B-C")
 	assert_false(model.edges.any(func(edge: MapGraphModel.Edge) -> bool: return edge.is_crossing))

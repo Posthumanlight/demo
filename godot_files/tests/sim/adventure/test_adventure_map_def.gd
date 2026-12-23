@@ -17,15 +17,15 @@ func _error_of(data: Dictionary) -> String:
 
 func test_doc_example_lookups() -> void:
 	var map := AdventureMapBuilder.doc_example(_rules)
-	assert_eq(map.size, Vector2i(24, 12))
+	assert_eq(map.size, Vector2i(24, 16))
 	assert_eq(map.territory_at(Vector2i(13, 3)), 1)
 	assert_eq(map.territory_at(Vector2i(0, 0)), AdventureMapDef.NO_TERRITORY)
 	assert_eq(map.territory_at(Vector2i(-1, 3)), AdventureMapDef.NO_TERRITORY)
 	assert_eq(map.terrain_id_at(Vector2i(9, 3)), &"road")
 	assert_eq(map.terrain_id_at(Vector2i(0, 0)), &"mountain")
-	var node := map.node_of(1)
+	var node := map.node_of(3)
 	assert_eq(node.def_id, &"city")
-	assert_eq(_rules.object_def(node.def_id).entrance_cell(node.anchor), Vector2i(14, 6))
+	assert_eq(_rules.object_def(node.def_id).entrance_cell(node.anchor), Vector2i(17, 13))
 	assert_eq(map.object(node.id), node)
 	assert_null(map.object(99))
 
@@ -33,7 +33,7 @@ func test_doc_example_lookups() -> void:
 func test_object_and_guard_lookup_by_tile() -> void:
 	var map := AdventureMapBuilder.doc_example(_rules)
 	assert_eq(map.object_at(Vector2i(17, 2), _rules).def_id, &"gold_mine")
-	assert_eq(map.object_at(Vector2i(15, 5), _rules).def_id, &"city")
+	assert_eq(map.object_at(Vector2i(19, 12), _rules).def_id, &"city")
 	assert_null(map.object_at(Vector2i(17, 3), _rules), "the visit tile is not the object")
 	assert_eq(map.guard_at(Vector2i(22, 8)).strength, 100)
 	assert_null(map.guard_at(Vector2i(21, 8)))
@@ -69,8 +69,8 @@ func test_from_dict_rejects_other_versions_and_layer_sizes() -> void:
 	data["v"] = 2
 	assert_eq(_error_of(data), "map version 2 is not supported (expected 1)")
 	data["v"] = 1
-	data["size"] = [24, 11]
-	assert_eq(_error_of(data), "terrain: expected 264 tiles")
+	data["size"] = [24, 15]
+	assert_eq(_error_of(data), "terrain: expected 360 tiles")
 	data["size"] = [24, 500]
 	assert_eq(_error_of(data), "size: expected 2 integers from 1 to 192")
 
@@ -87,7 +87,7 @@ func test_from_dict_rejects_data_that_would_index_out_of_range() -> void:
 	assert_eq(_error_of(_through_json(map)), "territories[2].region: expected an integer from 0 to 0")
 	map = AdventureMapBuilder.doc_example(_rules)
 	map.objects[0].anchor = Vector2i(24, 2)
-	assert_eq(_error_of(_through_json(map)), "objects[0].at: expected a point inside 24x12")
+	assert_eq(_error_of(_through_json(map)), "objects[0].at: expected a point inside 24x16")
 
 
 func test_from_dict_rejects_damaged_fields() -> void:
@@ -98,7 +98,7 @@ func test_from_dict_rejects_damaged_fields() -> void:
 	data.erase("guards")
 	assert_eq(AdventureMapDef.from_dict(data).errors, PackedStringArray([
 		"seed: expected a 64-bit integer as text", "objects: expected a list", "guards: missing",
-		"terrain: expected 288 tiles"]))
+		"terrain: expected 384 tiles"]))
 	assert_false(AdventureMapDef.from_dict({}).is_ok())
 
 
