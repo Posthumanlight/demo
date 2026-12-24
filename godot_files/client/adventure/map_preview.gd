@@ -46,6 +46,7 @@ func _ready() -> void:
 	_hud.save_requested.connect(save_map)
 	_hud.open_requested.connect(open_map)
 	_hud.back_requested.connect(func() -> void: get_tree().change_scene_to_file(BATTLE_SCENE))
+	_hud.options_requested.connect(func() -> void: OptionsPanel.open_over(self))
 	_job.finished.connect(_on_generated)
 	var loaded := WorldTemplateLibrary.load_all(WorldTemplateLibrary.DEFAULT_DIR, _rules)
 	if loaded.is_ok():

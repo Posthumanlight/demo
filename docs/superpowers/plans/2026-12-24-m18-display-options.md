@@ -102,8 +102,8 @@ the headless boot check. New tests cover:
   a unit's screen position still picks that unit's cell.
 - **Panel:** fits the smallest canvas, buttons are touch-sized, taps don't reach the board, Esc closes it, and the window
   rows are hidden on mobile.
-- **Existing tests to change:** the preview's control count goes from 12 to 13. `test_generate_is_reachable_on_a_short_viewport`
-  should use a UI factor: its 640×360 window is stretched back to 1152×648, so it never tested a short screen.
+- **Existing test to change:** the preview's control count goes from 12 to 13. (Corrected while building: the headless test
+  window is square, so `test_generate_is_reachable_on_a_short_viewport` does test a 648-unit screen and stays as it is.)
 
 By hand on Windows: change size, go fullscreen and back, restart and see the choice kept, switch battle ↔ world map, and
 look at captures at 75%, 100% and 150% for 1280×720 and 1560×720. Check the preview's two dropdown lists at 150%, because

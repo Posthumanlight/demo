@@ -309,9 +309,20 @@ func test_controls_are_touch_sized() -> void:
 	var controls := _hud().find_children("*", "Button", true, false) + _hud().find_children("*", "LineEdit", true, false)
 	# Without the inner parts of the lists' own popup windows.
 	controls = controls.filter(func(control: Control) -> bool: return control.get_viewport() == _hud().get_viewport())
-	assert_eq(controls.size(), 12)
+	assert_eq(controls.size(), 13)
 	for control: Control in controls:
 		assert_gte(control.size.y, 52.0, control.name)
+
+
+func test_the_options_open_over_the_map() -> void:
+	var fixture := OptionsFixture.new()
+	fixture.install(get_tree())
+	_button("Options").pressed.emit()
+	var panels := preview.get_children().filter(func(child: Node) -> bool: return child is OptionsPanel)
+	assert_eq(panels.size(), 1)
+	for panel: Node in panels:
+		panel.free()
+	fixture.restore()
 
 
 func test_seed_box_takes_any_64_bit_number() -> void:

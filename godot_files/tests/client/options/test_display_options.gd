@@ -2,34 +2,27 @@ extends GutTest
 ## DisplayOptions (docs/ui/display-options.md): applies the choices to the window, saves them, and keeps the UI size
 ## fitting when the window changes.
 
-const PATH := "user://test_settings.cfg"
-
 var screen: FakeGameWindow
 var _window_size: Vector2i
 
 
 func before_each() -> void:
 	_window_size = get_window().size
-	_forget()
+	OptionsFixture.forget_choices()
 	screen = FakeGameWindow.new()
 
 
 func after_each() -> void:
 	get_window().size = _window_size
 	get_window().content_scale_factor = 1.0
-	_forget()
+	OptionsFixture.forget_choices()
 	await wait_process_frames(1)
-
-
-func _forget() -> void:
-	if FileAccess.file_exists(PATH):
-		DirAccess.remove_absolute(PATH)
 
 
 ## What a start of the game does.
 func _start(is_mobile := false) -> DisplayOptions:
 	var options := DisplayOptions.new()
-	options.path = PATH
+	options.path = OptionsFixture.path
 	options.screen = screen
 	options.is_mobile = is_mobile
 	add_child_autofree(options)
@@ -41,7 +34,7 @@ func test_the_first_start_changes_nothing() -> void:
 	assert_eq(screen.sizes, [] as Array[Vector2i])
 	assert_false(screen.is_fullscreen)
 	assert_eq(get_window().content_scale_factor, 1.0)
-	assert_false(FileAccess.file_exists(PATH), "nothing is written before a choice")
+	assert_false(FileAccess.file_exists(OptionsFixture.path), "nothing is written before a choice")
 
 
 func test_choices_apply_at_once_and_at_the_next_start() -> void:
@@ -122,7 +115,7 @@ func test_a_phone_keeps_its_window() -> void:
 	var file := ConfigFile.new()
 	file.set_value(DisplaySettings.SECTION, "fullscreen", true)
 	file.set_value(DisplaySettings.SECTION, "window_size", Vector2i(1600, 900))
-	file.save(PATH)
+	file.save(OptionsFixture.path)
 	var options := _start(true)
 	options.set_window_size(Vector2i(1280, 720))
 	assert_false(screen.is_fullscreen)
@@ -132,16 +125,16 @@ func test_a_phone_keeps_its_window() -> void:
 func test_other_settings_in_the_file_are_kept() -> void:
 	var file := ConfigFile.new()
 	file.set_value("audio", "volume", 7)
-	file.save(PATH)
+	file.save(OptionsFixture.path)
 	_start().set_ui_percent(100)
 	file = ConfigFile.new()
-	file.load(PATH)
+	file.load(OptionsFixture.path)
 	assert_eq(file.get_value("audio", "volume"), 7)
 	assert_eq(file.get_value(DisplaySettings.SECTION, "ui_percent"), 100)
 
 
 func test_a_broken_file_starts_with_the_defaults_and_can_be_replaced() -> void:
-	FileAccess.open(PATH, FileAccess.WRITE).store_string("[display\nui_percent=125\n]]=")
+	FileAccess.open(OptionsFixture.path, FileAccess.WRITE).store_string("[display\nui_percent=125\n]]=")
 	var options := _start()
 	assert_engine_error("ConfigFile parse error")
 	assert_eq(options.settings.ui_percent, UiScale.AUTO)
@@ -161,7 +154,7 @@ func test_every_choice_is_announced() -> void:
 
 func test_there_is_one_for_the_whole_game() -> void:
 	var options := DisplayOptions.new()
-	options.path = PATH
+	options.path = OptionsFixture.path
 	options.screen = screen
 	options.name = DisplayOptions.NODE_NAME
 	get_tree().root.add_child(options)

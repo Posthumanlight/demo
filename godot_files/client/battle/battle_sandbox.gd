@@ -83,6 +83,7 @@ func _ready() -> void:
 	_load_unit_ids()
 	_hud.generate_requested.connect(_on_generate_requested)
 	_hud.world_map_requested.connect(_on_world_map_requested)
+	_hud.options_requested.connect(func() -> void: OptionsPanel.open_over(self))
 	if start_battle(scenario, random_seed):
 		_hud.show_provenance("Hand-made map")
 

@@ -10,6 +10,7 @@ signal grid_requested(on: bool)
 signal save_requested
 signal open_requested(map_name: String)
 signal back_requested
+signal options_requested
 
 const LEFT_WIDTH := 290
 const RIGHT_WIDTH := 290
@@ -78,6 +79,7 @@ func _ready() -> void:
 	_save = _add_button("Save", last_row, func() -> void: save_requested.emit())
 	_save.disabled = true
 	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_add_button("Options", last_row, func() -> void: options_requested.emit())
 	_add_button("Back to battle", last_row, func() -> void: back_requested.emit())
 	_add_text(_status, box)
 

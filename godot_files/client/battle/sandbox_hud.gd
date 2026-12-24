@@ -19,6 +19,8 @@ signal generate_requested(preset_id: StringName, seed: int, size_class: int)
 signal world_map_requested
 ## The Debug toggle (or F3) changed: true = the debug widgets are shown. ZoC and Zones are already off when hiding.
 signal debug_toggled(on: bool)
+## The Options button: open the display options over the battle.
+signal options_requested
 
 const SHOWN_STATS: Array[StringName] = [
 	StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE, StatIds.ATTACK_RANGE, StatIds.SPEED, StatIds.MOVEMENT, StatIds.SIZE,
@@ -84,6 +86,7 @@ var _turn_widgets: VBoxContainer
 var _left_scroll: HudColumn
 var _right_scroll: HudColumn
 var _debug_toggle: DebugToggle
+var _options_button: Button
 ## The preview / rejection tooltip at the pointer (real combat UI, not debug).
 var _tooltip: PointerTooltip
 ## Whether the debug widgets (DebugUi group) are shown; re-applied after every rebuild.
@@ -99,7 +102,15 @@ func _ready() -> void:
 
 	_debug_toggle = DebugToggle.new()
 	_debug_toggle.toggled_debug.connect(set_debug_shown)
-	box.add_child(_debug_toggle)
+	_options_button = Button.new()
+	_options_button.text = "Options"
+	_options_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_options_button.pressed.connect(func() -> void: options_requested.emit())
+	var top_row := HBoxContainer.new()
+	box.add_child(top_row)
+	for button: Button in [_debug_toggle, _options_button]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_row.add_child(button)
 
 	_info = Label.new()
 	box.add_child(_info)
@@ -147,6 +158,10 @@ func mark_debug(node: Control) -> void:
 	DebugUi.mark(node)
 	if not _debug_shown:
 		node.visible = false
+
+
+func options_button() -> Button:
+	return _options_button
 
 
 func debug_shown() -> bool:
