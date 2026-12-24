@@ -102,6 +102,15 @@ func test_cells_must_lie_inside_the_grid() -> void:
 		"no: expected a list of points inside 4x3"]))
 
 
+func test_ints_field() -> void:
+	var reader := JsonReader.of({"ids": [3, 1.0], "bad": [1, 9], "no": 4, "text": ["1"]})
+	assert_eq(reader.ints_field("ids", 1, 5), PackedInt32Array([3, 1]))
+	for key: String in ["bad", "no", "text"]:
+		assert_eq(reader.ints_field(key, 1, 5), PackedInt32Array())
+	assert_eq(reader.errors(), PackedStringArray(["bad: expected a list of integers from 1 to 5",
+		"no: expected a list of integers from 1 to 5", "text: expected a list of integers from 1 to 5"]))
+
+
 func test_texts_field() -> void:
 	var reader := JsonReader.of({"ids": ["a", "b"], "bad": ["a", 5]})
 	assert_eq(reader.texts_field("ids"), PackedStringArray(["a", "b"]))

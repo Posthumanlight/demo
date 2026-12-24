@@ -4,9 +4,10 @@ extends RefCounted
 ## TileSearch.
 
 
-## Per tile the cost factor of entering it; TileSearch.BLOCKED on impassable terrain and under solid objects.
-## `avoid_guards` also blocks every tile a guard stands on or next to: where an army can go without a fight.
-static func enter_costs(map: AdventureMapDef, rules: AdventureRules, avoid_guards := false) -> PackedInt32Array:
+## Per tile the cost factor of entering it; TileSearch.BLOCKED on impassable terrain and under solid objects. The tiles
+## around `guards` cost `zone_factor` times as much, blocked by default: where an army can go without a fight.
+static func enter_costs(map: AdventureMapDef, rules: AdventureRules, guards: Array[AdventureGuard] = [],
+		zone_factor := TileSearch.BLOCKED) -> PackedInt32Array:
 	var palette := PackedInt32Array()
 	for id in map.terrain_ids:
 		var terrain := rules.terrain(id)
@@ -18,15 +19,29 @@ static func enter_costs(map: AdventureMapDef, rules: AdventureRules, avoid_guard
 	for item in map.objects:
 		var def := rules.object_def(item.def_id)
 		if def != null and def.is_solid():
-			_block(out, map, Rect2i(item.anchor, def.size))
-	if avoid_guards:
-		for guard in map.guards:
-			_block(out, map, Rect2i(guard.cell, Vector2i.ONE).grow(1))
+			for cell in def.footprint(item.anchor):
+				if map.in_bounds(cell):
+					out[map.index(cell)] = TileSearch.BLOCKED
+	multiply_zones(out, map, guards, zone_factor)
 	return out
 
 
-static func _block(costs: PackedInt32Array, map: AdventureMapDef, area: Rect2i) -> void:
-	var inside := area.intersection(Rect2i(Vector2i.ZERO, map.size))
-	for y in range(inside.position.y, inside.end.y):
-		for x in range(inside.position.x, inside.end.x):
-			costs[y * map.size.x + x] = TileSearch.BLOCKED
+## Makes the tiles around `guards` `factor` times as dear, each of them once.
+static func multiply_zones(costs: PackedInt32Array, map: AdventureMapDef, guards: Array[AdventureGuard],
+		factor: int) -> void:
+	var zone: Dictionary[Vector2i, bool] = {}
+	for guard in guards:
+		for cell in guard_zone(guard):
+			if map.in_bounds(cell):
+				zone[cell] = true
+	for cell in zone:
+		costs[map.index(cell)] *= factor
+
+
+## The tiles on which an army is in contact with a guard: its own and the 8 around it.
+static func guard_zone(guard: AdventureGuard) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			out.append(guard.cell + Vector2i(x, y))
+	return out

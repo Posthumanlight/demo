@@ -42,10 +42,23 @@ func test_guard_zone_blocks_travel_only_when_asked() -> void:
 	var from := PackedInt32Array([_map.index(Vector2i(2, 4))])
 	var target := Vector2i(15, 7)
 	assert_true(TileSearch.run(_map.size, AdventureTravel.enter_costs(_map, _rules), from).reached(target))
-	var avoiding := AdventureTravel.enter_costs(_map, _rules, true)
+	var avoiding := AdventureTravel.enter_costs(_map, _rules, _map.guards)
 	assert_false(TileSearch.run(_map.size, avoiding, from).reached(target))
 	assert_eq(avoiding[_map.index(Vector2i(7, 3))], TileSearch.BLOCKED)
 	assert_eq(avoiding[_map.index(Vector2i(6, 3))], 2)
+
+
+func test_guard_zone_can_be_made_dear_instead() -> void:
+	_map = AdventureMapBuilder.crossing_example(_rules)
+	var second := AdventureGuard.new()
+	second.id = 99
+	second.cell = Vector2i(10, 4)
+	_map.guards.append(second)
+	var costs := AdventureTravel.enter_costs(_map, _rules, _map.guards, 100)
+	assert_eq(costs[_map.index(Vector2i(7, 3))], 200, "next to one guard")
+	assert_eq(costs[_map.index(Vector2i(9, 4))], 200, "next to both")
+	assert_eq(costs[_map.index(Vector2i(6, 3))], 2)
+	assert_eq(costs[_map.index(Vector2i(0, 0))], TileSearch.BLOCKED)
 
 
 func test_touching_pairs() -> void:

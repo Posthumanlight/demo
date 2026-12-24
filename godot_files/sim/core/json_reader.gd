@@ -120,6 +120,16 @@ func cells_field(key: String, size: Vector2i) -> Array[Vector2i]:
 	return SimCodec.decode_path(_data[key])
 
 
+## A list of integers in min..max; empty if any of them is wrong.
+func ints_field(key: String, min_value: int, max_value: int) -> PackedInt32Array:
+	if not _has(key, null):
+		return PackedInt32Array()
+	if not _is_list(_data[key], _is_int.bind(min_value, max_value)):
+		fail(key, "expected a list of integers from %d to %d" % [min_value, max_value])
+		return PackedInt32Array()
+	return PackedInt32Array(_data[key])
+
+
 ## A list of non-empty texts; empty if any of them is wrong.
 func texts_field(key: String) -> PackedStringArray:
 	if not _has(key, null):

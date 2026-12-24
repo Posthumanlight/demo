@@ -97,7 +97,7 @@ func _cost() -> String:
 func _prepare(state: String) -> bool:
 	var map := _preview.map
 	var rig := _preview.get_node("CameraRig") as CameraRig
-	var start := WorldMeasurer.start_cells(map, AdventureRules.load_default())[0]
+	var start := StartPlaces.cells(map, AdventureRules.load_default())[0]
 	_preview.frame_map()
 	if state != "strategic":
 		# Near the switch the look depends on where the camera comes from: it comes from close up.

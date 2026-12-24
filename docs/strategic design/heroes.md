@@ -52,7 +52,7 @@ Magi Synesis model.
 ## 4. The start of a match
 
 Every player starts with one hero at the entrance of the start region's first city, or of its first control node if it has no
-city. That city belongs to the player. Which heroes and which resources players start with is in
+city. That city or control node belongs to the player. Which heroes and which resources players start with is in
 `data/adventure/match_start.tres`; choosing them comes with [victory-and-match-setup.md](victory-and-match-setup.md).
 
 ---

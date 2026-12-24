@@ -28,7 +28,7 @@ static func footprints(map: AdventureMapDef, rules: AdventureRules) -> Dictionar
 		out.get_or_add(item.def_id, []).append(Rect2i(item.anchor, rules.object_def(item.def_id).size))
 	for guard in map.guards:
 		out.get_or_add(MapMarkerTheme.GUARD, []).append(Rect2i(guard.cell, Vector2i.ONE))
-	for cell in WorldMeasurer.start_cells(map, rules):
+	for cell in StartPlaces.cells(map, rules):
 		out.get_or_add(MapMarkerTheme.HERO, []).append(Rect2i(cell, Vector2i.ONE))
 	return out
 

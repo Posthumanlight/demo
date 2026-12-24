@@ -19,7 +19,7 @@ func problems(map: AdventureMapDef, _metrics: WorldMetrics, template: WorldTempl
 					template.regions[connection.to].id, found, connection.crossings])
 	# Where armies can go without a fight, two territories joined by a guarded crossing don't touch.
 	var contacts := AdventureMapGraph.contacts(map.size,
-			AdventureMapGraph.walkable_owner(map, AdventureTravel.enter_costs(map, rules, true)))
+			AdventureMapGraph.walkable_owner(map, AdventureTravel.enter_costs(map, rules, map.guards)))
 	for link in map.links:
 		if link.guard_id != 0 and contacts.has(Vector2i(link.a, link.b)):
 			out.append("the guard of the crossing %s-%s can be passed"
