@@ -25,5 +25,9 @@ func event_type() -> StringName:
 	return TYPE
 
 
+func audience() -> int:
+	return player
+
+
 func _payload() -> Dictionary:
 	return {"player": player, "resource": String(resource), "amount": amount, "object": object_id}

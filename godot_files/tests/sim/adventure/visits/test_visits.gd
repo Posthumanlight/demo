@@ -71,7 +71,7 @@ func test_windows_only_where_the_walk_ends() -> void:
 	var events := _walk([Vector2i(5, 8), Vector2i(3, 8)])
 	assert_eq(_types(events), [HeroMovedEvent.TYPE, ScreenOpenedEvent.TYPE])
 	var opened := events[1] as ScreenOpenedEvent
-	assert_eq([opened.hero_id, opened.object_id, opened.screen], [1, MatchFixtures.MARKET, &"market"])
+	assert_eq([opened.player, opened.hero_id, opened.object_id, opened.screen], [1, 1, MatchFixtures.MARKET, &"market"])
 
 
 func test_chest_gives_gold_and_a_window() -> void:

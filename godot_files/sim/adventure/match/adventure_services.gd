@@ -1,0 +1,19 @@
+class_name AdventureServices
+extends RefCounted
+## The stateless services of a match on the adventure map, wired together. Composition roots (the match screen, tests, later
+## the server) create them once.
+
+var contacts: Array[ContactRule] = []
+var visits: VisitService
+var engine: AdventureEngine
+
+
+static func create_default() -> AdventureServices:
+	var out := new()
+	out.contacts = ContactRules.create_default()
+	out.visits = VisitService.new()
+	out.engine = AdventureEngine.new() \
+			.register(MoveHeroOrder.TYPE, MoveHeroHandler.new(out.contacts, out.visits)) \
+			.add_day_end_step(IncomeStep.new()) \
+			.add_day_end_step(RefillMovementStep.new())
+	return out

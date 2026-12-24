@@ -14,4 +14,8 @@ static func create_default() -> SimTypeCodec:
 		.register(ObjectTakenEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return ObjectTakenEvent.from_dict(d)) \
 		.register(SiteClaimedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return SiteClaimedEvent.from_dict(d)) \
 		.register(ScreenOpenedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return ScreenOpenedEvent.from_dict(d)) \
-		.register(IncomePaidEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return IncomePaidEvent.from_dict(d))
+		.register(IncomePaidEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return IncomePaidEvent.from_dict(d)) \
+		.register(DayStartedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return DayStartedEvent.from_dict(d)) \
+		.register(TurnModeChangedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return TurnModeChangedEvent.from_dict(d)) \
+		.register(TurnsClashedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return TurnsClashedEvent.from_dict(d)) \
+		.register(VoteCastEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return VoteCastEvent.from_dict(d))

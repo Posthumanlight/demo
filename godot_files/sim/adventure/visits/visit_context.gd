@@ -29,4 +29,4 @@ func gain(resource: StringName, amount: int) -> void:
 ## Opens a window, unless the hero only passes by.
 func open_screen(screen: StringName) -> void:
 	if walk_ended:
-		events.append(ScreenOpenedEvent.new(hero.id, object_id, screen))
+		events.append(ScreenOpenedEvent.new(hero.player, hero.id, object_id, screen))

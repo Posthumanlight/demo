@@ -6,4 +6,6 @@ extends RefCounted
 
 static func create_default() -> SimTypeCodec:
 	return SimTypeCodec.new(AdventureOrder.VERSION) \
-		.register(MoveHeroOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return MoveHeroOrder.from_dict(d))
+		.register(MoveHeroOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return MoveHeroOrder.from_dict(d)) \
+		.register(EndDayOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return EndDayOrder.from_dict(d)) \
+		.register(VoteOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return VoteOrder.from_dict(d))

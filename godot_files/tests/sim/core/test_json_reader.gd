@@ -111,6 +111,19 @@ func test_ints_field() -> void:
 		"no: expected a list of integers from 1 to 5", "text: expected a list of integers from 1 to 5"]))
 
 
+func test_dict_and_decoded_fields() -> void:
+	var codec := SimTypeCodec.new(1).register(&"n", func(d: Dictionary) -> int: return int(d["value"]))
+	var reader := JsonReader.of({"part": {"a": 1}, "no": 3, "items": [{"type": "n", "v": 1, "value": 5}],
+		"bad": [{"type": "x", "v": 1}], "mixed": [1]})
+	assert_eq(reader.dict_field("part"), {"a": 1})
+	assert_eq(reader.dict_field("no"), {})
+	assert_eq(reader.decoded_field("items", codec), [5])
+	assert_eq(reader.decoded_field("bad", codec), [])
+	assert_eq(reader.decoded_field("mixed", codec), [])
+	assert_eq(reader.errors(), PackedStringArray(["no: expected an object", "bad: item 0: unknown type 'x'",
+		"mixed: expected a list of objects"]))
+
+
 func test_texts_field() -> void:
 	var reader := JsonReader.of({"ids": ["a", "b"], "bad": ["a", 5]})
 	assert_eq(reader.texts_field("ids"), PackedStringArray(["a", "b"]))

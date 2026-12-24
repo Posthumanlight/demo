@@ -158,6 +158,30 @@ func objects(key: String) -> Array[JsonReader]:
 	return out
 
 
+## An object as it is, for a reader of its own; empty if it is none.
+func dict_field(key: String) -> Dictionary:
+	if not _has(key, null):
+		return {}
+	if not _data[key] is Dictionary:
+		fail(key, "expected an object")
+		return {}
+	return _data[key]
+
+
+## A list of serialized orders or events, decoded; empty if one of them can't be.
+func decoded_field(key: String, codec: SimTypeCodec) -> Array:
+	if not _has(key, null):
+		return []
+	if not _is_list(_data[key], func(item: Variant) -> bool: return item is Dictionary):
+		fail(key, "expected a list of objects")
+		return []
+	var decoded := codec.decode_all(_data[key])
+	if not decoded.is_ok():
+		fail(key, decoded.errors[0])
+		return []
+	return decoded.value
+
+
 ## Reports every key that no field method asked for.
 func finish() -> void:
 	for key: String in _data:

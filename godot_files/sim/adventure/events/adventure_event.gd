@@ -4,6 +4,8 @@ extends SimEvent
 
 ## Bump when the serialized shape of any event changes.
 const VERSION := 1
+## Audience of events that anybody may learn of.
+const EVERYBODY := 0
 
 
 func version() -> int:
@@ -14,3 +16,8 @@ func version() -> int:
 ## used the same one clash (docs/strategic design/map-turns-and-orders.md §2.3).
 func used_id() -> int:
 	return 0
+
+
+## The only player who may learn of it, or EVERYBODY (as far as the fog allows, later).
+func audience() -> int:
+	return EVERYBODY

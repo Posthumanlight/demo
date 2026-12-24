@@ -25,6 +25,10 @@ func event_type() -> StringName:
 	return TYPE
 
 
+func audience() -> int:
+	return player
+
+
 func _payload() -> Dictionary:
 	var out := {}
 	for resource in amounts:
