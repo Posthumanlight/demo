@@ -9,7 +9,7 @@ var _rules := AdventureRules.load_default()
 
 func _objects(map: AdventureMapDef, theme := THEME) -> MapObjectView:
 	var view: MapObjectView = add_child_autofree(MapObjectView.new())
-	view.build(map, _rules, theme)
+	view.build(MapPlaces.of_map(map, _rules), theme)
 	return view
 
 
@@ -141,5 +141,5 @@ func test_unknown_objects_get_the_fallback_block() -> void:
 
 func test_rebuild_replaces_the_old_objects() -> void:
 	var view := _objects(AdventureMapBuilder.doc_example(_rules))
-	view.build(AdventureMapBuilder.crossing_example(_rules), _rules, THEME)
+	view.build(MapPlaces.of_map(AdventureMapBuilder.crossing_example(_rules), _rules), THEME)
 	assert_eq([view.count(&"control_node"), view.count(&"gold_mine"), view.get_child_count()], [1, 0, 4 * 2])

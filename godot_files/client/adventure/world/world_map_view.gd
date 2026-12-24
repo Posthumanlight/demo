@@ -23,6 +23,7 @@ var show_grid: bool:
 		_overlay.show_grid = value
 
 var _map: AdventureMapDef
+var _places: MapPlaces
 var _picker: WorldPicker
 var _look := WorldLook.new()
 var _distance := 0.0
@@ -53,18 +54,46 @@ func _exit_tree() -> void:
 	_set_shadow_pixels(ProjectSettings.get_setting_with_override(SHADOW_SETTING + "size"))
 
 
-## Shows a valid map in place of the last one, in the 3D look until the camera's distance is known.
-func build(map: AdventureMapDef, rules: AdventureRules) -> void:
+## Shows a valid map in place of the last one, in the 3D look until the camera's distance is known. `places`: what stands on
+## it; null = everything, as before a match.
+func build(map: AdventureMapDef, rules: AdventureRules, places: MapPlaces = null) -> void:
 	set_view_distance(0.0)
 	_map = map
+	_places = places if places != null else MapPlaces.of_map(map, rules)
 	var relief := TerrainRelief.of(map, STYLE)
 	var scatter := DecorScatter.new(map, rules, STYLE)
-	_picker = WorldPicker.new(map, rules, THEME, relief, scatter)
+	_picker = WorldPicker.new(map, _places, THEME, relief, scatter)
 	_terrain.build(map, rules, STYLE, relief)
 	_overlay.build(map, THEME)
-	_objects.build(map, rules, THEME)
+	_objects.build(_places, THEME)
 	_decor.build(scatter, map.size)
 	_graph.build(MapGraphModel.from_map(map, rules), THEME)
+
+
+## Takes an object or guard off the map.
+func remove_place(id: int) -> void:
+	var key := _places.remove(id)
+	if key != &"":
+		_objects.update(key)
+		_picker.set_kind(key, _places.areas(key))
+
+
+## Everything that stands on the map is new, the land is the same.
+func set_places(places: MapPlaces) -> void:
+	for key in _places.keys():
+		_picker.set_kind(key, [])
+	_places = places
+	_objects.build(places, THEME)
+	for key in places.keys():
+		_picker.set_kind(key, places.areas(key))
+
+
+## Heroes that somebody else draws stand on these tiles: they can be tapped there.
+func show_heroes(cells: Array[Vector2i]) -> void:
+	var areas: Array[Rect2i] = []
+	for cell in cells:
+		areas.append(Rect2i(cell, Vector2i.ONE))
+	_picker.set_kind(MapMarkerTheme.HERO, areas)
 
 
 func is_strategic() -> bool:

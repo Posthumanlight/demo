@@ -8,7 +8,7 @@ var _rules := AdventureRules.load_default()
 
 
 func _picker(map: AdventureMapDef) -> WorldPicker:
-	return WorldPicker.new(map, _rules, THEME, TerrainRelief.of(map, STYLE), DecorScatter.new(map, _rules, STYLE))
+	return WorldPicker.new(map, MapPlaces.of_map(map, _rules), THEME, TerrainRelief.of(map, STYLE), DecorScatter.new(map, _rules, STYLE))
 
 
 ## A ray from a camera 20 away that looks at `point` from the south, `pitch` degrees below the horizon.
@@ -40,7 +40,7 @@ func test_tapping_a_slope_selects_the_mountain() -> void:
 	var rows: Array[String] = ["..........", "..........", "..........", "..^^^^^^..", "..^^^^^^..", "..^^^^^^..", ".........."]
 	var map := AdventureMapBuilder.new(_rules).features(rows).build()
 	var relief := TerrainRelief.of(map, STYLE)
-	var picker := WorldPicker.new(map, _rules, THEME, relief, DecorScatter.new(map, _rules, STYLE))
+	var picker := WorldPicker.new(map, MapPlaces.of_map(map, _rules), THEME, relief, DecorScatter.new(map, _rules, STYLE))
 	var tapped := 0
 	for x in range(3, 7):
 		# Close to the highest point of the column.
@@ -60,7 +60,7 @@ func test_a_mountain_hides_what_is_behind_it() -> void:
 	var map := AdventureMapBuilder.new(_rules).features(rows).territories(["AAAAAAAAAA", "AAAAAAAAAA", "A        A",
 			"A        A", "A        A", "AAAAAAAAAA"]).region(&"home", "A").object(&"pile_gold", Vector2i(4, 1)).build()
 	var relief := TerrainRelief.of(map, STYLE)
-	var picker := WorldPicker.new(map, _rules, THEME, relief, DecorScatter.new(map, _rules, STYLE))
+	var picker := WorldPicker.new(map, MapPlaces.of_map(map, _rules), THEME, relief, DecorScatter.new(map, _rules, STYLE))
 	var ridge := Vector3(4.5, relief.height_at(Vector2(4.5, 3.5)) - 0.05, 3.5)
 	assert_eq(map.terrain_id_at(_pick(picker, ridge)), &"mountain")
 	assert_eq(_pick(picker, Vector3(4.5, 0.3, 1.5), 89.0), Vector2i(4, 1), "seen from above it is free")

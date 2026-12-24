@@ -1,44 +1,29 @@
 class_name MapPreview
-extends Node3D
+extends WorldScreen
 ## Composition root of the adventure-map preview (strategic-map-generation.md §8): generates a map from a template, saves
 ## and opens map files, and shows a map as it looks in the game (WorldMapView). No game logic lives here.
 
 const BATTLE_SCENE := "res://client/battle/battle_sandbox.tscn"
-const CAMERA_PROFILE := preload("res://client/camera/profiles/adventure_camera.tres")
-## Camera distance of the button "Close view".
-const CLOSE_DISTANCE := 35.0
 ## How much farther left the framed area reaches because of the controls there, in shares of the map's width.
 const CONTROLS_SHARE := 0.16
 
 ## Where Save writes and Open looks.
 @export var maps_dir := "user://maps"
 
-## The map on screen; null before the first one.
-var map: AdventureMapDef
 ## Template id -> WorldTemplate.
 var templates: Dictionary[StringName, WorldTemplate] = {}
 
-var _rules: AdventureRules
 var _generator: WorldGenerator
-var _camera_rig: CameraRig
-var _taps := TapDetector.new()
 
-@onready var _camera: Camera3D = $Camera3D
-@onready var _world: WorldMapView = $World
 @onready var _job: WorldGenJob = $Job
 @onready var _hud: MapPreviewHud = $Hud
 
 
 func _ready() -> void:
-	_rules = AdventureRules.load_default()
+	super()
 	_generator = WorldGenerator.new(_rules)
-	_camera_rig = CameraRig.new()
-	_camera_rig.name = "CameraRig"
-	_camera_rig.profile = CAMERA_PROFILE
-	_camera_rig.camera = _camera
-	_camera_rig.inputs = CameraInputs.create_default()
-	add_child(_camera_rig)
-	_camera_rig.gesture_started.connect(_taps.cancel)
+	tapped.connect(func(cell: Vector2i, _at: Vector2) -> void:
+		_hud.show_info(MapInspector.describe(map, _rules, cell)))
 	_hud.generate_requested.connect(generate)
 	_hud.look_requested.connect(show_strategic)
 	_hud.grid_requested.connect(show_grid)
@@ -58,10 +43,6 @@ func _ready() -> void:
 	_hud.set_saved(_saved_names())
 
 
-func _process(_delta: float) -> void:
-	_world.set_view_distance(_camera_rig.current_distance())
-
-
 func is_busy() -> bool:
 	return _job.is_busy()
 
@@ -76,28 +57,11 @@ func generate(template_id: StringName, seed_value: int) -> void:
 
 ## Puts a valid map on screen. Without metrics it is measured.
 func show_map(new_map: AdventureMapDef, metrics: WorldMetrics = null) -> void:
-	map = new_map
-	_world.build(map, _rules)
-	frame_map()
+	show_world(new_map)
 	_hud.set_strategic_allowed(_camera_rig.max_distance() >= WorldLook.ENTER)
 	_hud.set_can_save(true)
 	_hud.show_info(PackedStringArray())
 	_hud.show_status(MapPreviewHud.describe(map, metrics if metrics != null else WorldMeasurer.measure(map, _rules)))
-
-
-## The whole map, in the free space beside the controls.
-func frame_map() -> void:
-	_camera_rig.frame_area(_framed_area())
-	_world.set_view_distance(_camera_rig.current_distance())
-
-
-## Glides out until the whole map is seen, or back in to the place in the middle of the screen.
-func show_strategic(on: bool) -> void:
-	var middle := _framed_area().get_center()
-	if on:
-		_camera_rig.glide_to(Vector3(middle.x, 0.0, middle.y), _camera_rig.max_distance())
-	else:
-		_camera_rig.zoom_to_distance(CLOSE_DISTANCE)
 
 
 func show_grid(on: bool) -> void:
@@ -128,12 +92,6 @@ func open_map(map_name: String) -> void:
 		_hud.show_errors(errors, "Can't open %s: " % map_name)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _taps.feed(event) or map == null:
-		return
-	_hud.show_info(MapInspector.describe(map, _rules, _world.pick(_camera, _taps.tap_position)))
-
-
 func _on_generated(result: SimResult) -> void:
 	_hud.set_busy(false)
 	if result.is_ok():
@@ -143,7 +101,7 @@ func _on_generated(result: SimResult) -> void:
 
 
 func _framed_area() -> Rect2:
-	var area := BoardCoords.cells_rect(map.size)
+	var area := super()
 	return area.grow_side(SIDE_LEFT, area.size.x * CONTROLS_SHARE)
 
 

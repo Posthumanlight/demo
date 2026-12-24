@@ -4,43 +4,47 @@ extends Node3D
 ## guards, and a stand-in hero where each player starts. A kind without a model is a block with a letter: two draw calls
 ## for all of its kind.
 
-## Key -> the tiles each one of its kind stands on.
-var _places: Dictionary[StringName, Array] = {}
+var _places: MapPlaces
+var _theme: MapMarkerTheme
 var _tops: Dictionary[StringName, Mesh] = {}
+## Key -> the nodes that draw this kind (Array[Node]).
+var _nodes: Dictionary[StringName, Array] = {}
 
 
-func build(map: AdventureMapDef, rules: AdventureRules, theme: MapMarkerTheme) -> void:
+## The list is kept, not copied: whoever changes it calls `update`.
+func build(places: MapPlaces, theme: MapMarkerTheme) -> void:
 	NodeChildren.clear(self)
+	_nodes.clear()
 	_tops.clear()
-	_places = footprints(map, rules)
-	for key in _places:
-		var style := theme.style_for(key)
-		if style.model != null:
-			_show_models(key, style)
-		else:
-			_show_blocks(key, style)
+	_places = places
+	_theme = theme
+	for key in places.keys():
+		update(key)
 
 
-## What stands on a map: key (an object's id, or the theme's GUARD and HERO) -> the tiles each one covers (Array[Rect2i]).
-static func footprints(map: AdventureMapDef, rules: AdventureRules) -> Dictionary[StringName, Array]:
-	var out: Dictionary[StringName, Array] = {}
-	for item in map.objects:
-		out.get_or_add(item.def_id, []).append(Rect2i(item.anchor, rules.object_def(item.def_id).size))
-	for guard in map.guards:
-		out.get_or_add(MapMarkerTheme.GUARD, []).append(Rect2i(guard.cell, Vector2i.ONE))
-	for cell in StartPlaces.cells(map, rules):
-		out.get_or_add(MapMarkerTheme.HERO, []).append(Rect2i(cell, Vector2i.ONE))
-	return out
+## Draws one kind anew, after some of it came or went.
+func update(key: StringName) -> void:
+	for node: Node in _nodes.get(key, []):
+		remove_child(node)
+		node.queue_free()
+	_nodes[key] = []
+	if count(key) == 0:
+		return
+	var style := _theme.style_for(key)
+	if style.model != null:
+		_show_models(key, style)
+	else:
+		_show_blocks(key, style)
 
 
 ## How many of one kind there are.
 func count(key: StringName) -> int:
-	return _places[key].size() if _places.has(key) else 0
+	return _places.areas(key).size() if _places != null else 0
 
 
 ## Where one of a kind stands: its footprint's top left corner on the ground.
 func transform_of(key: StringName, index: int) -> Transform3D:
-	return Transform3D(Basis(), BoardCoords.cell_corner(_places[key][index].position))
+	return Transform3D(Basis(), BoardCoords.cell_corner(_places.areas(key)[index].position))
 
 
 ## The mesh that carries the letter or icon of one kind; null for a kind with models.
@@ -49,7 +53,7 @@ func top_mesh(key: StringName) -> Mesh:
 
 
 func _show_blocks(key: StringName, style: MapMarkerStyle) -> void:
-	var size: Vector2i = _places[key][0].size
+	var size := _places.areas(key)[0].size
 	var blocks: Array[Transform3D] = []
 	var letters: Array[Transform3D] = []
 	var on_top := MapBlockMeshes.top_transform(style, size)
@@ -57,14 +61,19 @@ func _show_blocks(key: StringName, style: MapMarkerStyle) -> void:
 		blocks.append(transform_of(key, i))
 		letters.append(transform_of(key, i) * on_top)
 	_tops[key] = MapTokenMeshes.top(style)
-	add_child(MapTokenMeshes.layer("Blocks_%s" % key, MapBlockMeshes.block(style, size), blocks, true))
-	add_child(MapTokenMeshes.layer("Letters_%s" % key, _tops[key], letters, false))
+	_add(key, MapTokenMeshes.layer("Blocks_%s" % key, MapBlockMeshes.block(style, size), blocks, true))
+	_add(key, MapTokenMeshes.layer("Letters_%s" % key, _tops[key], letters, false))
 
 
 func _show_models(key: StringName, style: MapMarkerStyle) -> void:
-	for i in count(key):
+	for area in _places.areas(key):
 		var model: Node3D = style.model.instantiate()
-		var middle := Vector2(_places[key][i].size) * 0.5 * BoardCoords.CELL_SIZE
+		var middle := Vector2(area.size) * 0.5 * BoardCoords.CELL_SIZE
 		model.scale = Vector3.ONE * ModelFigure.fit_scale(ModelFigure.measure_body(model).size.y, style.height)
-		model.position = transform_of(key, i).origin + Vector3(middle.x, 0.0, middle.y)
-		add_child(model, true)
+		model.position = BoardCoords.cell_corner(area.position) + Vector3(middle.x, 0.0, middle.y)
+		_add(key, model)
+
+
+func _add(key: StringName, node: Node) -> void:
+	add_child(node, true)
+	_nodes[key].append(node)

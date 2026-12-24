@@ -11,26 +11,34 @@ const REFINEMENTS := 6
 var _map: AdventureMapDef
 var _relief: TerrainRelief
 var _scatter: DecorScatter
-## The boxes of everything that stands on the map, and the tile each one means.
-var _boxes: Array[AABB] = []
-var _cells: Array[Vector2i] = []
+var _theme: MapMarkerTheme
+## Key (MapPlaces) -> the boxes of all of its kind, and the tile each box means.
+var _boxes: Dictionary[StringName, Array] = {}
+var _cells: Dictionary[StringName, Array] = {}
 var _tallest_prop: float
 ## Prop id -> TriangleMesh (null without a model), as far as they were needed.
 var _shapes: Dictionary[StringName, TriangleMesh] = {}
 
 
-func _init(map: AdventureMapDef, rules: AdventureRules, theme: MapMarkerTheme, relief: TerrainRelief,
+func _init(map: AdventureMapDef, places: MapPlaces, theme: MapMarkerTheme, relief: TerrainRelief,
 		scatter: DecorScatter) -> void:
 	_map = map
 	_relief = relief
 	_scatter = scatter
 	_tallest_prop = scatter.tallest()
-	var footprints := MapObjectView.footprints(map, rules)
-	for key in footprints:
-		for footprint: Rect2i in footprints[key]:
-			for box in MapBlockMeshes.boxes(theme.style_for(key), footprint.size):
-				_boxes.append(AABB(box.position + BoardCoords.cell_corner(footprint.position), box.size))
-				_cells.append(footprint.position)
+	_theme = theme
+	for key in places.keys():
+		set_kind(key, places.areas(key))
+
+
+## All of one kind now stand here.
+func set_kind(key: StringName, areas: Array[Rect2i]) -> void:
+	_boxes[key] = []
+	_cells[key] = []
+	for area in areas:
+		for box in MapBlockMeshes.boxes(_theme.style_for(key), area.size):
+			_boxes[key].append(AABB(box.position + BoardCoords.cell_corner(area.position), box.size))
+			_cells[key].append(area.position)
 
 
 ## The tile a ray from the camera meets first, or CellPicker.NO_CELL.
@@ -41,11 +49,12 @@ func pick(origin: Vector3, direction: Vector3) -> Vector2i:
 	if land != null:
 		nearest = origin.distance_to(land)
 		cell = BoardCoords.world_to_cell(land)
-	for i in _boxes.size():
-		var hit: Variant = _boxes[i].intersects_ray(origin, direction)
-		if hit != null and origin.distance_to(hit) < nearest:
-			nearest = origin.distance_to(hit)
-			cell = _cells[i]
+	for key in _boxes:
+		for i in _boxes[key].size():
+			var hit: Variant = (_boxes[key][i] as AABB).intersects_ray(origin, direction)
+			if hit != null and origin.distance_to(hit) < nearest:
+				nearest = origin.distance_to(hit)
+				cell = _cells[key][i]
 	for prop in _props_near(origin, direction):
 		var distance := _distance_to_prop(prop[0], prop[1], origin, direction)
 		if distance < nearest:
