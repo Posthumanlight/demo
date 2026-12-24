@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="VfxDef" format=3]
+
+[ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/fireball/fireball_flare.tscn" id="2_flare"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/pyrolance/pyrolance_beam.tscn" id="3_beam"]
+[ext_resource type="PackedScene" path="res://client/vfx/pieces/fireball/fireball_burst.tscn" id="4_burst"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"pyrolance"
+launch = ExtResource("2_flare")
+beam = ExtResource("3_beam")
+impact = ExtResource("4_burst")
+launch_lead_seconds = 0.06
+muzzle_forward = 0.3
+impact_hold_seconds = 0.05

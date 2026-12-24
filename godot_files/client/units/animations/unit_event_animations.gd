@@ -10,6 +10,7 @@ static func register(player: BattleEventPlayer, stage: UnitsView, vfx: BattleVfx
 	for animation: EventAnimation in _all(stage, effects):
 		# The lambda keeps the animation alive (a bare method Callable doesn't hold a RefCounted).
 		player.register(animation.event_type(), func(event: BattleEvent) -> void: await animation.play(event))
+	player.group_with(AbilityHitGrouping.new(effects))
 
 
 static func _all(stage: UnitsView, vfx: BattleVfx) -> Array[EventAnimation]:

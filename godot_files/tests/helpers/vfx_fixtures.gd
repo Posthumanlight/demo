@@ -33,6 +33,28 @@ static func piece_scene(hold := 0.0, fade := 0.02, node_name := "Piece") -> Pack
 	return scene
 
 
+## A VfxBeam with "Ray" (a mesh stretched along +Z, faded on stop) and "Embers" (box emitter spread along it).
+static func beam_scene(hold := 0.02, fade := 0.02) -> PackedScene:
+	var beam := VfxBeam.new()
+	beam.name = "Beam"
+	beam.hold_seconds = hold
+	beam.fade_seconds = fade
+	_attach(beam, _mesh("Ray"))
+	var embers := CPUParticles3D.new()
+	embers.name = "Embers"
+	embers.amount = 4
+	embers.lifetime = 0.02
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_attach(beam, embers)
+	beam.stretch_nodes = [NodePath("Ray")]
+	beam.spread_emitters = [NodePath("Embers")]
+	beam.fade_on_stop = [NodePath("Ray")]
+	var scene := PackedScene.new()
+	scene.pack(beam)
+	beam.free()
+	return scene
+
+
 ## A fast effect: travel clamps to 0.02..0.05 s. Phase roots are named Launch, Travel and Impact.
 static func def(launch := true, travel := true, impact := true) -> VfxDef:
 	var result := VfxDef.new()

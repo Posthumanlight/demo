@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/unit_def.gd" id="1_unit"]
+[ext_resource type="Resource" path="res://data/units/f0_empire/t2_magi_noviate/magi_noviate.tres" id="2_parent"]
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="3_ability"]
+[ext_resource type="Resource" path="res://data/abilities/pyrolance.tres" id="4_pyrolance"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"magi_synesis"
+display_name = "Magi Synesis"
+parent = ExtResource("2_parent")
+stats = Dictionary[StringName, int]({
+&"attack": 6,
+&"defence": 20,
+&"hp": 14,
+})
+abilities = Array[ExtResource("3_ability")]([ExtResource("4_pyrolance")])

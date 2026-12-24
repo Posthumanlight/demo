@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="UnitVisualDef" format=3]
+
+[ext_resource type="Script" path="res://client/units/clip_spec.gd" id="1_clip"]
+[ext_resource type="PackedScene" path="res://assets/units/f0_empire/t2_magi_noviate/magi_synesis.glb" id="2_model"]
+[ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_visual"]
+[ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="4_vfxdef"]
+[ext_resource type="Resource" path="res://client/vfx/defs/fireball.tres" id="5_fireball"]
+[ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="6_body"]
+
+[sub_resource type="Resource" id="clip_idle"]
+script = ExtResource("1_clip")
+clip = &"Idle_12"
+loop = true
+
+[sub_resource type="Resource" id="clip_move"]
+script = ExtResource("1_clip")
+clip = &"Running"
+speed = 1.5
+loop = true
+
+[sub_resource type="Resource" id="clip_attack"]
+script = ExtResource("1_clip")
+clip = &"Attack_Staff_Cast"
+impact = 0.45
+
+[sub_resource type="Resource" id="clip_hit"]
+script = ExtResource("1_clip")
+clip = &"Hit_Reaction_1"
+speed = 1.5
+
+[sub_resource type="Resource" id="clip_death"]
+script = ExtResource("1_clip")
+clip = &"Strangled_and_Fall_Forward"
+speed = 3.0
+from_seconds = 3.3
+to_seconds = 7.8
+
+[sub_resource type="Resource" id="hurt_body"]
+script = ExtResource("6_body")
+bones = PackedStringArray("shin.L", "shin.L", "thigh.L", "thigh.L", "spine", "spine.002", "spine.002", "spine.005")
+from = PackedVector3Array(0.111, 0.444, -0.148, 0.091, 0.207, -0.141, 0.101, 0.394, -0.114, 0.135, 0.156, -0.078, -0.1, -0.074, 0.024, -0.147, -0.016, -0.025, -0.105, 0.206, 0.111, -0.001, 0.135, -0.031)
+to = PackedVector3Array(0.061, 0.446, -0.142, -0.026, 0.213, -0.126, -0.064, 0.408, -0.096, -0.077, 0.173, -0.055, 0.218, -0.045, 0.0, -0.028, -0.02, -0.031, -0.09, 0.206, 0.111, -0.001, 0.135, -0.031)
+radii = PackedFloat32Array(0.24, 0.239, 0.203, 0.182, 0.144, 0.178, 0.03, 0.133)
+
+[resource]
+script = ExtResource("3_visual")
+unit_id = &"magi_synesis"
+scene = ExtResource("2_model")
+clips = Dictionary[StringName, ExtResource("1_clip")]({
+&"attack": SubResource("clip_attack"),
+&"death": SubResource("clip_death"),
+&"hit": SubResource("clip_hit"),
+&"idle": SubResource("clip_idle"),
+&"move": SubResource("clip_move")
+})
+hurt_body = SubResource("hurt_body")
+vfx = Dictionary[StringName, ExtResource("4_vfxdef")]({
+&"attack_ranged": ExtResource("5_fireball")
+})
+vfx_tint = Color(1, 0.45, 0.85, 1)

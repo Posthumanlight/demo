@@ -12,6 +12,9 @@ Hoplites >
 Magi Noviate|Young battle-mage of the Empire's academies, casting bolts from an open palm|Ranged caster |infantry, human|none (basic ranged attack) > Magi Synesis / Magi Mysterion
 Data:
 `data/units/f0_empire/t2_magi_noviate/magi_noviate.tres`; visual: `client/units/visuals/f0_empire/t2_magi_noviate/`.*
+Magi Synesis (upgrade of Magi Noviate)|Full battle-mage who casts through a brass crowned staff|Ranged caster|infantry, human|Pyrolance: a burning beam that hits every enemy on a line, up to 10 tiles away, for 150 % of the basic attack; cooldown 4, ends the turn (plus the basic ranged attack)
+Data:
+`data/units/f0_empire/t2_magi_noviate/magi_synesis.tres` (hp 14, attack 6, defence 20; the rest inherited from the Noviate); visual: `client/units/visuals/f0_empire/t2_magi_noviate/magi_synesis.tres`.
 Tier 3
 Legionaries >
 Tier 4

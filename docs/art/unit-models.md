@@ -98,10 +98,48 @@ When a Meshy export needs more than import settings (a held weapon, a clip Meshy
   in place: the board steps the figure toward the target and back (*Melee contact* above).
 - The importer's `Icosphere` (its bone display shape) is not part of the model; delete it before exporting.
 
+## Rigging an export that has no skeleton
+
+A static Meshy body can take the skeleton, skin weights and clips of a unit it resembles (the *donor*: about the same
+build, pose and clothes). `raw_assets/f0_empire/units/t2_u1_magi_synesis_build.py` does it for Magi Synesis from the Magi
+Noviate; start from it for the next one.
+
+1. Scale the body to the donor's height, feet on the ground.
+2. Move the donor's joints into the body (`JOINTS`). Upper arms and forearms turn to point at their child's new place, so
+   the clips give the arms the donor's directions; the other bones keep their direction.
+3. Bend the donor's surface to the new joints and read each vertex's weights from the nearest point of it, **by region**:
+   an arm reads only the same arm, hair no arm, robe no forearm or hand, a foot only a foot. Loose pieces (buckles,
+   scrolls) take the weights of the body under them as a whole, so they stay rigid.
+4. **Long clothes share weights with everything within a few centimetres** (`CLOTH_RADIUS`). Without it neighbouring
+   pleats follow the other leg by a few percent more or less, and the hem tears into spikes when the unit runs.
+5. For a held weapon add finger bones to that hand and close them around it (`FINGERS`, `hold_staff`).
+6. Give the clips a path for the **weapon**, not for the arm: `StaffArm` finds the arm for it. A planted staff then stands
+   still while the body breathes.
+7. Check the clip's ground contact: the Noviate's death floats 5–19 cm above the ground, which shows as soon as a weapon
+   lies next to the body (`settle` lowers it).
+
+Two things to know about Blender: clips that aren't the current one are lost when a `.blend` is saved, unless they have a
+fake user; and a Decimate modifier ruins turned shapes (shafts, mouldings), so rebuild those from their measured profile and
+decimate only the rest.
+
 ## Example: Magi Noviate (`f0_empire/t2_magi_noviate`)
 
 4,133 triangles, 21 bones, one 2048² texture (imported at 1024²). Clips: idle `Idle_12`, move `Running` ×1.5,
 attack `Talk_with_Right_Hand_Open` 0–2.7 s ×2 (impact 0.22, the open-palm peak), hit `Hit_Reaction_1` ×1.5, death `Strangled_and_Fall_Forward` 3.3–7.8 s ×3 (≈ 1.5 s, ends face down).
+
+## Example: Magi Synesis (`f0_empire/t2_magi_noviate`, upgrade of the Noviate)
+
+4,396 triangles + a 560-triangle staff (the export's has 1,204; bone-parented to `hand.R`, materials `StaffBrass` and
+`StaffLeather`, no textures), 35 bones: the Noviate's 21 and 14 for the right hand's fingers. One 2048² texture (imported at
+1024²). Built by `raw_assets/f0_empire/units/t2_u1_magi_synesis_build.py` from `t2_u1_magi_synesis.glb` (a static mesh),
+`t2_u1_magi_synesis_weapon.glb` and `t2_magi_noviate.glb` into `t2_u1_magi_synesis_staff.glb` (the copy in `assets/`); the
+low-poly staff alone is `t2_u1_magi_synesis_weapon_low.glb`.
+Clips: idle `Idle_12` (the staff planted), move `Running` ×1.5 (carried at her side), attack `Attack_Staff_Cast` (30 frames
+at 24 fps = 1.25 s: draw back, thrust at frame 13, held to 18; impact 0.45, just after the thrust), hit `Hit_Reaction_1` ×1.5, death
+`Strangled_and_Fall_Forward` 3.3–7.8 s ×3 (she sinks down holding on to the staff, which ends on the ground beside her).
+A shot leaves from the middle of the figure (`EventAnimation.chest`), not from the staff, so the thrust brings the crown to
+that place: the script measures the distance and fails above 0.2 cells. Check it again when `height` or the fireball's
+`muzzle_forward` changes.
 
 ## Example: Assassin (`f0_empire/t4_assassin`)
 

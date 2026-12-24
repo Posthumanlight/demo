@@ -359,8 +359,8 @@ Target layout under `godot_files/`:
     skins on the CPU (works headless).
 - **VFX** (spec in `docs/combat design/vfx.md`): client-only, never touches the sim.
   - `client/vfx/` is generic and knows nothing about battles. A `VfxDef` (`client/vfx/defs/<id>.tres`, `id` = file
-    name) is up to three phases (`launch` / `travel` / `impact`), each a `PackedScene` whose root is a `VfxPiece`,
-    plus a `VfxTrajectory` (null = `StraightTrajectory`) and timing (`travel_seconds(distance)`). A piece owns its
+    name) is up to four phases (`launch` / `travel` / `beam` / `impact`), each a `PackedScene` whose root is a `VfxPiece`
+    (a beam's is a `VfxBeam`, stretched from source to destination), plus a `VfxTrajectory` (null = `StraightTrajectory`) and timing (`travel_seconds(distance)`). A piece owns its
     lifecycle (`apply_tint`, `play_once`, `stop` → particles off, `hide_on_stop`, `fade_on_stop`, self-free), all on
     tweens bound to itself. **`VfxPlayer` (over a host Node3D) is the one place that spawns, moves and retires
     pieces**: `spawn`, `play_once`, `play_shot` (coroutine, returns on arrival + `impact_hold_seconds`),
@@ -369,7 +369,9 @@ Target layout under `godot_files/`:
     read with `UnitAction.lookup` along the clip fallback chain), an ability's `AbilityVisualDef`
     (`client/abilities/visuals/<ability id>.tres`, `AbilityVisualCatalog`), else `BattleVfxDefaults`
     (`battle_vfx_defaults.tres`: default shot, cell flash). Create it once per stage in the composition root and
-    pass it to `UnitEventAnimations.register`. `UnitsView.visual_for` / `vfx_tint` give the animations their data.
+    pass it to `UnitEventAnimations.register`. `AbilityVisualDef.to_area_end` runs the effect to the end of the covered
+    line; `hits_together` has all targets hit at once (`AbilityHitGrouping`, an `EventGrouping` of `BattleEventPlayer`:
+    lanes of events played side by side; everything else plays in order). `UnitsView.visual_for` / `vfx_tint` give the animations their data.
   - **A new effect is data** (piece scenes + a def); a new trajectory is one class. `test_vfx_data.gd` enforces the
     budget: `CPUParticles3D` only, no lights, ≤ 64 particles per piece and ≤ 160 per def, `fade_seconds` ≥ every
     particle lifetime. Shared particle materials and the soft-dot texture live in `client/vfx/materials/`.

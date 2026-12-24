@@ -4,7 +4,7 @@
 (§7.1). **Active abilities are implemented** (§3): targeting (unit or cell, relation filters, shapes `single`,
 `square` and `line`; §5), costs (pool cost from the unit or the side, cooldown; §4), the turn flags
 `consumes_action` / `ends_turn`, and the operations `deal_damage`, `resurrect` and `grant_extra_turn` (§6).
-Five abilities ship as examples (§3.2). *Future*: charges, per-turn and per-round limits, `consumes_movement`,
+Six active abilities ship (§3.2). *Future*: charges, per-turn and per-round limits, `consumes_movement`,
 the other shapes and operations, requirements, trigger, aura and reaction abilities (triggers can already be
 registered in code, [conditions-and-events.md](conditions-and-events.md) §4), and AI use of abilities.
 
@@ -92,6 +92,7 @@ The server validates the same way, so a client can never use an ability the rule
 | `bombard` | commanders | cell, `square 2`, hostile only | TP 8 | action | `deal_damage` 10 + 2 × `magic` to each |
 | `resurrect` | commanders | unit or corpse of the caster's own side | TP 10 | action, ends turn | `resurrect` 20 + 10 × `magic` HP |
 | `line_shot` | gunship | cell, `line` 6 × 1, hostile only | energy 15, cooldown 2 (unusable on the owner's next 2 turns) | action, ends turn | `deal_damage` 75 % of the basic attack (`attack × count`) |
+| `pyrolance` | Magi Synesis | cell, `line` 10 × 1 measured as a range (§5.1), hostile only | cooldown 4 (unusable on the owner's next 4 turns) | action, ends turn | `deal_damage` 150 % of the basic attack (`attack × count`) |
 
 `field_commander` lists the four commander skills; `tactician` inherits them. TP is the side's Tactics Points
 pool ([commanders-in-battle.md](commanders-in-battle.md) §6).
@@ -149,7 +150,7 @@ set. Base shapes (`single`, `square` and `line` are **implemented**, the rest *F
 | `single` | — | Just the target (default). |
 | `square` | N | An N×N block; **the target cell is its top-left corner** (`square 2` = the target cell and the cells to its right, below and diagonally below). Cells off the map are dropped. |
 | `radius` | r | Cells within distance r of the target cell. *Future.* |
-| `line` | length, width | From the owner toward the aimed cell (below). Implemented with width 1. |
+| `line` | length, width, `measured_as_range` | From the owner toward the aimed cell (below). Implemented with width 1. |
 | `cone` | length | Widening from the owner toward the target cell. *Future.* |
 | `all` | — | Every cell (with the filter: "all allies", "all [Undead]"). *Future.* |
 
@@ -160,7 +161,11 @@ measured from: the target cell for `square`, the line's origin cell for `line`.
 - The **origin** is the user's footprint cell nearest the aimed cell (ties: smaller y, then smaller x).
 - The line is a straight grid trace from the origin through the aimed cell, extended until it has `length`
   cells **outside the user's footprint**. The aimed cell may be anywhere except inside the user's own
-  footprint (that is rejected).
+  footprint (that is rejected): it only gives the direction.
+- With `measured_as_range`, `length` is a range instead of a number of cells: the line goes on as long as its cells
+  are within `length` tiles of the user's footprint, measured like attack range (a diagonal step counts 1.5;
+  [attacks-and-damage.md](attacks-and-damage.md) §2). Length 10 is then 10 cells straight and 7 on a full diagonal
+  (`pyrolance`). Without it every direction gets `length` cells (`line_shot`).
 - The line **stops before the first cell whose terrain blocks line of sight** (`sight` = `blocks`, with the same
   corner rule as line of sight; [attacks-and-damage.md](attacks-and-damage.md) §3), so a high wall ends it. Low
   walls and forest don't.

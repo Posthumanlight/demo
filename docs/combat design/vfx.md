@@ -12,16 +12,17 @@ and real time. (For buffs and debuffs, the rules sense of "effects", see [effect
 
 ## 1. What an effect is
 
-An effect (`VfxDef`, `client/vfx/defs/<id>.tres`) is a short timeline of up to three **phases**. Each phase is
+An effect (`VfxDef`, `client/vfx/defs/<id>.tres`) is a short timeline of up to four **phases**. Each phase is
 a **piece**: a small scene (`.tscn`) that can be tuned in the editor.
 
 | Phase | Where it plays | Example (fireball) |
 |-------|----------------|--------------------|
 | `launch` | At the source, moved `muzzle_forward` toward the destination | A puff of embers at the caster's hand |
 | `travel` | Flies from the source to the destination along a `trajectory` | The fireball with its flame trail and sparks |
+| `beam` | From the source to the destination, the whole way at once | Pyrolance's burning beam (the fireball has none) |
 | `impact` | At the destination | A spark burst, a flame puff, a wisp of smoke |
 
-Any phase may be left out: a beam can be launch + impact, a hit can be impact only.
+Any phase may be left out: a beam attack is launch + beam + impact, a hit can be impact only.
 
 ### 1.1 Timing
 
@@ -30,7 +31,7 @@ Any phase may be left out: a beam can be launch + impact, a hit can be impact on
   read as long and point-blank shots are still visible.
 - **Event playback resumes on arrival**, plus the effect's `impact_hold_seconds`. Damage numbers and hit
   reactions (the next events) therefore land together with the impact. Fades and trails finish on their own
-  and never hold up playback.
+  and never hold up playback. A beam appears together with the impact and burns on while playback continues.
 - Trajectories are `VfxTrajectory` classes. *Straight* is the only one now (and the default). *Future:* an arc
   (a lobbed shell) is one more class.
 
@@ -50,6 +51,14 @@ When a piece stops, its continuous particle emitters turn off (live particles fi
 removes itself. One-shot emitters (bursts) are left to finish their emission, so a burst looks the same in the
 game as in the editor whatever the piece's `hold_seconds`. A piece faces its destination with its **+Z** side, like unit figures. Pieces never know about battles.
 
+A **beam** piece's root is a `VfxBeam` (a `VfxPiece`), which the player stretches to the distance:
+
+| Setting | Meaning |
+|---------|---------|
+| `stretch_nodes` | Nodes whose meshes are one unit long along +Z (0 to 1): scaled to the beam's length, same thickness |
+| `spread_emitters` | Box-shaped particle emitters, centred on the beam and spread along all of it |
+| `close_seconds` | How fast the stretched nodes narrow away when the beam stops |
+
 ## 3. Who plays what
 
 | Event | Effect |
@@ -65,6 +74,11 @@ game as in the editor whatever the piece's `hold_seconds`. A piece faces its des
   the effect, the cell piece and how long playback waits for the cells). A commander casts from off the board,
   so it gets only the impact at the aim point. The aim point is the target unit's chest, or the target cell
   0.3 above the ground.
+- An ability visual with `to_area_end` runs its effect level from the caster to the far edge of the last covered
+  cell instead, whichever tile on the way was tapped: a beam down the whole line, or up to the wall that stops it.
+- An ability visual with `hits_together` has every target hit in the same moment (`AbilityHitGrouping`): each
+  target's damage number, new count and death play side by side, and playback goes on when all are done. What the
+  hits set off (triggers, victory points) plays afterwards. Without it the targets are hit one after another.
 - **Defaults** (`client/units/vfx/battle_vfx_defaults.tres`) cover everything else: ranged attacks shoot a
   small orb in the unit's `vfx_tint`, melee strikes throw a few white sparks (`melee_hit.tres`), and abilities flash
   their cells purple.
@@ -76,7 +90,8 @@ The renderer is Compatibility on every platform, and Android is the tight one. `
 - **CPU particles only** (`CPUParticles3D`): they behave the same on every platform and have no shader-compile
   hitch on the first shot. No `GPUParticles3D`.
 - **No lights.** Glow comes from unshaded, additive materials.
-- At most **64 particles per piece** and **160 per effect** (the fireball uses 126).
+- At most **64 particles per piece** and **160 per effect** (the fireball uses 126, Pyrolance 142). The beam's share is
+  checked by `test_vfx_beam.gd`.
 - Particle textures are built in (`materials/soft_dot.tres`, a 64 px gradient), with no image assets. The
   shared materials are `particle_additive.tres` (sparks, bright cores) and `particle_mix.tres` (flames, smoke).
   Additive colour washes out to white over the bright board, so anything that must read as a colour uses mix
@@ -99,6 +114,10 @@ The renderer is Compatibility on every platform, and Android is the tight one. `
   toward the target, a tapered tail behind) with a soft
   orange glow, a flame trail and falling sparks, flying at 9 cells per second (0.12–0.6 s); a spark burst, a
   flame puff and a little smoke on the target, holding playback for 0.1 s.
+- **Magi Synesis' Pyrolance** (`pyrolance.tres`, ability visual `pyrolance.tres`): the fireball's flare at the staff's
+  crown; a white-hot core in an orange glow along the whole line, with flames, sparks and firelight on the ground,
+  held for 0.3 s; the fireball's burst at the far end. Its core colour is above 1, so it stays white after tonemapping.
+  The firelight lies 0.72 below the beam, which fits her height of 1.3.
 
 ## 7. Open questions / Future
 

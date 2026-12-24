@@ -36,8 +36,8 @@ func play_once(scene: PackedScene, at: Vector3, toward: Vector3, tint: Color) ->
 	return piece
 
 
-## Coroutine: launch at `from` (moved `muzzle_forward` toward `to`), travel to `to`, impact there. Returns on
-## arrival plus the impact hold; fades finish on their own.
+## Coroutine: launch at `from` (moved `muzzle_forward` toward `to`), travel to `to`, then the beam from one to the
+## other and the impact. Returns on arrival plus the impact hold; beams and fades finish on their own.
 func play_shot(def: VfxDef, from: Vector3, to: Vector3, tint: Color) -> void:
 	var start := from + (to - from).normalized() * def.muzzle_forward
 	play_once(def.launch, start, to, tint)
@@ -45,6 +45,7 @@ func play_shot(def: VfxDef, from: Vector3, to: Vector3, tint: Color) -> void:
 		await _wait(def.launch_lead_seconds)
 	if def.has_travel():
 		await _travel(def, start, to, tint)
+	_lay_beam(def, start, to, tint)
 	await play_impact(def, to, to + (to - start), tint)
 
 
@@ -53,6 +54,19 @@ func play_impact(def: VfxDef, at: Vector3, toward: Vector3, tint: Color) -> void
 	play_once(def.impact, at, toward, tint)
 	if def.impact_hold_seconds > 0.0:
 		await _wait(def.impact_hold_seconds)
+
+
+func _lay_beam(def: VfxDef, start: Vector3, to: Vector3, tint: Color) -> void:
+	var piece := spawn(def.beam, start, to, tint)
+	if piece == null:
+		return
+	var beam := piece as VfxBeam
+	if beam == null:
+		push_error("VFX '%s': the beam scene's root is not a VfxBeam" % def.id)
+		piece.free()
+		return
+	beam.stretch(start.distance_to(to))
+	beam.play_once()
 
 
 func _travel(def: VfxDef, start: Vector3, to: Vector3, tint: Color) -> void:

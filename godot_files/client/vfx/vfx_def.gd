@@ -1,12 +1,15 @@
 class_name VfxDef
 extends Resource
-## One visual effect (docs/design/vfx.md): up to three phases, each a VfxPiece scene. `launch` plays at the
-## source, `travel` flies along `trajectory` to the destination, `impact` plays there. Client-only data; any
-## phase may be left out. VfxPlayer plays it; event playback resumes on arrival (+ `impact_hold_seconds`).
+## One visual effect (docs/design/vfx.md): up to four phases, each a VfxPiece scene. `launch` plays at the
+## source, `travel` flies along `trajectory` to the destination, `beam` (a VfxBeam) fills the whole way at once,
+## `impact` plays at the destination. Client-only data; any phase may be left out. VfxPlayer plays it; event
+## playback resumes on arrival (+ `impact_hold_seconds`).
 
 @export var id: StringName
 @export var launch: PackedScene
 @export var travel: PackedScene
+## Laid from the source to the destination, at the same moment as the impact.
+@export var beam: PackedScene
 @export var impact: PackedScene
 ## Null = a straight line.
 @export var trajectory: VfxTrajectory

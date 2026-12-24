@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AbilityVisualDef" format=3]
+
+[ext_resource type="Script" path="res://client/abilities/ability_visual_def.gd" id="1_visual"]
+[ext_resource type="Resource" path="res://client/vfx/defs/pyrolance.tres" id="2_vfx"]
+
+[resource]
+script = ExtResource("1_visual")
+ability_id = &"pyrolance"
+vfx = ExtResource("2_vfx")
+to_area_end = true
+hits_together = true

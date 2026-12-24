@@ -77,6 +77,23 @@ func test_veteran_inherits_from_trooper() -> void:
 	assert_true(veteran.has_tag(&"veteran"), "added tag")
 
 
+## Placeholder stats (docs/factions/empire.md): a little above the Noviate's; the rest is inherited.
+func test_magi_synesis_upgrades_the_noviate() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	assert_true(units.has(&"magi_synesis"), "no unit file")
+	if not units.has(&"magi_synesis"):
+		return
+	assert_eq((load(units[&"magi_synesis"]) as UnitDef).parent.id, &"magi_noviate")
+	var synesis := _unit(&"magi_synesis")
+	var noviate := _unit(&"magi_noviate")
+	assert_false(BasicAttack.profile_for(synesis).is_melee, "a ranged caster, like her base")
+	assert_true(synesis.has_tag(&"infantry") and synesis.has_tag(&"human"))
+	for stat: StringName in [StatIds.HP, StatIds.ATTACK, StatIds.DEFENCE]:
+		assert_gt(synesis.stats.value(stat), noviate.stats.value(stat), String(stat))
+	for stat: StringName in [StatIds.ATTACK_RANGE, StatIds.MOVEMENT, StatIds.SPEED]:
+		assert_eq(synesis.stats.value(stat), noviate.stats.value(stat), String(stat))
+
+
 func test_every_commander_definition_compiles() -> void:
 	var rules := RulesData.load_default()
 	assert_not_null(rules)

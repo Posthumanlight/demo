@@ -1,7 +1,8 @@
 class_name LineShape
 extends AreaShape
-## A straight line from the user toward the aimed cell, `length` cells outside the user's footprint, stopped
-## by line-of-sight-blocking terrain (abilities.md §5.1). Only width 1 is supported.
+## A straight line from the user toward the aimed cell, `length` cells outside the user's footprint (or, with
+## `measured_as_range`, as far as an attack of range `length` reaches), stopped by line-of-sight-blocking terrain
+## (abilities.md §5.1). Only width 1 is supported.
 ##   - Origin: the user's footprint cell nearest the aimed cell (GridMath.distance; ties: smaller y, then x).
 ##   - A GridLine.trace from the origin through the aimed cell, extended past it; footprint cells don't count.
 ##   - It stops before the first cell whose terrain blocks line of sight, or at an exact corner where both cells
@@ -13,6 +14,9 @@ const Code = OrderResult.Code
 
 @export var length: int = 1
 @export var width: int = 1
+## False: `length` counts cells, whatever the direction. True: `length` is a range in tiles, measured from the
+## footprint like attack range (a diagonal step counts 1.5: length 10 is 10 cells straight, 7 on a full diagonal).
+@export var measured_as_range: bool = false
 
 
 func cells(state: BattleState, user: BattleActor, target_cell: Vector2i) -> Array[Vector2i]:
@@ -34,8 +38,10 @@ func cells(state: BattleState, user: BattleActor, target_cell: Vector2i) -> Arra
 			continue
 		if not state.grid.in_bounds(cell) or SightLine.step_blocked(prev, cell, blockers):
 			break
+		if measured_as_range and Footprint.distance(unit.anchor, unit.size(), cell, 1) > length:
+			break
 		out.append(cell)
-		if out.size() >= length:
+		if not measured_as_range and out.size() >= length:
 			break
 		prev = cell
 	return out

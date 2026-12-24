@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/ability_def.gd" id="1_ability"]
+[ext_resource type="Script" path="res://sim/abilities/target_filter.gd" id="2_filter"]
+[ext_resource type="Script" path="res://sim/abilities/ability_cost.gd" id="3_cost"]
+[ext_resource type="Script" path="res://sim/abilities/ability_operation.gd" id="4_op"]
+[ext_resource type="Script" path="res://sim/abilities/cell_targeting.gd" id="5_target"]
+[ext_resource type="Script" path="res://sim/abilities/line_shape.gd" id="6_line"]
+[ext_resource type="Script" path="res://sim/abilities/cooldown_cost.gd" id="7_cd"]
+[ext_resource type="Script" path="res://sim/abilities/deal_damage_operation.gd" id="8_dmg"]
+[ext_resource type="Script" path="res://sim/abilities/attack_damage.gd" id="9_admg"]
+
+[sub_resource type="Resource" id="cd_cost"]
+script = ExtResource("7_cd")
+turns = 4
+
+[sub_resource type="Resource" id="filter"]
+script = ExtResource("2_filter")
+relation = 0
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("6_line")
+length = 10
+measured_as_range = true
+
+[sub_resource type="Resource" id="targeting"]
+script = ExtResource("5_target")
+shape = SubResource("shape")
+area_filter = SubResource("filter")
+
+[sub_resource type="Resource" id="amount"]
+script = ExtResource("9_admg")
+percent = 150
+
+[sub_resource type="Resource" id="op"]
+script = ExtResource("8_dmg")
+amount = SubResource("amount")
+
+[resource]
+script = ExtResource("1_ability")
+id = &"pyrolance"
+display_name = "Pyrolance"
+description = "A burning beam that hits every enemy on a line, up to 10 tiles away, for 150 % of the basic attack. Stopped by walls. Ends the turn."
+kind = 1
+targeting = SubResource("targeting")
+costs = Array[ExtResource("3_cost")]([SubResource("cd_cost")])
+ends_turn = true
+operations = Array[ExtResource("4_op")]([SubResource("op")])

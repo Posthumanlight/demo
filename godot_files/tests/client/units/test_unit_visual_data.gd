@@ -10,7 +10,7 @@ const MAX_TEXTURE_SIZE := 1024
 ## Hit shapes are read on every melee attack.
 const MAX_HURT_CAPSULES := 16
 ## Units that ship with a 3D model (docs/art/unit-models.md).
-const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"assassin"]
+const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"magi_synesis", &"assassin"]
 
 
 func _models() -> PackedStringArray:
@@ -240,3 +240,36 @@ func test_assassin_stabs_with_both_daggers() -> void:
 		assert_true(mesh is MeshInstance3D, dagger)
 		if mesh != null:
 			assert_true(mesh.get_parent() is BoneAttachment3D, "%s follows a hand bone" % dagger)
+
+
+## Magi Synesis' staff is a bone-attached mesh in her right hand, light enough for a prop, and her attack is a ranged cast
+## of the family's fireball.
+func test_magi_synesis_casts_with_the_staff_in_her_hand() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	assert_true(units.has(&"magi_synesis"), "no unit file")
+	if not units.has(&"magi_synesis"):
+		return
+	var visual := UnitVisualCatalog.load_default().visual_for(load(units[&"magi_synesis"]))
+	assert_eq(visual.unit_id, &"magi_synesis", "her own visual, not her base's")
+	var model: Node = autofree(visual.scene.instantiate())
+	var staff := model.find_child("Staff", true, false) as MeshInstance3D
+	assert_not_null(staff, "a mesh of its own")
+	if staff == null:
+		return
+	var holder := staff.get_parent() as BoneAttachment3D
+	assert_not_null(holder, "the staff follows a bone")
+	if holder != null:
+		assert_eq(holder.bone_name, "hand.R")
+	var triangles := 0
+	for surface in staff.mesh.get_surface_count():
+		triangles += (staff.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_between(triangles, 300, 600, "a low-poly prop")
+	var player := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var cast := ClipResolver.resolve(visual, UnitAction.ATTACK_RANGED, player.get_animation_list())
+	assert_not_null(cast)
+	if cast != null:
+		assert_eq(cast.clip, &"Attack_Staff_Cast")
+	var shot := visual.vfx_for(UnitAction.ATTACK_RANGED)
+	assert_not_null(shot)
+	if shot != null:
+		assert_eq(shot.id, &"fireball")

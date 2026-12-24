@@ -2,8 +2,9 @@ class_name AbilityAnimation
 extends EventAnimation
 ## AbilityUsedEvent: a caster on the board turns to the aim point and plays its cast; at the clip's impact the
 ## ability's VFX (AbilityVisualDef.vfx) flies from the caster to the aim point (a commander, off the board, gets
-## only the impact there). Then every covered cell plays the visual's cell piece. Abilities without a visual of
-## their own use the default (BattleVfxDefaults: a cell flash).
+## only the impact there); a visual with `to_area_end` reaches to the end of the covered line instead. Then every
+## covered cell plays the visual's cell piece. Abilities without a visual of their own use the default
+## (BattleVfxDefaults: a cell flash).
 
 ## Height above the ground of a cell aim point and of the cell pieces.
 const AIM_LIFT := 0.3
@@ -36,7 +37,9 @@ func play(event: BattleEvent) -> void:
 		return
 	if visual.vfx != null:
 		if caster != null:
-			await vfx.player.play_shot(visual.vfx, chest(caster), aim, tint)
+			var from := chest(caster)
+			var to := _area_end(from, aim, used.area_cells) if visual.to_area_end else aim
+			await vfx.player.play_shot(visual.vfx, from, to, tint)
 		else:
 			await vfx.player.play_impact(visual.vfx, aim, aim, tint)
 	if used.area_cells.is_empty() or visual.cell_piece == null:
@@ -45,6 +48,16 @@ func play(event: BattleEvent) -> void:
 		var at := BoardCoords.cell_center(cell) + Vector3(0.0, CELL_LIFT, 0.0)
 		vfx.player.play_once(visual.cell_piece, at, at, tint)
 	await stage.wait(visual.cell_hold_seconds)
+
+
+## At the height of `from`, straight toward `aim` as far as the far edge of the last covered cell; with nothing
+## covered (a wall right in front), to the edge of the caster's own cell.
+static func _area_end(from: Vector3, aim: Vector3, cells: Array[Vector2i]) -> Vector3:
+	var direction := Vector3(aim.x - from.x, 0.0, aim.z - from.z).normalized()
+	var reach := 0.0
+	if not cells.is_empty():
+		reach = maxf(0.0, (BoardCoords.cell_center(cells.back()) - from).dot(direction))
+	return from + direction * (reach + BoardCoords.CELL_SIZE * 0.5)
 
 
 func _aim_point(target: AbilityTarget) -> Vector3:
