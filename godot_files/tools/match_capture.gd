@@ -107,9 +107,9 @@ func _prepare(state: String) -> void:
 		"clash":
 			_lift_curtain()
 			_close_windows()
-			var state := _screen.adventure.state
-			var clash := TurnClash.create(1, 2, TurnClash.Kind.USED, _screen.adventure.state.map.guards[0].id)
-			HandoverPanel.open_over(_screen, "Player 1 · Day 1", MatchText.news([TurnsClashedEvent.new(clash)], 1, state),
+			var truth := _screen.adventure.state
+			var clash := TurnClash.create(1, 2, TurnClash.Kind.USED, truth.map.guards[0].id)
+			HandoverPanel.open_over(_screen, "Player 1 · Day 1", MatchText.news([TurnsClashedEvent.new(clash)], 1, truth),
 					MatchScreen.PALETTE.color_for(1))
 
 
