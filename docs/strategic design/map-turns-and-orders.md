@@ -1,6 +1,8 @@
 # Map turns and orders
 
-**Status:** Draft. Items marked **Proposed** are listed under *Open questions*.
+**Status:** Draft. §1–§4 are implemented for several players on one device (M19, `sim/adventure/`), except claims without an army
+and the day-end steps other than income and movement points. Battles (§5), deadlines (§6) and fog (§7) are not. Items marked
+**Proposed** are listed under *Open questions*.
 
 The strategic layer is played in **days**. Heroes act at once, on the player's own view of the map, and all players play the
 same day at the same time as long as they don't get in each other's way. This doc owns the day's structure, how the turns of

@@ -29,6 +29,18 @@ draw calls):
 | Strategic | 50 | 7,000 | 3.8 ms |
 | **Budget, 3D / strategic** | 200 / 60 | 250,000 | 16.6 / 8 ms |
 
+During a match (`tools/match_capture.gd`, same map and settings, camera distance 26, four heroes):
+
+| View | Draw calls without / with the HUD | Triangles | Frame time |
+|---|---|---|---|
+| Start of a turn | 110 / 160 | 156,000 | 11.4 ms |
+| A route of several days | 112 / 164 | 176,000 | 10.8 ms |
+| Hero walking | 106 / 156 | 156,000 | 10.8 ms |
+| Strategic | 58 / 108 | 8,000 | 5.3 ms |
+
+A hero is an animated model of 5,000 triangles. In the strategic look it is a token of two draw calls, so more than one more hero
+there is over the budget; then all tokens must become one MultiMesh.
+
 Building the view takes 0.8–1.6 s (budget 2 s). Of a close frame, about 3 ms are fixed, 3 ms the ground, 1.5 ms the overlay
 with grid and borders, and the rest shadows, objects and props. **A sun with shadows makes this renderer draw everything
 twice**, so work in the ground shader counts double. Not measured yet: a phone.

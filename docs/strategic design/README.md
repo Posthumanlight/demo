@@ -11,7 +11,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 | [strategic-overview.md](strategic-overview.md) | Pillars, glossary, match flow, scale targets, doc map | Draft |
 | [adventure-map.md](adventure-map.md) | Regions, territories, tiles, terrain and movement costs, crossings, nodes and objects on tiles | Draft |
 | [world-map-view.md](world-map-view.md) | How the map looks: scale of objects, camera, the two looks, terrain relief and decoration, tapping | Implemented |
-| [map-turns-and-orders.md](map-turns-and-orders.md) | The day, simultaneous turns, clashes and rewinding, movement, contact, battles, deadlines | Draft |
+| [map-turns-and-orders.md](map-turns-and-orders.md) | The day, simultaneous turns, clashes and rewinding, movement, contact (implemented); battles, deadlines | Draft |
 
 ### Territory and armies
 
@@ -35,9 +35,9 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 
 | Doc | Feature | Status |
 |-----|---------|--------|
-| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (Draft); slots, hiring, experience and levels, defeat, equipment (Planned) | Draft |
+| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (implemented); slots, hiring, experience and levels, defeat, equipment (Planned) | Draft |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (definitions implemented, effects not); artifacts (Planned) | Draft |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (pickups, claiming by a hero and income implemented); artifacts (Planned) | Draft |
 
 ### World and match
 

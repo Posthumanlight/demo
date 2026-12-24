@@ -14,10 +14,11 @@ with a playable sandbox and a zoom/pan camera, and a deployment phase (turn 0) o
 (`client/battle/battle_sandbox.tscn`, the main scene's first stop; it can also generate a battle on a random map).
 Adventure maps can be generated from templates, saved, opened and looked at as they will look in the game (textured
 terrain, objects at their real size as placeholder blocks, a zoom from close up to a strategic view;
-`client/adventure/map_preview.tscn`, the sandbox's debug button *World map*), but nothing happens on them yet: no match
-state, armies or days. The strategic
-rules, server, AI and multiplayer below are the **target design**; create missing directories following it. No export
-presets yet.
+`client/adventure/map_preview.tscn`, the sandbox's debug button *World map*). From there *Play* starts a **match for several
+players on one device** (`client/adventure/match/match_screen.tscn`): heroes walk, take pickups, claim sites, get income, meet
+guards (beaten automatically) and open placeholder windows; days, clashes and the vote work. Not built: battles from the map,
+army stacks, towns, economy beyond income, fog, saving, AI. Server and multiplayer below are the **target design**; create
+missing directories following it. No export presets yet.
 
 **Game rules and specs live in `docs/combat design/` (battles) and `docs/strategic design/` (adventure map,
 economy, heroes; mostly Draft)**, one doc per feature; start with each folder's README. Read the relevant doc
@@ -67,8 +68,9 @@ Target layout under `godot_files/`:
   units-and-stats.md §4.3). Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
   one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
   `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
-  Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents}/<id>.tres`, the generator's
-  numbers in `worldgen_tuning.tres`, and map templates as JSON in `templates/<id>.json`.
+  Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents,heroes}/<id>.tres`, the generator's
+  numbers in `worldgen_tuning.tres`, what players start with in `match_start.tres`, and map templates as JSON in
+  `templates/<id>.json`.
 - `tools/`: headless authoring scripts (`extends SceneTree`), e.g. `generate_demo_content.gd`, which
   regenerates the demo map and scenario from ASCII. `tools/import/` holds the unit-model import
   (`meshy_unit_import.gd`, a thin `EditorScenePostImport` over the testable `MeshyImportRules`).
@@ -325,7 +327,9 @@ Target layout under `godot_files/`:
 - Expected failures are returned as values (`SimResult`, `OrderResult` codes), never `push_error`: GUT fails a
   test on any unexpected `push_error`. Keep `push_error` for programming errors (e.g. an abstract method
   that wasn't overridden).
-- Client playback: views register an animation per event type on a `EventPlayer`; controllers
+- **Shared by battle and adventure map:** `SimEvent` / `SimOrder` (`sim/core/`) are the bases of both families; `OrderResult.Code`
+  is one list, worded for players in `RejectionText`; `EventPlayer` (`client/events/`) plays any `SimEvent`.
+- Client playback: views register an animation per event type on an `EventPlayer` (one handler per type and player); controllers
   `await player.play(result.events)`.
 - **Unit visuals and animation** (`client/units/`):
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
@@ -345,7 +349,8 @@ Target layout under `godot_files/`:
     cell and nothing has to put them back.
   - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
     code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
-    `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. Generic
+    `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. `PathWalk` walks any
+    `UnitView` along cells (units and heroes), `FigureFactory.figure` makes any figure. Generic
     effects (path tweens, lunge, popups, squash when there is no death clip) live in the animations, so every
     figure kind animates the same way; projectiles, bursts and cell flashes are VFX.
   - **Melee contact** (`client/units/contact/`, authoring in `docs/art/unit-models.md`): weapons and bodies have hit shapes
@@ -407,7 +412,9 @@ Target layout under `godot_files/`:
     `highlight_theme.tres` rows (`HighlightLayerStyle`: kind, fill, edge, pattern, pulse; order = draw order, ≤ 16). A new layer is a theme row + a `LAYER_` constant. *Footprint* layers
     outline each unit (units only); *area* layers outline the region. Chosen cells (`destination`) are an area layer,
     so a footprint key always belongs to the unit standing there. The ping survives `clear_all`.
-  - `HudColumn` (`client/ui/`) is the one side panel (scrolls, touch-sized, no focus), shared with the map preview.
+  - Shared UI (`client/ui/`): `HudColumn` is the one side panel (scrolls, touch-sized, no focus) and holds the box style
+    (`flat_box`); `TouchButton.make` / `solid` makes every button; `ModalPanel` is every panel over a dimmed screen (options,
+    windows, menu; `ModalPanel.ask` for a question).
   - HUD components live in `client/battle/hud/`; `SandboxHud` composes them. Debug-only widgets are marked with
     `SandboxHud.mark_debug(node)` (`DebugUi` group, toggled by `DebugToggle` / F3); real UI is never marked.
     `PointerTooltip` shows previews / rejections at a screen point, rejections in the player's words (`RejectionText`,
@@ -442,18 +449,20 @@ Target layout under `godot_files/`:
 
 Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-sites.md` (objects),
 `strategic-map-generation.md` (templates, generator, fairness, file, preview), `world-map-view.md` (scale, camera, looks,
-tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, their budget, how to add things).
+tapping), `map-turns-and-orders.md` (days, clashes, movement, contact), `heroes.md`; `docs/ui/match-screen.md` (controls, HUD,
+windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, their budget, how to add things).
 
 - **Map and match are separate.** `AdventureMapDef` (`sim/adventure/map/`) is written once and never changes during a
   match: terrain and territory layers (one byte per tile), regions, territories (exactly one node each), links, objects,
-  guards. Owners, taken pickups and beaten guards belong to a future match state, never to the map.
+  guards. Owners, taken pickups and beaten guards are match state (`AdventureState`), never in the map.
 - **`AdventureRules`** (`sim/adventure/`) is all adventure content by id, checked on creation. Create it once in a
   composition root (`AdventureRules.load_default()`) and pass it in; read-only, so threads may share it.
 - **Objects are data** (`MapObjectDef`, `sim/data/adventure/`): category, footprint, entrance (the visit tile), claim
-  cost, and effect blocks: `PassiveEffect` (works for the owner) or `VisitEffect` (fires on contact). A new effect kind
-  is one class; effects only describe themselves until there is a match state.
+  cost, and effect blocks, data and rule at once: `PassiveEffect` (works for the owner: `daily_income`, `income_bonus_pct`) or
+  `VisitEffect` (`apply(context)` when a hero enters the visit tile). A new effect kind is one class.
 - **What an army can enter is decided once**, in `AdventureTravel.enter_costs` (terrain cost, solid footprints,
-  optionally guard zones). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a layer.
+  optionally guard zones blocked or made dearer). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a
+  layer.
 - **`AdventureMapValidator.validate` is the only definition of a correct map** (the tiles realise exactly the declared
   links, one node per territory, everything reachable, all content known). It reads only the finished map, so generated,
   opened and hand-made maps go through the same checks. Validate a map from a file before using it. A file can hold
@@ -476,7 +485,25 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
     land (the back of a thick wall belongs to the wall), `TerrainStep` gives each stretch one terrain by the theme's shares.
   - Bump `WorldGenerator.GENERATOR_VERSION` (now 2) when the golden hashes (`test_world_sweep.gd`) change, and repeat the
     sweep. It is not the battle generator's version.
-- **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules)`,
+- **Match** (`sim/adventure/match/`): `AdventureServices.create_default()` wires the stateless services.
+  - `AdventureState` = what is true on the map (day, stocks, heroes, owners, taken, beaten); plain data, `copy()` goes through
+    `to_dict`. It shares an `AdventureMapIndex` (step costs, visit tiles, guard zones) with all its copies. Only order handlers,
+    visits and day-end steps change it.
+  - `AdventureMatch` = the true state, turn mode, open turns, votes, news and the order log. **`AdventureEngine.submit(match,
+    order)` is the only way in.** Orders act on the player's own copy (`PlayerTurn`); when a group of players has ended the turn,
+    `ClashFinder` compares every pair, the turns without a clash are repeated on the truth in player order, and clashed players
+    play again as groups of one. One-after-another turns are nothing but groups of one: don't add code per mode.
+  - `view_of(match, player)` is all a player may know; others learn of events through `take_news`, filtered by
+    `AdventureEvent.audience()`. An event about something only one player can use a day overrides `used_id()`, or two players
+    could both have it without a clash.
+  - A new order that changes the map = an `AdventureOrder` + an `AdventureOrderHandler` registered on the engine + the codec.
+    Every order and event type goes into `AdventureOrderCodec` / `AdventureEventCodec` (`test_adventure_codecs.gd` finds missing
+    ones). New work at day end is a `DayEndStep`.
+  - **Contact** (`sim/adventure/contact/`): a `ContactRule` says whom a step meets (`met`, pure) and what comes of it.
+    `MoveHeroHandler` and `RoutePlanner` use the same rules, so a route shown is a walk the rules accept. `NeutralBattle` is the
+    seam to the tactical battle (`AutoWinBattle` until then). `VisitService.arrive` is the only code that claims and takes things.
+  - There is no randomness yet. When it comes: one generator per player and day, never a shared one.
+- **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules, places)`,
   `set_view_distance` (every frame, from the rig), `pick(camera, screen_pos)`, `show_grid`. It composes the parts and
   switches the looks (`WorldLook`, pure: strategic from distance 62, back below 56, region tint from 45). The logic is pure
   and tested; views only turn it into nodes:
@@ -489,7 +516,8 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
     every object style.
   - **Ground:** one material for all land. `world_ground.gdshader` blends the 4 nearest tiles, draws roads and water, and
     reads one pixel per tile (`TerrainTiles`). Meshes have no normals: the shader derives them.
-  - `MapObjectView.footprints` says what stands where, `MapBlockMeshes.boxes` how big it is. **What you see is what you
+  - `MapPlaces` says what stands where (from a map, or from a match's state; `remove` keeps it up to date),
+    `MapBlockMeshes.boxes` how big it is. **What you see is what you
     tap:** `WorldPicker` takes the first thing the ray meets of these boxes, the relief and the props of `DecorScatter`
     (their real triangles; a prop means the tile it grows on), all from the same source as the drawing.
   - **Decoration is never saved:** `DecorScatter` works it out from the map's seed, per tile, clear of everything one can
@@ -499,8 +527,19 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
 - **Preview:** `MapPreview` is the composition root; `WorldGenJob` runs the generator on a worker thread (leaving the scene
   cancels the request and waits). The strategic look's graph: `MapGraphModel` (pure) → `MapGraphView`.
   `MapInspector.describe` is the text for a tile.
+- **Screens with the map** extend `WorldScreen` (camera rig, `WorldMapView`, taps as the signal `tapped`, `follow`): the preview and
+  the match.
+- **Match screen** (`client/adventure/match/`): `MatchScreen` is the composition root. `HotSeat` hands the screen from player to
+  player (curtain, news, turn), `HeroController` is one player's turn (tap, route, order), `MatchStage` shows a state and follows
+  events (`HeroesView`, `OwnerFlagsView`, places), `RouteView` draws the route, `MatchHud` composes the parts in `hud/`,
+  `MatchText` words things. After every hand-over the views are rebuilt from the state.
+  - Hero looks: `client/adventure/heroes/visuals/<id>.tres` (`HeroVisualDef`: a `UnitVisualDef` and a portrait).
+  - Windows are data: `client/adventure/screens/defs/<id>.tres` (`InteractionScreenDef`), opened by `InteractionScreens.open`.
+    Without a scene a def is a placeholder; a real screen's root extends `InteractionScreen`.
 - `NodeChildren.clear(node)` (`client/`) empties a view before it is built again.
-- Tests: `AdventureMapBuilder` (`tests/helpers/`) builds maps from ASCII (`doc_example()`, `crossing_example()`).
+- Tests (`tests/helpers/`): `AdventureMapBuilder` builds maps from ASCII (`doc_example()`, `crossing_example()`);
+  `MatchFixtures.three_homes` is the map of all match tests (its picture has every id and coordinate); `MatchDriver` plays through
+  the engine, `MatchScreenDriver` by tapping the screen; `UiDriver` finds and presses buttons.
 
 ### Determinism rules (needed for server authority and replays)
 
@@ -572,6 +611,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
 - Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
+- Capture match screenshots (windowed; same output; states in the script's header): `godot --path godot_files -s res://tools/match_capture.gd -- --capture=<dir> [--template=border_duel] [--states=start,route,walk,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
 - Rebuild the adventure map's ground textures (30 s) and props, then `--import`:
   `blender --background --factory-startup --python raw_assets/world/build_ground.py -- godot_files/assets/world/ground`,
   `... --python raw_assets/world/build_props.py -- godot_files/assets/world/props`

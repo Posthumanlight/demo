@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots of a match on the adventure map, for checking its look. Windowed:
 ##   godot --path godot_files -s res://tools/match_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1]
-##       [--states=start,route] [--window=WxH] [--ui=<percent>]
+##       [--states=start,route] [--window=WxH] [--ui=<percent>] [--hud=0]
 ## Saves `<dir>/match_<state>_<window width>_<ui>.png` and prints what each picture costs (render_cost.gd). States:
 ##   curtain     between two players
 ##   start       the beginning of a turn
@@ -51,6 +51,7 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 	_screen.setup(made.value.map, rules)
 	root.add_child(_screen)
 	await process_frame
+	(_screen.get_node("Hud") as CanvasLayer).visible = String(args.get("hud", "1")) != "0"
 	for state in STATES:
 		if not states.has(state) and state != "curtain":
 			continue
@@ -104,6 +105,7 @@ func _prepare(state: String) -> void:
 			_lift_curtain()
 			_close_windows()
 			_screen.show_strategic(true)
+			(_screen.get_node("CameraRig") as CameraRig).snap()
 		"clash":
 			_lift_curtain()
 			_close_windows()

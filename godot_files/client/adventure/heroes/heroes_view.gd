@@ -142,11 +142,17 @@ static func _make_token(hero_name: String, color: Color, width: float) -> Node3D
 	style.letter = hero_name.left(1)
 	var token := Node3D.new()
 	token.name = "Token"
-	var meshes: Array[Mesh] = [
-		MapTokenMeshes.prism(MapMarkerStyle.Shape.DISC, Vector3(1.0 + TOKEN_RIM, MapTokenMeshes.HEIGHT, 1.0 + TOKEN_RIM), Color.WHITE),
-		MapTokenMeshes.prism(MapMarkerStyle.Shape.DISC, Vector3(1.0, MapTokenMeshes.HEIGHT, 1.0), color),
-		MapTokenMeshes.top(style),
-	]
+	# Without a depth test the later triangles lie on top: first the rim, then the disc.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part: Array in [[1.0 + TOKEN_RIM, Color.WHITE], [1.0, color]]:
+		tool.append_from(MapTokenMeshes.prism(MapMarkerStyle.Shape.DISC,
+				Vector3(part[0], MapTokenMeshes.HEIGHT, part[0]), part[1]), 0, Transform3D())
+	var painted := StandardMaterial3D.new()
+	painted.vertex_color_use_as_albedo = true
+	painted.vertex_color_is_srgb = true
+	tool.set_material(painted)
+	var meshes: Array[Mesh] = [tool.commit(), MapTokenMeshes.top(style)]
 	token.scale = Vector3(width, 1.0, width)
 	for i in meshes.size():
 		var part := MeshInstance3D.new()

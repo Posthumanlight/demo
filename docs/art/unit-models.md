@@ -154,3 +154,9 @@ thrust, reaching 0.97, and at 0.569, the left stab, reaching 1.13; `lunge_in` 0.
 left stab's hold), hit `Sword_Parry_Backward_4` from 0.08 s ×1.5 (so that it recoils at once),
 death `dying_backwards` ×1.4 (≈ 1.55 s). Unused: `Walking`, `Sneaky_Walk`. `dying_backwards` carries root motion: the
 body falls about ⅔ of a cell back from its spot. This is accepted, and nothing strips it.
+
+## Heroes on the adventure map
+
+A hero uses a unit model and a unit visual (`UnitVisualDef`): everything above holds, except that only the clips `idle` and `move`
+are needed. `client/adventure/heroes/visuals/<hero id>.tres` names the visual and, optionally, a square portrait. Its `height` must be
+1.3 (`WorldScale.HERO_HEIGHT`); a rider may be up to 1.8, then change the test's expectation for that hero.

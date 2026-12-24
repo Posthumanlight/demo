@@ -24,9 +24,9 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | resources-and-economy.md | Generic and faction resources, sources and sinks, upkeep, stockpiles, market | Planned |
 | buildings.md | City and node build options, dwellings and growth, upgrade gating, unique buildings | Planned |
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
-| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (Draft); slots (1/2/3), hiring, experience and levels, defeat, equipment (Planned) | Draft |
+| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (implemented); slots (1/2/3), hiring, experience and levels, defeat, equipment (Planned) | Draft |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (definitions implemented, effects not); artifacts (Planned) | Draft |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (pickups, claiming by a hero and income implemented); artifacts (Planned) | Draft |
 | neutrals.md | Neutral guards and their battles, auto-resolve | Planned |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings | Planned |

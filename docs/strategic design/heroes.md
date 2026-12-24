@@ -1,7 +1,7 @@
 # Heroes
 
-**Status:** Draft. The definition, movement and map behaviour of heroes (§1–§4) are what milestone 19 builds. Hiring, levels,
-talents, defeat and equipment (§5) are **Planned**. Items marked **Proposed** are listed under *Open questions*.
+**Status:** Draft. The definition, movement and start (§2–§4) are implemented (M19). Hiring, levels, talents, defeat and equipment
+(§5) are **Planned**. Items marked **Proposed** are listed under *Open questions*.
 
 A hero is a player's character on the adventure map. It leads an army and is that army's commander in battle.
 

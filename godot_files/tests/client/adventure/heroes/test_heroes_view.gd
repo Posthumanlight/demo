@@ -78,6 +78,7 @@ func test_strategic_look_shows_tokens() -> void:
 	assert_true(token.visible)
 	assert_false(view.figure().visible)
 	assert_gt(token.scale.x, 1.0, "readable from far away")
+	assert_eq(token.get_child_count(), 2, "two draw calls: the disc with its rim, and the letter")
 	_view.build(_state, _palette, HeroVisualCatalog.load_default())
 	assert_false(_view.view(1).figure().visible, "a rebuild keeps the look")
 	_view.set_strategic(false)
