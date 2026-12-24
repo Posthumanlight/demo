@@ -19,6 +19,11 @@ func resolve(_state: AdventureState, _hero: AdventureHero, _ids: PackedInt32Arra
 	return []
 
 
+## Whether those it met no longer stand in the way the next day (a beaten guard).
+func clears_the_way() -> bool:
+	return false
+
+
 ## Whether the hero may still visit the tile it was stopped on.
 func allows_visit() -> bool:
 	return true

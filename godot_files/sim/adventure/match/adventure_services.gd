@@ -5,6 +5,7 @@ extends RefCounted
 
 var contacts: Array[ContactRule] = []
 var visits: VisitService
+var planner: RoutePlanner
 var engine: AdventureEngine
 
 
@@ -12,6 +13,7 @@ static func create_default() -> AdventureServices:
 	var out := new()
 	out.contacts = ContactRules.create_default()
 	out.visits = VisitService.new()
+	out.planner = RoutePlanner.new(out.contacts)
 	out.engine = AdventureEngine.new() \
 			.register(MoveHeroOrder.TYPE, MoveHeroHandler.new(out.contacts, out.visits)) \
 			.add_day_end_step(IncomeStep.new()) \

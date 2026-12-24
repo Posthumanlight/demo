@@ -24,3 +24,7 @@ func resolve(state: AdventureState, hero: AdventureHero, ids: PackedInt32Array) 
 		events.append(GuardMetEvent.new(hero.id, id, guard.strength))
 		events.append_array(_battle.fight(state, hero, guard))
 	return events
+
+
+func clears_the_way() -> bool:
+	return true
