@@ -150,6 +150,100 @@ func test_clash_chain_rewinds_everyone_in_it() -> void:
 	assert_eq((_play.news(2)[0] as TurnsClashedEvent).clash.other(2), 1)
 
 
+## Players 1 and 2 met yesterday: both heroes start the day in B, at these places.
+func _start_together(one: Vector2i, two: Vector2i) -> void:
+	var state := MatchFixtures.state(_rules)
+	state.hero(1).cell = one
+	state.hero(2).cell = two
+	_play = MatchDriver.new(state)
+
+
+func _assert_both_rewound(one: Vector2i, two: Vector2i, why: String) -> void:
+	assert_eq(_play.refused, PackedStringArray(), "both saw everything succeed")
+	_play.end_all([1, 2, 3])
+	assert_eq([_play.adventure.mode, _play.adventure.state.day], [Mode.SEQUENTIAL, 1], why)
+	assert_eq([_play.adventure.state.hero(1).cell, _play.adventure.state.hero(2).cell], [one, two], why)
+	assert_eq((_play.news(1)[0] as TurnsClashedEvent).clash.other(1), 2, why)
+
+
+func test_stopping_on_the_same_tile_is_a_clash() -> void:
+	_start_together(Vector2i(8, 4), Vector2i(15, 7))
+	_play.walk(1, 1, [Vector2i(8, 7), Vector2i(9, 8), Vector2i(12, 8)])
+	_play.walk(2, 2, [Vector2i(14, 8), Vector2i(12, 8)])
+	_assert_both_rewound(Vector2i(8, 4), Vector2i(15, 7), "only one can stand there")
+
+
+func test_walking_through_the_others_last_tile_is_a_clash() -> void:
+	_start_together(Vector2i(8, 4), Vector2i(8, 7))
+	_play.walk(1, 1, [Vector2i(8, 6)])
+	_play.walk(2, 2, [Vector2i(8, 5), Vector2i(10, 5)])
+	_assert_both_rewound(Vector2i(8, 4), Vector2i(8, 7), "player 1 stands in the way in the end")
+
+
+## The pile is taken before the walk that can't be repeated.
+func test_a_clashed_turn_leaves_nothing_behind() -> void:
+	_start_together(Vector2i(8, 7), Vector2i(10, 5))
+	_play.walk(1, 1, [Vector2i(9, 8)])
+	_play.walk(2, 2, [Vector2i(9, 4)])
+	_play.walk(2, 2, [Vector2i(9, 8)])
+	_assert_both_rewound(Vector2i(8, 7), Vector2i(10, 5), "")
+	assert_false(_play.adventure.state.is_taken(MatchFixtures.PILE_B))
+	assert_eq(_play.adventure.state.player(2).amount(&"metals"), 10)
+
+
+## Whoever comes last would own it, so somebody was told something wrong.
+func test_visiting_an_own_mine_while_the_other_claims_it_is_a_clash() -> void:
+	for owner: int in [1, 2]:
+		_start_together(Vector2i(12, 8), Vector2i(9, 5))
+		_play.adventure.state.set_owner(MatchFixtures.MINE, owner)
+		_play = MatchDriver.new(_play.adventure.state)
+		_play.walk(1, 1, [MatchFixtures.MINE_ENTRANCE, Vector2i(12, 6)])
+		_play.walk(2, 2, [Vector2i(9, 7), Vector2i(10, 8), MatchFixtures.MINE_ENTRANCE, Vector2i(12, 7)])
+		_assert_both_rewound(Vector2i(12, 8), Vector2i(9, 5), "owner %d" % owner)
+		assert_eq(_play.adventure.state.owner_of(MatchFixtures.MINE), owner)
+
+
+func test_sharing_a_territory_peacefully_is_no_clash() -> void:
+	_start_together(Vector2i(8, 4), Vector2i(15, 7))
+	_play.walk(1, 1, [Vector2i(8, 8)])
+	_play.walk(2, 2, [Vector2i(15, 4)])
+	_play.end_all([1, 2, 3])
+	assert_eq([_play.adventure.mode, _play.adventure.state.day], [Mode.SIMULTANEOUS, 2])
+
+
+## The promise of simultaneous turns: a day that counts is exactly the day the player saw, whatever the others did. Random walks
+## of two heroes who share a territory. (A turn that can't be repeated also reports an error, which fails the test.)
+func test_a_day_that_counts_is_the_day_the_player_saw() -> void:
+	var planner := AdventureServices.create_default().planner
+	var rng := RandomNumberGenerator.new()
+	var clashes := 0
+	for run in 60:
+		rng.seed = run
+		_start_together(Vector2i(8, 4), Vector2i(15, 7))
+		var seen: Dictionary[int, AdventureState] = {}
+		for player: int in [1, 2]:
+			for i in 3:
+				var state := _play.view(player)
+				var target := Vector2i(rng.randi_range(8, 15), rng.randi_range(3, 8))
+				var way := planner.plan(state, state.hero(player), target)
+				if way != null and way.today_steps > 0:
+					_play.submit(MoveHeroOrder.new(player, player, way.today()))
+			seen[player] = _play.view(player).copy()
+		_play.end_all([1, 2, 3])
+		if _play.adventure.mode == Mode.SEQUENTIAL:
+			clashes += 1
+			continue
+		var truth := _play.adventure.state
+		for player: int in seen:
+			assert_eq(truth.hero(player).cell, seen[player].hero(player).cell, "run %d, player %d: place" % [run, player])
+			assert_eq(truth.owner_of(MatchFixtures.MINE) == player, seen[player].owner_of(MatchFixtures.MINE) == player,
+					"run %d, player %d: mine" % [run, player])
+			var income := 500 if truth.owner_of(MatchFixtures.MINE) == player else 0
+			assert_eq(truth.player(player).amount(&"gold"), seen[player].player(player).amount(&"gold") + income,
+					"run %d, player %d: gold" % [run, player])
+	assert_between(clashes, 5, 55, "both kinds of days are tried")
+
+
 func test_vote_needs_everybody() -> void:
 	_play.race_for_the_mine()
 	_assert_refused(_play.vote(1), Code.UNSUPPORTED_ORDER, "turns are simultaneous already")

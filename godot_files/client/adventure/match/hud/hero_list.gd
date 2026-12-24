@@ -14,6 +14,7 @@ const FONT_SIZE := 24
 
 var _list := VBoxContainer.new()
 var _color := Color.WHITE
+var _busy := false
 ## Hero id -> its button.
 var _buttons: Dictionary[int, Button] = {}
 
@@ -32,6 +33,7 @@ func show_heroes(heroes: Array[AdventureHero], color: Color, visuals: HeroVisual
 		var portrait := visual.portrait if visual != null else null
 		var button := _place("" if portrait != null else hero.def.display_name.left(1), hero_pressed.emit.bind(hero.id))
 		button.icon = portrait
+		button.disabled = _busy
 		button.expand_icon = true
 		_buttons[hero.id] = button
 	for i in range(heroes.size(), PLACES):
@@ -48,6 +50,7 @@ func select(hero_id: int) -> void:
 
 
 func set_busy(on: bool) -> void:
+	_busy = on
 	for id in _buttons:
 		_buttons[id].disabled = on
 

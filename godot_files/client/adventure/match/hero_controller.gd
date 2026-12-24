@@ -21,6 +21,8 @@ var _busy := false
 var _route: HeroRoute
 ## Hero id -> where it is going, kept from day to day.
 var _targets: Dictionary[int, Vector2i] = {}
+## Hero id -> where it was last sent this turn, in case the day is rewound.
+var _sent: Dictionary[int, Vector2i] = {}
 ## The events being shown, for windows that sum them up.
 var _shown: Array[AdventureEvent] = []
 
@@ -41,11 +43,16 @@ func setup(services: AdventureServices, adventure: AdventureMatch, stage: MatchS
 	_events.register(HeroesMetEvent.TYPE, _on_heroes_met)
 
 
-## A player's turn starts: its first hero is selected, and what was left of its route is shown again.
-func begin(player: int) -> void:
+## A player's turn starts: its first hero is selected, and what was left of its route is shown again. `rewound`: its last turn
+## didn't count, so the heroes want to go where they were sent then.
+func begin(player: int, rewound := false) -> void:
 	_player = player
 	_busy = false
 	var own := _view().heroes_of(player)
+	for hero in own:
+		if rewound and _sent.has(hero.id):
+			_targets[hero.id] = _sent[hero.id]
+		_sent.erase(hero.id)
 	select(own[0].id if not own.is_empty() else 0)
 
 
@@ -122,6 +129,9 @@ func move() -> void:
 	if not result.is_ok():
 		push_error("the planner's route was refused: %s" % result.message)
 		return
+	# Of a guard's route: the tile next to it.
+	var goal := _route.path[-1]
+	_sent[_selected] = _targets[_selected]
 	_set_busy(true)
 	_hud.hide_tip()
 	_show_route(null)
@@ -131,7 +141,7 @@ func move() -> void:
 	_stage.place_taps()
 	_set_busy(false)
 	var hero := _view().hero(_selected)
-	if hero.cell == _targets.get(_selected):
+	if hero.cell == goal:
 		_targets.erase(_selected)
 	_hud.show_hero(_view(), _selected)
 	_plan()
@@ -173,20 +183,18 @@ static func _target_of(state: AdventureState, cell: Vector2i) -> Vector2i:
 	return state.rules.object_def(object.def_id).entrance_cell(object.anchor)
 
 
-## The window of what the hero stands at, again.
+## The window of what the hero stands at, again. Only looking: nothing is visited a second time.
 func _open_here(hero: AdventureHero) -> void:
 	for id in _view().index.visited_at(hero.cell):
 		if _view().is_taken(id):
 			continue
-		var visit := VisitContext.new(_view(), hero, id, true)
-		for effect in visit.def.on_visit:
-			if effect.opens_a_window():
-				effect.apply(visit)
-		for event in visit.events:
-			_set_busy(true)
-			await _on_screen_opened(event as ScreenOpenedEvent)
-			_set_busy(false)
-			return
+		var def := _view().index.object_def(id)
+		for effect in def.on_visit:
+			if effect.window(def) != &"":
+				_set_busy(true)
+				await _on_screen_opened(ScreenOpenedEvent.new(_player, hero.id, id, effect.window(def)))
+				_set_busy(false)
+				return
 
 
 func _on_screen_opened(event: ScreenOpenedEvent) -> void:

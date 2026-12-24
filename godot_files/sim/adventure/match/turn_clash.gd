@@ -2,14 +2,15 @@ class_name TurnClash
 extends RefCounted
 ## Why the turns of two players exclude each other (docs/strategic design/map-turns-and-orders.md §2.3).
 
-## USED: both used the same object or guard. TERRITORY: their armies met.
-enum Kind { USED, TERRITORY }
+## USED: both used the same object or guard. TERRITORY: their armies met. ORDER: anything else that would come out differently
+## depending on whose turn came first.
+enum Kind { USED, TERRITORY, ORDER }
 
 ## Always the lower player first.
 var a := 0
 var b := 0
 var kind: Kind = Kind.USED
-## Object or guard id, or territory index.
+## Object or guard id, or territory index; 0 for ORDER.
 var id := 0
 
 

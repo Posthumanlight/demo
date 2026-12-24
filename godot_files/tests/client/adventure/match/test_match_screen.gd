@@ -91,6 +91,7 @@ func test_a_guard_opens_the_battle_window() -> void:
 	await _play.settle()
 	assert_null(_play.window())
 	assert_eq(_play.objects().count(MapMarkerTheme.GUARD), 0)
+	assert_eq(_play.route().count(RouteView.Kind.TARGET), 0, "nobody wants to go to where the guard was")
 	assert_string_contains(_play.text(), "0 / 60")
 
 

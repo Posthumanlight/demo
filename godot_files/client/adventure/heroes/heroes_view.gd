@@ -48,7 +48,7 @@ func build(state: AdventureState, palette: SidePalette, visuals: HeroVisualCatal
 	set_strategic(_strategic)
 
 
-## Puts a hero's view on a tile, in place of the one it had.
+## Adds a hero's view, standing on a tile.
 func put(hero_id: int, view: UnitView, cell: Vector2i) -> void:
 	_views[hero_id] = view
 	_cells[hero_id] = cell

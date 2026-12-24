@@ -163,6 +163,8 @@ func test_busy_disables_the_buttons() -> void:
 	for text: String in ["End turn", "Move", "Kingdom", "A"]:
 		assert_true(UiDriver.button(_hud, text).disabled, text)
 	assert_false(UiDriver.button(_hud, "Menu").disabled, "one can always leave")
+	_show(1)
+	assert_true(UiDriver.button(_hud, "A").disabled, "also when it is drawn anew")
 	_hud.set_busy(false)
 	for text: String in ["End turn", "Move", "Kingdom", "A"]:
 		assert_false(UiDriver.button(_hud, text).disabled, text)

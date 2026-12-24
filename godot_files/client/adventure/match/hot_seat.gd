@@ -3,8 +3,8 @@ extends Node
 ## Several players on one device (docs/ui/match-screen.md §5): a curtain, the map as the next player last saw it, what the others
 ## did since, then its turn. A server will do the same with one player per device.
 
-## A player's turn starts; the map shows what it knows.
-signal turn_started(player: int)
+## A player's turn starts; the map shows what it knows. `rewound`: its last turn didn't count.
+signal turn_started(player: int, rewound: bool)
 
 const SKIP_TEXT := "What the others did. Tap to skip."
 
@@ -73,7 +73,7 @@ func next_turn() -> void:
 	refresh()
 	_opened[_player] = _engine.view_of(_adventure, _player).copy()
 	_hud.set_busy(false)
-	turn_started.emit(_player)
+	turn_started.emit(_player, _was_rewound(news))
 
 
 ## The player on screen has finished the day.
@@ -102,8 +102,11 @@ func refresh() -> void:
 
 ## What was on the player's screen last: the end of its turn, or its start if that turn was rewound.
 func _known_before(news: Array) -> AdventureState:
-	var rewound := news.any(func(event: AdventureEvent) -> bool: return event is TurnsClashedEvent)
-	return (_opened if rewound else _closed).get(_player, _engine.view_of(_adventure, _player))
+	return (_opened if _was_rewound(news) else _closed).get(_player, _engine.view_of(_adventure, _player))
+
+
+static func _was_rewound(news: Array) -> bool:
+	return news.any(func(event: AdventureEvent) -> bool: return event is TurnsClashedEvent)
 
 
 func _show_news(news: Array) -> void:

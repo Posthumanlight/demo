@@ -103,7 +103,7 @@ func _close_group(adventure: AdventureMatch) -> void:
 	for player in group:
 		turns.append(adventure.turns[player])
 	adventure.turns.clear()
-	var clashes := ClashFinder.find(turns)
+	var clashes := ClashFinder.find(turns, adventure.state, _repeat)
 	if not clashes.is_empty():
 		_rewind(adventure, group, clashes)
 	for turn in turns:
@@ -128,17 +128,30 @@ func _rewind(adventure: AdventureMatch, group: PackedInt32Array, clashes: Array[
 	adventure.groups = again
 
 
-## Repeats a turn's orders on the truth. It clashed with nobody, so every order works there as it did on the copy.
+## Brings a turn into the truth, all of it or nothing. It clashed with nobody, so it comes out as the player saw it.
 func _apply(adventure: AdventureMatch, turn: PlayerTurn) -> void:
-	for order in turn.orders:
-		var handler := _handlers[order.order_type()]
-		var check := handler.validate(adventure.state, order)
-		if not check.is_ok():
-			push_error("a turn that clashed with nobody can't be repeated: %s" % check.message)
-			return
-		handler.apply(adventure.state, order)
+	var next := adventure.state.copy()
+	if not _repeat(turn, next):
+		push_error("player %d's turn clashed with nobody but can't be repeated" % turn.player)
+		return
+	adventure.state = next
 	for event in turn.events:
 		_tell_others(adventure, turn.player, event)
+
+
+## Plays a turn's orders on `state`; false if one is refused there or anything comes out differently than on the player's copy.
+func _repeat(turn: PlayerTurn, state: AdventureState) -> bool:
+	var events: Array[AdventureEvent] = []
+	for order in turn.orders:
+		var handler := _handlers[order.order_type()]
+		if not handler.validate(state, order).is_ok():
+			return false
+		events.append_array(handler.apply(state, order))
+	return _dicts(events) == _dicts(turn.events)
+
+
+static func _dicts(events: Array[AdventureEvent]) -> Array:
+	return events.map(func(event: AdventureEvent) -> Dictionary: return event.to_dict())
 
 
 func _end_day(adventure: AdventureMatch) -> void:

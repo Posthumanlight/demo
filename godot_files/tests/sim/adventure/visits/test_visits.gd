@@ -117,3 +117,6 @@ func test_every_visit_effect_has_a_rule() -> void:
 			var context := VisitContext.new(_state, _state.hero(1), MatchFixtures.MARKET, true)
 			effect.apply(context)
 			assert_gt(context.events.size(), 0, "%s: %s" % [id, effect.describe()])
+			# The window can be shown again without running the effect.
+			var opened := _screens(context.events)
+			assert_eq([] if effect.window(context.def) == &"" else [effect.window(context.def)], opened, id)

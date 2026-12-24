@@ -15,19 +15,38 @@ class Trail:
 	var present: Dictionary[int, bool] = {}
 
 
-## At most one clash per pair, by player order. Using the same thing says more than having met there, so it goes first.
-static func find(turns: Array[PlayerTurn]) -> Array[TurnClash]:
+## At most one clash per pair, by player order; the reason that says most to the players goes first. `morning`: the state all
+## these turns started from. `repeat`: Callable(turn: PlayerTurn, state: AdventureState) -> bool, plays a turn on a state and
+## tells whether everything came out as the player saw it.
+static func find(turns: Array[PlayerTurn], morning: AdventureState, repeat: Callable) -> Array[TurnClash]:
+	var sorted := turns.duplicate()
+	sorted.sort_custom(func(x: PlayerTurn, y: PlayerTurn) -> bool: return x.player < y.player)
 	var trails: Array[Trail] = []
-	for turn in turns:
+	for turn in sorted:
 		trails.append(_trail(turn))
-	trails.sort_custom(func(x: Trail, y: Trail) -> bool: return x.player < y.player)
 	var out: Array[TurnClash] = []
 	for i in trails.size():
 		for j in range(i + 1, trails.size()):
 			var clash := _between(trails[i], trails[j])
+			if clash == null and _order_matters(sorted[i], sorted[j], morning, repeat):
+				clash = TurnClash.create(trails[i].player, trails[j].player, TurnClash.Kind.ORDER, 0)
 			if clash != null:
 				out.append(clash)
 	return out
+
+
+## Whether two turns are not independent: played one after the other, in either order, both must come out as their players saw
+## them and lead to the same state. Two heroes who share a territory can block each other's tiles; later orders will find other
+## ways.
+static func _order_matters(one: PlayerTurn, two: PlayerTurn, morning: AdventureState, repeat: Callable) -> bool:
+	var results: Array[Dictionary] = []
+	for order: Array in [[one, two], [two, one]]:
+		var state := morning.copy()
+		for turn: PlayerTurn in order:
+			if not repeat.call(turn, state):
+				return true
+		results.append(state.to_dict())
+	return results[0] != results[1]
 
 
 static func _between(one: Trail, two: Trail) -> TurnClash:

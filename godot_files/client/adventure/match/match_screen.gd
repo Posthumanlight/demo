@@ -69,8 +69,8 @@ func _on_tapped(cell: Vector2i, at: Vector2) -> void:
 		_controller.tap(cell, at)
 
 
-func _on_turn_started(player: int) -> void:
-	_controller.begin(player)
+func _on_turn_started(player: int, rewound: bool) -> void:
+	_controller.begin(player, rewound)
 	_look_at_selected()
 
 

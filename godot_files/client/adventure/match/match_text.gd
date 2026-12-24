@@ -38,6 +38,8 @@ static func place(state: AdventureState, cell: Vector2i) -> String:
 ## Why `player` has to play the day again.
 static func clash(found: TurnClash, player: int, state: AdventureState) -> String:
 	var other := found.other(player)
+	if found.kind == TurnClash.Kind.ORDER:
+		return "You and player %d got in each other's way." % other
 	if found.kind == TurnClash.Kind.TERRITORY:
 		var region := state.map.regions[state.map.territories[found.id].region]
 		return "Your army and player %d's met in %s." % [other, region.name]

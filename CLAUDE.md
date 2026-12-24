@@ -459,7 +459,7 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
   composition root (`AdventureRules.load_default()`) and pass it in; read-only, so threads may share it.
 - **Objects are data** (`MapObjectDef`, `sim/data/adventure/`): category, footprint, entrance (the visit tile), claim
   cost, and effect blocks, data and rule at once: `PassiveEffect` (works for the owner: `daily_income`, `income_bonus_pct`) or
-  `VisitEffect` (`apply(context)` when a hero enters the visit tile). A new effect kind is one class.
+  `VisitEffect` (`apply(context)` when a hero enters the visit tile; `window(def)` names its window without doing anything). A new effect kind is one class.
 - **What an army can enter is decided once**, in `AdventureTravel.enter_costs` (terrain cost, solid footprints,
   optionally guard zones blocked or made dearer). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a
   layer.
@@ -491,11 +491,14 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
     visits and day-end steps change it.
   - `AdventureMatch` = the true state, turn mode, open turns, votes, news and the order log. **`AdventureEngine.submit(match,
     order)` is the only way in.** Orders act on the player's own copy (`PlayerTurn`); when a group of players has ended the turn,
-    `ClashFinder` compares every pair, the turns without a clash are repeated on the truth in player order, and clashed players
-    play again as groups of one. One-after-another turns are nothing but groups of one: don't add code per mode.
+    `ClashFinder` compares every pair, the turns without a clash are repeated on the truth in player order (all of a turn or
+    nothing; `adventure.state` is then a new object), and clashed players play again as groups of one. One-after-another turns are
+    nothing but groups of one: don't add code per mode.
+  - **A day that counts is exactly the day its player saw.** `ClashFinder` guarantees it by playing each pair in both orders;
+    `test_a_day_that_counts_is_the_day_the_player_saw` checks it with random walks. Extend that test with every new order type.
   - `view_of(match, player)` is all a player may know; others learn of events through `take_news`, filtered by
-    `AdventureEvent.audience()`. An event about something only one player can use a day overrides `used_id()`, or two players
-    could both have it without a clash.
+    `AdventureEvent.audience()`. An event about something only one player can use a day overrides `used_id()`, so that a clash can
+    name it.
   - A new order that changes the map = an `AdventureOrder` + an `AdventureOrderHandler` registered on the engine + the codec.
     Every order and event type goes into `AdventureOrderCodec` / `AdventureEventCodec` (`test_adventure_codecs.gd` finds missing
     ones). New work at day end is a `DayEndStep`.

@@ -124,6 +124,8 @@ func test_clash_on_screen() -> void:
 	assert_eq(_play.heroes().view(3).position, BoardCoords.cell_center(Vector2i(30, 4)), "player 3's day counts")
 	assert_eq(_play.hud().shown_amount(&"gold"), 2000)
 	assert_false((_play.screen.get_node("Flags") as OwnerFlagsView).colors().has(MatchFixtures.MINE))
+	assert_eq(_play.route().count(RouteView.Kind.TARGET), 1, "where it wanted to go is offered again")
+	assert_false(UiDriver.button(_play.screen, "Move").disabled)
 	assert_not_null(_play.hud().vote_button_shown())
 	await _play.press(_play.hud().vote_button_shown().text)
 	assert_string_contains(_play.hud().vote_button_shown().text, "1 of 3")

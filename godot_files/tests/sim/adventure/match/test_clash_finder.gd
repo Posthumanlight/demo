@@ -18,11 +18,27 @@ func _turn(player: int, ways: Array = []) -> PlayerTurn:
 		var order := MoveHeroOrder.new(player, hero.id, MatchFixtures.path(corners))
 		assert_true(_handler.validate(turn.state, order).is_ok(), _handler.validate(turn.state, order).message)
 		turn.events.append_array(_handler.apply(turn.state, order))
+		turn.orders.append(order)
 	return turn
 
 
 func _clashes(turns: Array[PlayerTurn]) -> Array:
-	return ClashFinder.find(turns).map(func(clash: TurnClash) -> Array: return [clash.a, clash.b, clash.kind, clash.id])
+	return _describe(ClashFinder.find(turns, _morning, _repeat))
+
+
+func _describe(clashes: Array[TurnClash]) -> Array:
+	return clashes.map(func(clash: TurnClash) -> Array: return [clash.a, clash.b, clash.kind, clash.id])
+
+
+## Whether a turn comes out the same on this state: here always its walks.
+func _repeat(turn: PlayerTurn, state: AdventureState) -> bool:
+	var events := []
+	for order in turn.orders:
+		if not _handler.validate(state, order).is_ok():
+			return false
+		events.append_array(_handler.apply(state, order))
+	return events.map(func(event: AdventureEvent) -> Dictionary: return event.to_dict()) \
+			== turn.events.map(func(event: AdventureEvent) -> Dictionary: return event.to_dict())
 
 
 func _way(corners: Array[Vector2i]) -> Array[Vector2i]:
@@ -79,4 +95,15 @@ func test_every_pair_is_checked() -> void:
 	turns[0].events = [SiteClaimedEvent.new(1, 7, 1, 0)] as Array[AdventureEvent]
 	turns[1].events = [SiteClaimedEvent.new(2, 7, 2, 0), GuardBeatenEvent.new(2, 11)] as Array[AdventureEvent]
 	turns[2].events = [GuardBeatenEvent.new(3, 11)] as Array[AdventureEvent]
-	assert_eq(_clashes(turns), [[1, 2, TurnClash.Kind.USED, 7], [2, 3, TurnClash.Kind.USED, 11]])
+	# These events have no orders that could be repeated.
+	var always := func(_turn: PlayerTurn, _state: AdventureState) -> bool: return true
+	assert_eq(_describe(ClashFinder.find(turns, _morning, always)),
+			[[1, 2, TurnClash.Kind.USED, 7], [2, 3, TurnClash.Kind.USED, 11]])
+
+
+## Nothing used twice and nobody entered the other's land, but only one can stand there.
+func test_when_the_order_matters_it_is_a_clash() -> void:
+	_morning.hero(1).cell = Vector2i(8, 4)
+	_morning.hero(2).cell = Vector2i(14, 7)
+	assert_eq(_clashes([_turn(1, [_way([Vector2i(8, 4), Vector2i(8, 7), Vector2i(9, 8), Vector2i(12, 8)])]),
+			_turn(2, [_way([Vector2i(14, 7), Vector2i(13, 8), Vector2i(12, 8)])])]), [[1, 2, TurnClash.Kind.ORDER, 0]])

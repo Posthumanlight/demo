@@ -9,8 +9,8 @@ func describe() -> String:
 	return "Opens the %s screen" % String(screen).replace("_", " ")
 
 
-func opens_a_window() -> bool:
-	return true
+func window(_def: MapObjectDef) -> StringName:
+	return screen
 
 
 func apply(context: RefCounted) -> void:

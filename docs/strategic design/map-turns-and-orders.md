@@ -42,8 +42,8 @@ all have ended the turn.
 
 When the last player ends the turn, every pair of players is checked for a **clash** (§2.3).
 
-- **No clash:** all turns are applied to the true map. They touch different things, so the order they are applied in makes no
-  difference. The day ends.
+- **No clash:** all turns are applied to the true map. It makes no difference which one goes first, and every day comes out exactly
+  as its player saw it. The day ends.
 - **A clash:** §2.2.
 
 The result never depends on who finished first or clicked first.
@@ -62,9 +62,12 @@ Two players clash when
 
 - both used the same thing: took the same pickup, claimed the same site or beat the same guard, or
 - their armies met: a hero of one **entered** a territory in which a hero of the other stood, walked or arrived that day. Where
-  a hero stood in the morning counts too.
+  a hero stood in the morning counts too; or
+- in any other way it would matter whose turn came first.
 
-Two heroes who start the day in the same territory and stay in it don't clash.
+The third point is for two heroes who already share a territory in the morning, for example after a meeting. Staying there is
+no clash by itself. It is one if both stop on the same tile, if one's way leads over the tile where the other stops, or if one
+visits its own mine while the other claims it.
 
 **Why whole territories:** two hostile armies in the same territory fight (§4.3). There is no common clock within a
 simultaneous day, so nobody can say whether they were there at the same time. A fight between players therefore only ever
