@@ -26,6 +26,9 @@ const _TEXTS := {
 	OrderResult.Code.NO_FREE_SPACE: "No room to place it",
 	OrderResult.Code.BATTLE_OVER: "The battle is over",
 	OrderResult.Code.OUTSIDE_DEPLOY_ZONE: CANT_DEPLOY,
+	OrderResult.Code.NOT_YOUR_HERO: "Not your hero",
+	OrderResult.Code.NOT_YOUR_TURN: "Not your turn",
+	OrderResult.Code.TILE_TAKEN: "Another hero stands there",
 }
 
 

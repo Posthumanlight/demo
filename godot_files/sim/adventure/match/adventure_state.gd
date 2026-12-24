@@ -61,12 +61,26 @@ func heroes_of(player_id: int) -> Array[AdventureHero]:
 	return sorted_heroes().filter(func(found: AdventureHero) -> bool: return found.player == player_id)
 
 
-## Null when nobody stands there. Of two own heroes on the same tile (while one walks through) the first.
+## Null when nobody stands there.
 func hero_at(cell: Vector2i) -> AdventureHero:
 	for found in sorted_heroes():
 		if found.cell == cell:
 			return found
 	return null
+
+
+## Whether a hero other than `walker` stands there.
+func is_occupied(cell: Vector2i, walker: AdventureHero) -> bool:
+	return sorted_heroes().any(func(other: AdventureHero) -> bool: return other != walker and other.cell == cell)
+
+
+## What `walker` pays for one step; TileSearch.BLOCKED if it can't enter the tile: the land, a building or another player's
+## hero is in the way.
+func step_cost(walker: AdventureHero, from: Vector2i, to: Vector2i) -> int:
+	var there := hero_at(to)
+	if there != null and there.player != walker.player:
+		return TileSearch.BLOCKED
+	return index.step_cost(from, to)
 
 
 ## A fresh hero with a whole day's movement, and the next free id.

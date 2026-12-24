@@ -38,6 +38,13 @@ enum Code {
 	NOT_DEPLOYING_SIDE = 25,
 	## The unit's footprint would leave its side's deploy zone.
 	OUTSIDE_DEPLOY_ZONE = 26,
+	## Orders on the adventure map (docs/strategic design/map-turns-and-orders.md).
+	UNKNOWN_HERO = 27,
+	NOT_YOUR_HERO = 28,
+	## The player has ended the turn, or somebody else is playing.
+	NOT_YOUR_TURN = 29,
+	## Another own hero stands on the last tile of the path.
+	TILE_TAKEN = 30,
 }
 
 var code: Code = Code.OK

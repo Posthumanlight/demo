@@ -9,25 +9,12 @@ func _json(d: Dictionary) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(d))
 
 
-## Every concrete subclass of `base` (from the global class list) must be registered in `codec`.
-func _assert_all_subclasses_registered(base: StringName, codec: SimTypeCodec) -> void:
-	var found := 0
-	for info in ProjectSettings.get_global_class_list():
-		if info["base"] != base:
-			continue
-		var constants: Dictionary = load(info["path"]).get_script_constant_map()
-		assert_true(constants.has("TYPE"), "%s must define TYPE" % info["class"])
-		assert_true(codec.has(constants.get("TYPE", &"")), "%s is not registered in the codec" % info["class"])
-		found += 1
-	assert_gt(found, 0, "no subclasses of %s found" % base)
-
-
 func test_every_event_type_is_registered() -> void:
-	_assert_all_subclasses_registered(&"BattleEvent", events)
+	assert_eq(CodecChecks.missing(&"BattleEvent", events), [] as Array[String])
 
 
 func test_every_order_type_is_registered() -> void:
-	_assert_all_subclasses_registered(&"BattleOrder", orders)
+	assert_eq(CodecChecks.missing(&"BattleOrder", orders), [] as Array[String])
 
 
 func test_decodes_a_mixed_event_list() -> void:
