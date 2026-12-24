@@ -11,11 +11,13 @@ extends RefCounted
 ##   LABEL_OUTLINE (1)   world labels' outlines
 ##   LABEL (2)           world labels (unit and site labels, damage popups): last, so no block or highlight tints
 ##                       them. They already ignore depth (they show over walls and figures), so this matches.
+##   TOKEN (3, 4, 5)     hero tokens in the adventure map's strategic look (rim, disc, letter): over the names
 
 const OVERLAY := -1
 const SEE_THROUGH := 0
 const LABEL_OUTLINE := 1
 const LABEL := 2
+const TOKEN := 3
 
 
 ## Makes `label` a world label: billboarded, never hidden by depth, drawn after the board's overlay and blocks.

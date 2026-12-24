@@ -14,11 +14,15 @@ func _init(catalog: UnitVisualCatalog = null) -> void:
 
 
 func make(unit: BattleUnit, side_color: Color) -> UnitFigure:
-	var visual := visual_for(unit)
+	var lift := FLYING_LIFT if unit.movement_mode() == UnitDef.MODE_FLYING else 0.0
+	return figure(visual_for(unit), unit.size(), side_color, lift)
+
+
+## The model of `visual`, or a block without one: for everything that stands on a map, units and heroes alike.
+static func figure(visual: UnitVisualDef, size: int, color: Color, lift := 0.0) -> UnitFigure:
 	if visual != null and visual.scene != null:
 		return ModelFigure.create(visual)
-	var lift := FLYING_LIFT if unit.movement_mode() == UnitDef.MODE_FLYING else 0.0
-	return BlockFigure.create(unit.size(), side_color, lift)
+	return BlockFigure.create(size, color, lift)
 
 
 ## The unit's visual, or null (a block).

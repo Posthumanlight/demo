@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HeroVisualDef" format=3]
+
+[ext_resource type="Script" path="res://client/adventure/heroes/hero_visual_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://client/units/visuals/f0_empire/t2_magi_noviate/magi_synesis.tres" id="2_figure"]
+
+[resource]
+script = ExtResource("1_def")
+hero_id = &"theodora"
+figure = ExtResource("2_figure")

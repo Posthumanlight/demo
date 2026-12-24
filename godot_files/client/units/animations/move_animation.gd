@@ -3,7 +3,6 @@ extends EventAnimation
 ## UnitMovedEvent: the figure runs along the path step by step, turning toward each step.
 
 const STEP_SECONDS := 0.12
-const DIAGONAL_FACTOR := 1.4
 
 
 func event_type() -> StringName:
@@ -15,14 +14,5 @@ func play(event: BattleEvent) -> void:
 	var view := stage.view(moved.unit_id)
 	if view == null:
 		return
-	view.figure().set_moving(true)
-	var tween := stage.create_tween()
-	var previous := moved.from
-	for anchor in moved.path:
-		var target := stage.position_for(moved.unit_id, anchor)
-		var seconds := STEP_SECONDS * (DIAGONAL_FACTOR if GridMath.is_diagonal(anchor - previous) else 1.0)
-		tween.tween_callback(view.face.bind(target))
-		tween.tween_property(view, "position", target, seconds)
-		previous = anchor
-	await tween.finished
-	view.figure().set_moving(false)
+	var place := func(anchor: Vector2i) -> Vector3: return stage.position_for(moved.unit_id, anchor)
+	await PathWalk.run(view, moved.from, moved.path, place, STEP_SECONDS)

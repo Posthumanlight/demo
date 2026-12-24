@@ -1,7 +1,7 @@
 # World map view
 
-**Status:** Implemented (`client/adventure/world/`, shown by the map preview). Objects are placeholder blocks until there are
-models.
+**Status:** Implemented (`client/adventure/world/`, shown by the map preview and the match screen). Objects are placeholder
+blocks until there are models; heroes are animated models.
 
 How the adventure map ([adventure-map.md](adventure-map.md)) looks and is touched: the size of everything on it, the
 camera, the two looks, the terrain's shape and decoration, and which tile a tap means. Presentation only: nothing here
@@ -28,8 +28,17 @@ changes a rule or is stored in a map. How the graphics are made, and what they c
   screen (towards the top edge the view is flatter and hides more). A point `depth` tiles in front
   of the north edge of its footprint is at most `(1 + depth) × tan(pitch)` high. This is why a city is low walls around a
   tall keep, and why it holds for mountains too.
-- Until there are models, every object is a block of its real size with a letter. A stand-in hero stands at each start
-  city's entrance, for scale only.
+- Until there are models, every object is a block of its real size with a letter. In the map preview a stand-in hero stands at
+  each start city's entrance, for scale only.
+
+### 1.1 During a match
+
+- **Heroes** are animated models with a ring in their player's colour and their name. They turn into every step and run about
+  ten tiles a second. The selected one stands on a light disc.
+- **Flags** in the owner's colour stand at the south-east corner of everything that belongs to a player.
+- **The route** of the selected hero is a mark per tile with a dark rim: green for today, white for later days, a red diamond
+  where a fight or another player's army stops the hero, gold for the target.
+- Taken pickups and beaten guards disappear.
 
 ---
 
@@ -51,7 +60,7 @@ One continuous zoom, two looks:
 |---|---|---|
 | When | close | from camera distance 62 on (about 70 tiles across); back to 3D below 56 |
 | Ground | textured land, mountains, water | flat, tinted by region |
-| On it | objects, guards, forests, ruins | the territory graph: cities, control nodes, links, region names |
+| On it | objects, guards, forests, ruins, heroes | the territory graph: cities, control nodes, links, region names; heroes as round tokens with their initial, over everything else |
 
 - The gap between 56 and 62 stops the picture flickering when the zoom hovers around the switch.
 - The region tint grows from nothing at distance 45 to its full strength at 62, so the switch is not a jump.
