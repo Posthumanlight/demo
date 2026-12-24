@@ -1,7 +1,7 @@
 class_name AdventureRules
 extends RefCounted
 ## All adventure-map content, checked and indexed by id: terrain, resources, map objects, region themes, content
-## profiles and the generator's tuning. Created once by a composition root and passed in (no autoload); read-only, so
+## profiles, heroes, the start of a match and the generator's tuning. Created once by a composition root and passed in (no autoload); read-only, so
 ## worker threads may share it.
 
 const ROOT := "res://data/adventure/"
@@ -9,12 +9,14 @@ const ROOT := "res://data/adventure/"
 const ROAD := &"road"
 
 var tuning: WorldGenTuning
+var match_start: MatchStartDef
 
 var _terrains: Dictionary[StringName, Resource] = {}
 var _resources: Dictionary[StringName, Resource] = {}
 var _objects: Dictionary[StringName, Resource] = {}
 var _themes: Dictionary[StringName, Resource] = {}
 var _contents: Dictionary[StringName, Resource] = {}
+var _heroes: Dictionary[StringName, Resource] = {}
 var _units: Dictionary[StringName, bool] = {}
 
 
@@ -23,11 +25,13 @@ static func create(content: AdventureContent) -> SimResult:
 	var errors := PackedStringArray()
 	var rules := new()
 	rules.tuning = content.tuning
+	rules.match_start = content.match_start
 	rules._terrains = _index(content.terrains, "terrains", errors)
 	rules._resources = _index(content.resources, "resources", errors)
 	rules._objects = _index(content.objects, "objects", errors)
 	rules._themes = _index(content.themes, "themes", errors)
 	rules._contents = _index(content.contents, "content profiles", errors)
+	rules._heroes = _index(content.heroes, "heroes", errors)
 	for unit_id in content.unit_ids:
 		rules._units[unit_id] = true
 	errors.append_array(rules._validate())
@@ -64,6 +68,10 @@ func content(id: StringName) -> RegionContentDef:
 	return _contents.get(id)
 
 
+func hero(id: StringName) -> HeroDef:
+	return _heroes.get(id)
+
+
 func has_unit(id: StringName) -> bool:
 	return _units.has(id)
 
@@ -76,6 +84,16 @@ func terrain_ids() -> Array[StringName]:
 ## Every object id, sorted.
 func object_ids() -> Array[StringName]:
 	return _sorted_ids(_objects)
+
+
+## Every resource id, sorted.
+func resource_ids() -> Array[StringName]:
+	return _sorted_ids(_resources)
+
+
+## Every hero id, sorted.
+func hero_ids() -> Array[StringName]:
+	return _sorted_ids(_heroes)
 
 
 ## The objects of a category, sorted by id.
@@ -97,11 +115,10 @@ func _validate() -> PackedStringArray:
 		errors.append_array(terrain(id).validate())
 	if not _terrains.has(ROAD):
 		errors.append("no terrain '%s'" % ROAD)
-	for id in _sorted_ids(_resources):
+	for id in resource_ids():
 		errors.append_array(resource(id).validate())
-	var resource_ids := _sorted_ids(_resources)
 	for id in object_ids():
-		errors.append_array(object_def(id).validate(resource_ids))
+		errors.append_array(object_def(id).validate(resource_ids()))
 	for category: MapObjectDef.Category in MapObjectDef.Category.values():
 		if objects_in(category).is_empty():
 			errors.append("no object of category %s" % MapObjectDef.Category.keys()[category])
@@ -109,6 +126,12 @@ func _validate() -> PackedStringArray:
 		errors.append_array(_validate_theme(theme(id)))
 	for id in _sorted_ids(_contents):
 		errors.append_array(_validate_content(content(id)))
+	for id in hero_ids():
+		errors.append_array(hero(id).validate())
+	if match_start == null:
+		errors.append("no match start")
+	else:
+		errors.append_array(match_start.validate(hero_ids(), resource_ids()))
 	return errors
 
 

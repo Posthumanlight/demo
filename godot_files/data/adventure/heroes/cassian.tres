@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/hero_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/commanders/tactician.tres" id="2_commander"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cassian"
+display_name = "Cassian"
+faction = &"f0_empire"
+commander = ExtResource("2_commander")

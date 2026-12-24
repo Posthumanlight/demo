@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MatchStartDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/match_start_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+resources = Dictionary[StringName, int]({
+&"gold": 2000,
+&"metals": 10,
+&"materials": 10,
+&"food": 50,
+&"manpower": 50
+})
+heroes = Array[StringName]([&"aurelia", &"cassian", &"theodora", &"leontius"])
