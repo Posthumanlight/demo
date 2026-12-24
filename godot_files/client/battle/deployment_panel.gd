@@ -11,8 +11,6 @@ signal add_requested(unit_id: StringName, side: int)
 ## Demo: remove the selected unit.
 signal remove_requested
 
-## Touch target height (the same as SandboxHud.BUTTON_HEIGHT).
-const BUTTON_HEIGHT := 52
 const HINT := "Tap a unit of this side, then a highlighted cell to move it. Press Ready when done."
 
 var _side_label: Label
@@ -46,11 +44,7 @@ func _init() -> void:
 	_hint.custom_minimum_size = Vector2(200, 0)
 	_hint.modulate = Color(1, 1, 1, 0.7)
 	add_child(_hint)
-	_ready_button = Button.new()
-	_ready_button.text = "Ready"
-	_ready_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_ready_button.pressed.connect(func() -> void: ready_pressed.emit())
-	add_child(_ready_button)
+	_ready_button = TouchButton.make("Ready", func() -> void: ready_pressed.emit(), self)
 	_build_demo_box()
 
 
@@ -70,31 +64,23 @@ func _build_demo_box() -> void:
 	title.text = "Demo army"
 	box.add_child(title)
 	var type_row := _picker_row(box)
-	_type_prev = _small_button("◀", type_row, func() -> void: _step_unit(-1))
+	_type_prev = TouchButton.make("◀", func() -> void: _step_unit(-1), type_row)
 	_type_label = Label.new()
 	_type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_type_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	type_row.add_child(_type_label)
-	_type_next = _small_button("▶", type_row, func() -> void: _step_unit(1))
+	_type_next = TouchButton.make("▶", func() -> void: _step_unit(1), type_row)
 	var side_row := _picker_row(box)
-	_side_prev = _small_button("◀", side_row, func() -> void: _step_side(-1))
+	_side_prev = TouchButton.make("◀", func() -> void: _step_side(-1), side_row)
 	_demo_side_label = Label.new()
 	_demo_side_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_demo_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side_row.add_child(_demo_side_label)
-	_side_next = _small_button("▶", side_row, func() -> void: _step_side(1))
-	_add_button = Button.new()
-	_add_button.text = "Add unit"
-	_add_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_add_button.pressed.connect(func() -> void:
+	_side_next = TouchButton.make("▶", func() -> void: _step_side(1), side_row)
+	_add_button = TouchButton.make("Add unit", func() -> void:
 		if not _unit_ids.is_empty() and not _sides.is_empty():
-			add_requested.emit(selected_unit_id(), selected_side()))
-	box.add_child(_add_button)
-	_remove_button = Button.new()
-	_remove_button.text = "Remove selected"
-	_remove_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_remove_button.pressed.connect(func() -> void: remove_requested.emit())
-	box.add_child(_remove_button)
+			add_requested.emit(selected_unit_id(), selected_side()), box)
+	_remove_button = TouchButton.make("Remove selected", func() -> void: remove_requested.emit(), box)
 	_refresh_demo()
 
 
@@ -102,15 +88,6 @@ func _picker_row(box: VBoxContainer) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	return row
-
-
-func _small_button(text: String, row: HBoxContainer, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(BUTTON_HEIGHT, BUTTON_HEIGHT)
-	button.pressed.connect(on_pressed)
-	row.add_child(button)
-	return button
 
 
 ## The unit types the demo can add (sorted by the caller).

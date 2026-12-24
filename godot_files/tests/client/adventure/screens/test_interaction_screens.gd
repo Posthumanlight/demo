@@ -1,0 +1,108 @@
+extends GutTest
+## The windows that open when a hero arrives somewhere (docs/ui/match-screen.md §4).
+
+## Opened by the game itself, not by an object's data.
+const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom", &"training_ground"]
+
+var _rules := AdventureRules.load_default()
+var _screens := InteractionScreens.load_default()
+var _fixture: OptionsFixture
+var _context: InteractionContext
+
+
+func before_each() -> void:
+	_fixture = OptionsFixture.new()
+	_fixture.install(get_tree())
+	_context = InteractionContext.new()
+	_context.state = MatchFixtures.state(_rules)
+	_context.player = 1
+	_context.hero_id = 1
+
+
+func after_each() -> void:
+	_fixture.restore()
+	await wait_process_frames(1)
+
+
+func _open(screen: StringName) -> InteractionScreen:
+	var opened := _screens.open(self, screen, _context)
+	autofree(opened)
+	await wait_process_frames(2)
+	return opened
+
+
+func test_every_screen_in_the_data_has_a_def() -> void:
+	var wanted: Array[StringName] = BY_CODE.duplicate()
+	for id in _rules.object_ids():
+		for effect in _rules.object_def(id).on_visit:
+			if effect is OpenScreenEffect:
+				wanted.append((effect as OpenScreenEffect).screen)
+	for screen in wanted:
+		assert_not_null(_screens.def_of(screen), screen)
+	assert_eq(_screens.ids().size(), wanted.size(), "and no window nobody opens")
+
+
+func test_a_chest_says_what_was_in_it() -> void:
+	_context.object_id = MatchFixtures.CHEST
+	_context.gained = {&"gold": 1000}
+	var text := UiDriver.text_of(await _open(&"chest"))
+	assert_string_contains(text, "Treasure chest")
+	assert_string_contains(text, "1000 gold")
+
+
+func test_a_guard_says_how_strong_it_is() -> void:
+	_context.guard_id = MatchFixtures.GUARD
+	var text := UiDriver.text_of(await _open(&"guard"))
+	assert_string_contains(text, "300")
+	assert_string_contains(text, "Aurelia")
+
+
+func test_meeting_names_the_other_hero() -> void:
+	_context.other_id = 2
+	var text := UiDriver.text_of(await _open(&"heroes_met"))
+	assert_string_contains(text, "Cassian")
+	assert_string_contains(text, "player 2")
+
+
+func test_no_words_are_left_open() -> void:
+	_context.object_id = MatchFixtures.MARKET
+	_context.guard_id = MatchFixtures.GUARD
+	_context.other_id = 2
+	for id in _screens.ids():
+		var text := UiDriver.text_of(await _open(id))
+		assert_false(text.contains("{"), "%s: %s" % [id, text])
+
+
+func test_unknown_screen_gets_the_placeholder() -> void:
+	_context.object_id = MatchFixtures.MARKET
+	assert_string_contains(UiDriver.text_of(await _open(&"bazaar")), "Market")
+	_context.object_id = 0
+	assert_ne(UiDriver.text_of(await _open(&"bazaar")), "", "even without an object")
+
+
+func test_a_real_scene_replaces_the_placeholder() -> void:
+	var real := InteractionScreen.new()
+	real.name = "RealMarket"
+	var scene := PackedScene.new()
+	scene.pack(real)
+	real.free()
+	var def := InteractionScreenDef.new()
+	def.id = &"market"
+	def.title = "Market"
+	def.scene = scene
+	_screens = InteractionScreens.from_defs([def]).value
+	var opened := await _open(&"market")
+	assert_true(String(opened.name).begins_with("RealMarket"))
+	assert_eq(opened.context, _context)
+
+
+func test_fits_the_smallest_canvas() -> void:
+	_fixture.options.set_ui_percent(150)
+	get_window().size = Vector2i(1280, 720)
+	_context.object_id = MatchFixtures.MARKET
+	_context.guard_id = MatchFixtures.GUARD
+	_context.other_id = 2
+	for id in _screens.ids():
+		var opened := await _open(id)
+		assert_true(get_viewport().get_visible_rect().encloses(opened.frame().get_global_rect()), id)
+		opened.free()

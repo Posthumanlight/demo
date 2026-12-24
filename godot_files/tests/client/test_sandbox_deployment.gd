@@ -230,7 +230,7 @@ func test_demo_pickers_list_unit_types_and_deploying_sides() -> void:
 	assert_eq(panel._sides, PackedInt32Array([1, 2]))
 	for button: Button in [panel._type_prev, panel._type_next, panel._side_prev, panel._side_next, panel._add_button,
 			panel._remove_button]:
-		assert_gte(button.custom_minimum_size.y, float(DeploymentPanel.BUTTON_HEIGHT))
+		assert_gte(button.custom_minimum_size.y, float(HudColumn.TOUCH_HEIGHT))
 	panel._side_next.pressed.emit()
 	assert_eq(panel.selected_side(), 2)
 	panel._side_next.pressed.emit()

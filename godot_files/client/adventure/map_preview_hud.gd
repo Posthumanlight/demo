@@ -46,7 +46,7 @@ func _ready() -> void:
 	_add_list(_templates, box)
 	var seed_row := HBoxContainer.new()
 	box.add_child(seed_row)
-	_add_button("-", seed_row, func() -> void: set_map_seed(_seed - 1))
+	TouchButton.make("-", func() -> void: set_map_seed(_seed - 1), seed_row)
 	_seed_box.custom_minimum_size = Vector2(0, HudColumn.TOUCH_HEIGHT)
 	_seed_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_seed_box.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -58,29 +58,29 @@ func _ready() -> void:
 		_seed_box.release_focus())
 	_seed_box.focus_exited.connect(func() -> void: type_seed(_seed_box.text))
 	seed_row.add_child(_seed_box)
-	_add_button("+", seed_row, func() -> void: set_map_seed(_seed + 1))
-	_add_button("Random", seed_row, func() -> void: set_map_seed(randi() % RANDOM_SEEDS))
-	_generate = _add_button("Generate", box, func() -> void:
+	TouchButton.make("+", func() -> void: set_map_seed(_seed + 1), seed_row)
+	TouchButton.make("Random", func() -> void: set_map_seed(randi() % RANDOM_SEEDS), seed_row)
+	_generate = TouchButton.make("Generate", func() -> void:
 		type_seed(_seed_box.text)
 		if _templates.selected >= 0:
-			generate_requested.emit(_templates.get_selected_metadata(), _seed))
+			generate_requested.emit(_templates.get_selected_metadata(), _seed), box)
 	var look_row := HBoxContainer.new()
 	box.add_child(look_row)
-	_look = _add_button("", look_row, func() -> void: look_requested.emit(not _is_strategic))
+	_look = TouchButton.make("", func() -> void: look_requested.emit(not _is_strategic), look_row)
 	_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid = _add_button("", look_row, func() -> void: grid_requested.emit(not _has_grid))
+	_grid = TouchButton.make("", func() -> void: grid_requested.emit(not _has_grid), look_row)
 	var saved_row := HBoxContainer.new()
 	box.add_child(saved_row)
 	_add_list(_saved, saved_row)
 	_saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_open = _add_button("Open", saved_row, func() -> void: open_requested.emit(_saved.get_item_text(_saved.selected)))
+	_open = TouchButton.make("Open", func() -> void: open_requested.emit(_saved.get_item_text(_saved.selected)), saved_row)
 	var last_row := HBoxContainer.new()
 	box.add_child(last_row)
-	_save = _add_button("Save", last_row, func() -> void: save_requested.emit())
+	_save = TouchButton.make("Save", func() -> void: save_requested.emit(), last_row)
 	_save.disabled = true
 	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add_button("Options", last_row, func() -> void: options_requested.emit())
-	_add_button("Back to battle", last_row, func() -> void: back_requested.emit())
+	TouchButton.make("Options", func() -> void: options_requested.emit(), last_row)
+	TouchButton.make("Back to battle", func() -> void: back_requested.emit(), last_row)
 	_add_text(_status, box)
 
 	_info_column = HudColumn.new(true, RIGHT_WIDTH)
@@ -223,15 +223,6 @@ static func describe(map: AdventureMapDef, metrics: WorldMetrics) -> String:
 	lines.append("%s for the players. Differences: %s" % [
 			"Fair" if metrics.within_tolerance else "Not fair", metrics.spread_text()])
 	return "\n".join(lines)
-
-
-func _add_button(text: String, parent: Container, pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(HudColumn.TOUCH_HEIGHT, HudColumn.TOUCH_HEIGHT)
-	button.pressed.connect(pressed)
-	parent.add_child(button)
-	return button
 
 
 func _add_list(list: OptionButton, parent: Container) -> void:

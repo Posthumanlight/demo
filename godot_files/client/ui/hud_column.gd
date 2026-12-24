@@ -45,10 +45,15 @@ func _ready() -> void:
 
 ## The one background of HUD panels: dark, nearly opaque, rounded, with a little padding.
 static func panel_style() -> StyleBoxFlat:
+	return flat_box(PANEL_COLOR, PANEL_PADDING)
+
+
+## The shape of every box in the UI: one colour, rounded corners.
+static func flat_box(color: Color, padding: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
+	style.bg_color = color
 	style.set_corner_radius_all(PANEL_RADIUS)
-	style.set_content_margin_all(PANEL_PADDING)
+	style.set_content_margin_all(padding)
 	return style
 
 

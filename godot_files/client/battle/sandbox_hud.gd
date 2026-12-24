@@ -35,7 +35,7 @@ const PRESET_DIR := "res://data/mapgen/presets/"
 ## The size button's cycle: Auto (from the armies), then the generator's classes.
 const SIZE_CYCLE: Array[int] = [MapSizeClass.AUTO, MapSizeClass.SMALL, MapSizeClass.MEDIUM, MapSizeClass.LARGE]
 const SIZE_NAMES := {MapSizeClass.SMALL: "Small", MapSizeClass.MEDIUM: "Medium", MapSizeClass.LARGE: "Large"}
-const BUTTON_HEIGHT := 52
+const BUTTON_HEIGHT := HudColumn.TOUCH_HEIGHT
 ## Width of the scrolling left column (the panel plus its scroll bar).
 const LEFT_WIDTH := 290
 ## Width of the scrolling right column (round, VP and missions, abilities, End turn, turn 0's panel; the panel plus
@@ -102,10 +102,7 @@ func _ready() -> void:
 
 	_debug_toggle = DebugToggle.new()
 	_debug_toggle.toggled_debug.connect(set_debug_shown)
-	_options_button = Button.new()
-	_options_button.text = "Options"
-	_options_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_options_button.pressed.connect(func() -> void: options_requested.emit())
+	_options_button = TouchButton.make("Options", func() -> void: options_requested.emit())
 	var top_row := HBoxContainer.new()
 	box.add_child(top_row)
 	for button: Button in [_debug_toggle, _options_button]:
@@ -209,17 +206,11 @@ func _build_map_panel(box: VBoxContainer) -> void:
 	_zones_toggle.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
 	_zones_toggle.toggled.connect(func(on: bool) -> void: zones_toggled.emit(on))
 	box.add_child(_zones_toggle)
-	_preset_button = Button.new()
-	_preset_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_preset_button.pressed.connect(func() -> void:
+	_preset_button = TouchButton.make("", func() -> void:
 		if not _preset_ids.is_empty():
-			select_preset(_preset_ids[(_preset_index + 1) % _preset_ids.size()]))
-	box.add_child(_preset_button)
-	_size_button = Button.new()
-	_size_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_size_button.pressed.connect(func() -> void:
-		select_size(SIZE_CYCLE[(SIZE_CYCLE.find(_size_class) + 1) % SIZE_CYCLE.size()]))
-	box.add_child(_size_button)
+			select_preset(_preset_ids[(_preset_index + 1) % _preset_ids.size()]), box)
+	_size_button = TouchButton.make("", func() -> void:
+		select_size(SIZE_CYCLE[(SIZE_CYCLE.find(_size_class) + 1) % SIZE_CYCLE.size()]), box)
 	var seed_row := HBoxContainer.new()
 	box.add_child(seed_row)
 	_seed_minus = _seed_button("-", -1, seed_row)
@@ -228,19 +219,11 @@ func _build_map_panel(box: VBoxContainer) -> void:
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seed_row.add_child(_seed_label)
 	_seed_plus = _seed_button("+", 1, seed_row)
-	_generate_button = Button.new()
-	_generate_button.text = "Generate"
-	_generate_button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	_generate_button.disabled = _preset_ids.is_empty()
-	_generate_button.pressed.connect(func() -> void:
+	_generate_button = TouchButton.make("Generate", func() -> void:
 		if not _preset_ids.is_empty():
-			generate_requested.emit(_preset_ids[_preset_index], _map_seed, _size_class))
-	box.add_child(_generate_button)
-	var world_map := Button.new()
-	world_map.text = "World map"
-	world_map.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-	world_map.pressed.connect(func() -> void: world_map_requested.emit())
-	box.add_child(world_map)
+			generate_requested.emit(_preset_ids[_preset_index], _map_seed, _size_class), box)
+	_generate_button.disabled = _preset_ids.is_empty()
+	TouchButton.make("World map", func() -> void: world_map_requested.emit(), box)
 	_provenance = Label.new()
 	_provenance.text = "Hand-made map"
 	_provenance.modulate = Color(1, 1, 1, 0.6)
@@ -249,12 +232,7 @@ func _build_map_panel(box: VBoxContainer) -> void:
 
 
 func _seed_button(text: String, step: int, row: HBoxContainer) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(BUTTON_HEIGHT, BUTTON_HEIGHT)
-	button.pressed.connect(func() -> void: set_map_seed(_map_seed + step))
-	row.add_child(button)
-	return button
+	return TouchButton.make(text, func() -> void: set_map_seed(_map_seed + step), row)
 
 
 ## Presets in res://data/mapgen/presets/, sorted by file name.
