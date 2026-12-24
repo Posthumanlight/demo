@@ -9,6 +9,10 @@ func describe() -> String:
 	return "Visit: %d experience" % amount
 
 
+func opens_a_window() -> bool:
+	return true
+
+
 ## Heroes have no experience yet: the object's placeholder window opens, and the visit is not used up.
 func apply(context: RefCounted) -> void:
 	var visit := context as VisitContext

@@ -1,9 +1,10 @@
 class_name MapPreview
 extends WorldScreen
 ## Composition root of the adventure-map preview (strategic-map-generation.md §8): generates a map from a template, saves
-## and opens map files, and shows a map as it looks in the game (WorldMapView). No game logic lives here.
+## and opens map files, shows a map as it looks in the game (WorldMapView), and starts a match on it. No game logic lives here.
 
 const BATTLE_SCENE := "res://client/battle/battle_sandbox.tscn"
+const MATCH_SCENE := "res://client/adventure/match/match_screen.tscn"
 ## How much farther left the framed area reaches because of the controls there, in shares of the map's width.
 const CONTROLS_SHARE := 0.16
 
@@ -12,6 +13,9 @@ const CONTROLS_SHARE := 0.16
 
 ## Template id -> WorldTemplate.
 var templates: Dictionary[StringName, WorldTemplate] = {}
+
+## Leaves for another scene (a node); tests put their own here.
+var change_scene: Callable = func(scene: Node) -> void: get_tree().change_scene_to_node(scene)
 
 var _generator: WorldGenerator
 
@@ -32,6 +36,7 @@ func _ready() -> void:
 	_hud.open_requested.connect(open_map)
 	_hud.back_requested.connect(func() -> void: get_tree().change_scene_to_file(BATTLE_SCENE))
 	_hud.options_requested.connect(func() -> void: OptionsPanel.open_over(self))
+	_hud.play_requested.connect(play)
 	_job.finished.connect(_on_generated)
 	var loaded := WorldTemplateLibrary.load_all(WorldTemplateLibrary.DEFAULT_DIR, _rules)
 	if loaded.is_ok():
@@ -60,6 +65,7 @@ func show_map(new_map: AdventureMapDef, metrics: WorldMetrics = null) -> void:
 	show_world(new_map)
 	_hud.set_strategic_allowed(_camera_rig.max_distance() >= WorldLook.ENTER)
 	_hud.set_can_save(true)
+	_hud.set_can_play(not StartPlaces.regions(map).is_empty())
 	_hud.show_info(PackedStringArray())
 	_hud.show_status(MapPreviewHud.describe(map, metrics if metrics != null else WorldMeasurer.measure(map, _rules)))
 
@@ -67,6 +73,13 @@ func show_map(new_map: AdventureMapDef, metrics: WorldMetrics = null) -> void:
 func show_grid(on: bool) -> void:
 	_world.show_grid = on
 	_hud.show_grid(on)
+
+
+## A match on the map on screen.
+func play() -> void:
+	var screen: MatchScreen = (load(MATCH_SCENE) as PackedScene).instantiate()
+	screen.setup(map, _rules)
+	change_scene.call(screen)
 
 
 func save_map() -> void:

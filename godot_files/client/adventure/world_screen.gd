@@ -9,8 +9,8 @@ signal tapped(cell: Vector2i, at: Vector2)
 const CAMERA_PROFILE := preload("res://client/camera/profiles/adventure_camera.tres")
 ## Camera distance of the close view.
 const CLOSE_DISTANCE := 35.0
-## A place this near to the screen's edge, in shares of its size, counts as off screen.
-const EDGE_SHARE := 0.12
+## A place this near to the screen's edge, in shares of its size, counts as off screen: the HUD may lie over it.
+const EDGE_SHARE := 0.25
 
 ## The map on screen; null before the first one.
 var map: AdventureMapDef
@@ -18,6 +18,8 @@ var map: AdventureMapDef
 var _rules: AdventureRules
 var _camera_rig: CameraRig
 var _taps := TapDetector.new()
+## Kept on screen while it moves; null = nothing.
+var _followed: Node3D
 
 @onready var _camera: Camera3D = $Camera3D
 @onready var _world: WorldMapView = $World
@@ -36,6 +38,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(_followed):
+		_keep_in_view(_followed.global_position)
 	_world.set_view_distance(_camera_rig.current_distance())
 
 
@@ -68,7 +72,15 @@ func show_strategic(on: bool) -> void:
 
 ## Glides to a tile if it is off screen or close to the edge, from as far away as now.
 func look_at_cell(cell: Vector2i) -> void:
-	var place := BoardCoords.cell_center(cell)
+	_keep_in_view(BoardCoords.cell_center(cell))
+
+
+## Keeps something that moves on screen, until it is told to follow something else or nothing (null).
+func follow(what: Node3D) -> void:
+	_followed = what
+
+
+func _keep_in_view(place: Vector3) -> void:
 	var screen := get_viewport().get_visible_rect()
 	var safe := screen.grow_individual(-screen.size.x * EDGE_SHARE, -screen.size.y * EDGE_SHARE,
 			-screen.size.x * EDGE_SHARE, -screen.size.y * EDGE_SHARE)

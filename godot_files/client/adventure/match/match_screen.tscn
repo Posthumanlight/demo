@@ -1,0 +1,36 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://client/adventure/match/match_screen.gd" id="1_root"]
+[ext_resource type="Script" path="res://client/adventure/world/world_map_view.gd" id="2_world"]
+[ext_resource type="Script" path="res://client/adventure/heroes/heroes_view.gd" id="3_heroes"]
+[ext_resource type="Script" path="res://client/adventure/match/route_view.gd" id="4_route"]
+[ext_resource type="Script" path="res://client/adventure/match/owner_flags_view.gd" id="5_flags"]
+[ext_resource type="Script" path="res://client/adventure/match/hud/match_hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://client/adventure/match/hero_controller.gd" id="7_controller"]
+[ext_resource type="Script" path="res://client/adventure/match/hot_seat.gd" id="8_seat"]
+
+[node name="MatchScreen" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2_world")
+
+[node name="Heroes" type="Node3D" parent="."]
+script = ExtResource("3_heroes")
+
+[node name="Route" type="Node3D" parent="."]
+script = ExtResource("4_route")
+
+[node name="Flags" type="Node3D" parent="."]
+script = ExtResource("5_flags")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")
+
+[node name="Controller" type="Node" parent="."]
+script = ExtResource("7_controller")
+
+[node name="HotSeat" type="Node" parent="."]
+script = ExtResource("8_seat")

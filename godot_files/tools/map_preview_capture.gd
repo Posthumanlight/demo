@@ -4,8 +4,7 @@ extends SceneTree
 ##       [--seed=1] [--states=near,mid] [--window=WxH] [--hud=0] [--ui=<percent>]
 ## Saves `<dir>/<template>_<state>_<window width>.png` (`--window=1560x720` is a 19.5:9 phone in landscape; `--ui` is the
 ## UI size, limited to what fits the window as in the game's options, never the player's own choice) and prints
-## what each picture costs: draw calls, triangles, and the mean and worst time of FRAMES frames without vsync. Run nothing
-## else meanwhile. States:
+## what each picture costs (render_cost.gd). States:
 ##   near          the first player's start from the closest zoom
 ##   mid           the middle of the map from just before the strategic look: the most the 3D look ever shows
 ##   strategic     the whole map
@@ -14,6 +13,7 @@ extends SceneTree
 ##   info          the first resource site tapped: its text in the right panel
 
 const ToolArgs := preload("res://tools/tool_args.gd")
+const RenderCost := preload("res://tools/render_cost.gd")
 const SCENE := "res://client/adventure/map_preview.tscn"
 const TERRAIN_STATES: Array[String] = ["mountain", "water", "forest", "dense_forest", "ruins", "swamp", "sand", "snow"]
 const STATES: Array[String] = ["near", "mid", "strategic", "city", "mountain", "water", "forest", "ruins", "info"]
@@ -22,7 +22,6 @@ const SETTLE_SECONDS := 0.4
 const SITE_DISTANCE := 26.0
 ## Half the size of the area searched for the most of a terrain, in tiles.
 const AROUND := Vector2i(8, 5)
-const FRAMES := 120
 
 var _preview: MapPreview
 
@@ -45,8 +44,7 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 	var template := StringName(args.get("template", "border_duel"))
 	DirAccess.make_dir_recursive_absolute(String(args["capture"]))
 	DisplayServer.window_set_size(window)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
+	RenderCost.unlock_frame_rate()
 	await process_frame
 	if args.has("ui"):
 		root.content_scale_factor = UiScale.factor(int(args["ui"]), root.size, root.content_scale_size, 0, false)
@@ -69,28 +67,8 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 		await RenderingServer.frame_post_draw
 		var path := String(args["capture"]).path_join("%s_%s_%d.png" % [template, state, window.x])
 		root.get_texture().get_image().save_png(path)
-		print("saved %s  %s" % [path, await _cost()])
+		print("saved %s  %s" % [path, await RenderCost.measure(self)])
 	quit()
-
-
-## What drawing the current picture costs.
-func _cost() -> String:
-	var times := PackedFloat64Array()
-	await process_frame
-	var last := Time.get_ticks_usec()
-	for i in FRAMES:
-		await process_frame
-		var now := Time.get_ticks_usec()
-		times.append((now - last) / 1000.0)
-		last = now
-	times.sort()
-	var sum := 0.0
-	for time in times:
-		sum += time
-	return "draw calls %d  triangles %d  frame %.1f ms (worst %.1f)" % [
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
-			sum / FRAMES, times[-1]]
 
 
 ## Moves the camera; false when the map has no such place.

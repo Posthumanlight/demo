@@ -5,6 +5,8 @@ extends Node3D
 
 ## A hero is about to walk; the camera may want to follow.
 signal walking(hero_id: int, from: Vector2i, to: Vector2i)
+## It has arrived.
+signal walked(hero_id: int)
 
 ## A whole day's walk takes about three seconds.
 const STEP_SECONDS := 0.1
@@ -24,6 +26,8 @@ var _cells: Dictionary[int, Vector2i] = {}
 var _selection := _make_selection()
 var _selected := 0
 var _strategic := false
+## The walk being shown, or the last one.
+var _walk_now := PathWalk.new()
 
 
 ## Everybody where the state has them; nobody is selected.
@@ -85,6 +89,11 @@ func set_strategic(on: bool) -> void:
 	_selection.visible = not on
 
 
+## Brings a walk that is being shown to its end at once.
+func hurry() -> void:
+	_walk_now.hurry()
+
+
 func register_animations(player: EventPlayer) -> void:
 	player.register(HeroMovedEvent.TYPE, _walk)
 
@@ -95,7 +104,9 @@ func _walk(event: HeroMovedEvent) -> void:
 		return
 	walking.emit(event.hero_id, event.from, event.path[-1])
 	_cells[event.hero_id] = event.path[-1]
-	await PathWalk.run(walker, event.from, event.path, BoardCoords.cell_center, step_seconds)
+	_walk_now = PathWalk.new()
+	await _walk_now.run(walker, event.from, event.path, BoardCoords.cell_center, step_seconds)
+	walked.emit(event.hero_id)
 
 
 func _notification(what: int) -> void:

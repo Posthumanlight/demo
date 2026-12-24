@@ -15,4 +15,4 @@ func play(event: BattleEvent) -> void:
 	if view == null:
 		return
 	var place := func(anchor: Vector2i) -> Vector3: return stage.position_for(moved.unit_id, anchor)
-	await PathWalk.run(view, moved.from, moved.path, place, STEP_SECONDS)
+	await PathWalk.new().run(view, moved.from, moved.path, place, STEP_SECONDS)

@@ -1,0 +1,131 @@
+extends SceneTree
+## Screenshots of a match on the adventure map, for checking its look. Windowed:
+##   godot --path godot_files -s res://tools/match_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1]
+##       [--states=start,route] [--window=WxH] [--ui=<percent>]
+## Saves `<dir>/match_<state>_<window width>_<ui>.png` and prints what each picture costs (render_cost.gd). States:
+##   curtain     between two players
+##   start       the beginning of a turn
+##   route       a way of more than a day, with a fight on it if there is one
+##   walk        the hero on that way
+##   window      the market's placeholder window
+##   vote        turns one after another
+##   strategic   the whole map
+
+const ToolArgs := preload("res://tools/tool_args.gd")
+const RenderCost := preload("res://tools/render_cost.gd")
+const SCENE := "res://client/adventure/match/match_screen.tscn"
+const STATES: Array[String] = ["curtain", "start", "route", "walk", "window", "vote", "strategic"]
+## Time for the camera and the layout to settle.
+const SETTLE_SECONDS := 0.8
+
+var _screen: MatchScreen
+
+
+func _initialize() -> void:
+	var args := ToolArgs.parse()
+	var states := String(args.get("states", ",".join(STATES))).split(",", false)
+	var window := String(args.get("window", "1280x720")).split("x")
+	if not args.has("capture") or window.size() != 2 \
+			or not Array(states).all(func(state: String) -> bool: return STATES.has(state)):
+		printerr("usage: -- --capture=<dir> [--template=<id>] [--seed=<n>] [--states=%s] [--window=WxH] [--ui=<percent>]"
+				% ",".join(STATES))
+		quit(1)
+		return
+	_run(args, states, Vector2i(window[0].to_int(), window[1].to_int()))
+
+
+func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void:
+	var dir := String(args["capture"])
+	var ui := int(args.get("ui", "100"))
+	DirAccess.make_dir_recursive_absolute(dir)
+	DisplayServer.window_set_size(window)
+	RenderCost.unlock_frame_rate()
+	await process_frame
+	root.content_scale_factor = UiScale.factor(ui, root.size, root.content_scale_size, 0, false)
+	var rules := AdventureRules.load_default()
+	var templates: Dictionary = WorldTemplateLibrary.load_all(WorldTemplateLibrary.DEFAULT_DIR, rules).value
+	var made := WorldGenerator.new(rules).generate(WorldGenRequest.create(
+			templates[StringName(args.get("template", "border_duel"))], String(args.get("seed", "1")).to_int()))
+	_screen = load(SCENE).instantiate()
+	_screen.setup(made.value.map, rules)
+	root.add_child(_screen)
+	await process_frame
+	for state in STATES:
+		if not states.has(state) and state != "curtain":
+			continue
+		await _prepare(state)
+		if state != "walk":
+			await create_timer(SETTLE_SECONDS).timeout
+		await RenderingServer.frame_post_draw
+		if states.has(state):
+			var path := dir.path_join("match_%s_%d_%d.png" % [state, window.x, ui])
+			root.get_texture().get_image().save_png(path)
+			print("saved %s  %s" % [path, await RenderCost.measure(self)])
+	quit()
+
+
+func _prepare(state: String) -> void:
+	var hud := _screen.get_node("Hud") as MatchHud
+	match state:
+		"start":
+			_lift_curtain()
+		"route":
+			_lift_curtain()
+			var view := _screen.services.engine.view_of(_screen.adventure, 1)
+			_screen.tapped.emit(_far_target(view), Vector2(root.get_visible_rect().size * 0.4))
+		"walk":
+			_lift_curtain()
+			hud.move_pressed.emit()
+			await create_timer(0.5).timeout
+		"window":
+			_lift_curtain()
+			while _screen.is_busy():
+				for window in _screen.find_children("*", "CanvasLayer", true, false):
+					if window is ModalPanel:
+						window.close()
+				await process_frame
+			var context := InteractionContext.new()
+			context.state = _screen.services.engine.view_of(_screen.adventure, 1)
+			context.player = 1
+			context.hero_id = 1
+			for item in context.state.map.objects:
+				if item.def_id == &"market":
+					context.object_id = item.id
+			InteractionScreens.load_default().open(_screen, &"market", context)
+		"vote":
+			_lift_curtain()
+			_close_windows()
+			_screen.adventure.mode = AdventureMatch.Mode.SEQUENTIAL
+			hud.show_votes(_screen.adventure, 1)
+		"strategic":
+			_lift_curtain()
+			_close_windows()
+			_screen.show_strategic(true)
+
+
+func _lift_curtain() -> void:
+	if _screen.hot_seat.curtain() != null:
+		_screen.hot_seat.curtain().started.emit()
+		_screen.hot_seat.curtain().queue_free()
+
+
+func _close_windows() -> void:
+	for window in _screen.find_children("*", "CanvasLayer", true, false):
+		if window is ModalPanel:
+			window.close()
+
+
+## An object two or three days away, behind a fight if possible.
+func _far_target(state: AdventureState) -> Vector2i:
+	var best := CellPicker.NO_CELL
+	var best_score := -1
+	for item in state.map.objects:
+		var cell := state.index.object_def(item.id).entrance_cell(item.anchor)
+		var way := _screen.services.planner.plan(state, state.hero(1), cell)
+		if way == null or way.days() > 3:
+			continue
+		var score := way.path.size() + (100 if way.stops.size() == 1 else 0)
+		if score > best_score:
+			best_score = score
+			best = item.anchor
+	return best

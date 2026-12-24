@@ -66,11 +66,15 @@ func show_player(adventure: AdventureMatch, state: AdventureState, player: int, 
 	_player_chip.color = palette.color_for(player)
 	_day_text.text = "Player %d   Day %d" % [player, state.day]
 	_heroes.show_heroes(state.heroes_of(player), palette.color_for(player), visuals)
-	if adventure.mode == AdventureMatch.Mode.SEQUENTIAL:
-		var voters := adventure.voters()
-		_side.show_vote(voters.size(), state.player_ids().size(), voters.has(player))
-	else:
+	show_votes(adventure, player)
+
+
+func show_votes(adventure: AdventureMatch, player: int) -> void:
+	if adventure.mode == AdventureMatch.Mode.SIMULTANEOUS:
 		_side.hide_vote()
+		return
+	var voters := adventure.voters()
+	_side.show_vote(voters.size(), adventure.state.player_ids().size(), voters.has(player))
 
 
 ## The hero at the bottom of the screen; 0 = none.

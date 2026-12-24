@@ -9,6 +9,10 @@ func describe() -> String:
 	return "Opens the %s screen" % String(screen).replace("_", " ")
 
 
+func opens_a_window() -> bool:
+	return true
+
+
 func apply(context: RefCounted) -> void:
 	(context as VisitContext).open_screen(screen)
 

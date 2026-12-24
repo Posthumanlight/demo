@@ -10,6 +10,8 @@ signal grid_requested(on: bool)
 signal save_requested
 signal open_requested(map_name: String)
 signal back_requested
+## Start a match on the map on screen.
+signal play_requested
 signal options_requested
 
 const LEFT_WIDTH := 290
@@ -27,6 +29,7 @@ var _generate: Button
 var _look: Button
 var _grid: Button
 var _save: Button
+var _play: Button
 var _saved := OptionButton.new()
 var _open: Button
 var _status := Label.new()
@@ -64,6 +67,8 @@ func _ready() -> void:
 		type_seed(_seed_box.text)
 		if _templates.selected >= 0:
 			generate_requested.emit(_templates.get_selected_metadata(), _seed), box)
+	_play = TouchButton.make("Play", func() -> void: play_requested.emit(), box)
+	_play.disabled = true
 	var look_row := HBoxContainer.new()
 	box.add_child(look_row)
 	_look = TouchButton.make("", func() -> void: look_requested.emit(not _is_strategic), look_row)
@@ -161,6 +166,11 @@ func show_grid(on: bool) -> void:
 
 func set_can_save(can_save: bool) -> void:
 	_save.disabled = not can_save
+
+
+## A map without start positions can only be looked at.
+func set_can_play(can_play: bool) -> void:
+	_play.disabled = not can_play
 
 
 func set_saved(names: PackedStringArray) -> void:

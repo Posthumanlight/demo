@@ -66,6 +66,15 @@ func test_guarded_target_shows_the_fight() -> void:
 	assert_is(route.stops[route.path.size() - 1], GuardContact)
 
 
+func test_a_guard_as_target_means_walking_up_to_it() -> void:
+	var route := _plan(Vector2i(13, 1))
+	assert_eq(route.stops.keys(), [route.path.size() - 1])
+	assert_true(_state.index.guards_near(route.path[-1]).has(MatchFixtures.GUARD))
+	assert_ne(route.path[-1], Vector2i(13, 1))
+	assert_eq(route.day_of_step.size(), route.path.size())
+	assert_eq(route.today(), route.path)
+
+
 func test_a_beaten_guard_does_not_stop_twice() -> void:
 	# Straight through the guard's surroundings: the only way in is the row next to the mountain.
 	_state.hero(1).cell = Vector2i(11, 1)

@@ -22,6 +22,7 @@ func plan(state: AdventureState, hero: AdventureHero, target: Vector2i) -> HeroR
 		return null
 	var route := HeroRoute.new()
 	route.path = field.path_to(target).slice(1)
+	_end_at_guard(state, route, target)
 	return route if _split(state, hero, route) else null
 
 
@@ -32,6 +33,17 @@ static func _costs(state: AdventureState, hero: AdventureHero) -> PackedInt32Arr
 		if other.player != hero.player:
 			out[state.map.index(other.cell)] = TileSearch.BLOCKED
 	return out
+
+
+## Going to a guard means going up to it: the way ends on the first tile next to it.
+static func _end_at_guard(state: AdventureState, route: HeroRoute, target: Vector2i) -> void:
+	var guard := state.map.guard_at(target)
+	if guard == null or state.is_beaten(guard.id):
+		return
+	for i in route.path.size():
+		if state.index.guards_near(route.path[i]).has(guard.id):
+			route.path.resize(i + 1)
+			return
 
 
 ## Fills in the days and stops; false if a single step is more than the hero can walk in a day.

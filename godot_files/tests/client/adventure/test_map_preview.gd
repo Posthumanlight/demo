@@ -226,6 +226,28 @@ func test_tap_shows_info_but_a_drag_or_pinch_does_not() -> void:
 	assert_eq(_hud().info_text(), "", "off the map")
 
 
+func test_play_opens_the_match() -> void:
+	var opened: Array[Node] = []
+	preview.change_scene = func(scene: Node) -> void: opened.append(scene)
+	await _show_doc_example()
+	_button("Play").pressed.emit()
+	assert_eq(opened.size(), 1)
+	assert_is(opened[0], MatchScreen)
+	add_child_autofree(opened[0])
+	await wait_process_frames(2)
+	assert_eq((opened[0] as MatchScreen).map, preview.map)
+
+
+func test_play_needs_a_start() -> void:
+	assert_true(_button("Play").disabled, "no map yet")
+	await _show_doc_example()
+	assert_false(_button("Play").disabled)
+	var nowhere := AdventureMapBuilder.doc_example(_rules)
+	nowhere.regions[0].start_slot = 0
+	preview.show_map(nowhere)
+	assert_true(_button("Play").disabled)
+
+
 func test_tapping_without_a_map_does_nothing() -> void:
 	_press(Vector2(20, 20), Vector2(20, 20))
 	assert_eq(_hud().info_text(), "")
@@ -309,7 +331,7 @@ func test_controls_are_touch_sized() -> void:
 	var controls := _hud().find_children("*", "Button", true, false) + _hud().find_children("*", "LineEdit", true, false)
 	# Without the inner parts of the lists' own popup windows.
 	controls = controls.filter(func(control: Control) -> bool: return control.get_viewport() == _hud().get_viewport())
-	assert_eq(controls.size(), 13)
+	assert_eq(controls.size(), 14)
 	for control: Control in controls:
 		assert_gte(control.size.y, 52.0, control.name)
 
