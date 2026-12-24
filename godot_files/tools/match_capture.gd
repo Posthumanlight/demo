@@ -10,11 +10,12 @@ extends SceneTree
 ##   window      the market's placeholder window
 ##   vote        turns one after another
 ##   strategic   the whole map
+##   clash       the curtain after two players got in each other's way
 
 const ToolArgs := preload("res://tools/tool_args.gd")
 const RenderCost := preload("res://tools/render_cost.gd")
 const SCENE := "res://client/adventure/match/match_screen.tscn"
-const STATES: Array[String] = ["curtain", "start", "route", "walk", "window", "vote", "strategic"]
+const STATES: Array[String] = ["curtain", "start", "route", "walk", "window", "vote", "strategic", "clash"]
 ## Time for the camera and the layout to settle.
 const SETTLE_SECONDS := 0.8
 
@@ -71,12 +72,14 @@ func _prepare(state: String) -> void:
 			_lift_curtain()
 		"route":
 			_lift_curtain()
-			var view := _screen.services.engine.view_of(_screen.adventure, 1)
-			_screen.tapped.emit(_far_target(view), Vector2(root.get_visible_rect().size * 0.4))
+			_point_far_away()
 		"walk":
 			_lift_curtain()
+			if _screen.get_node("Route").count(RouteView.Kind.TARGET) == 0:
+				_point_far_away()
+			await create_timer(SETTLE_SECONDS).timeout
 			hud.move_pressed.emit()
-			await create_timer(0.5).timeout
+			await create_timer(1.0).timeout
 		"window":
 			_lift_curtain()
 			while _screen.is_busy():
@@ -101,6 +104,18 @@ func _prepare(state: String) -> void:
 			_lift_curtain()
 			_close_windows()
 			_screen.show_strategic(true)
+		"clash":
+			_lift_curtain()
+			_close_windows()
+			var state := _screen.adventure.state
+			var clash := TurnClash.create(1, 2, TurnClash.Kind.USED, _screen.adventure.state.map.guards[0].id)
+			HandoverPanel.open_over(_screen, "Player 1 · Day 1", MatchText.news([TurnsClashedEvent.new(clash)], 1, state),
+					MatchScreen.PALETTE.color_for(1))
+
+
+func _point_far_away() -> void:
+	var target := _far_target(_screen.services.engine.view_of(_screen.adventure, 1))
+	_screen.tapped.emit(target, root.get_visible_rect().size * Vector2(0.55, 0.55))
 
 
 func _lift_curtain() -> void:
