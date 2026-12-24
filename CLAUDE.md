@@ -414,6 +414,13 @@ Target layout under `godot_files/`:
     (`PointerKind.is_hover`: no emulated touch, no button held). `TurnFeed` (bottom centre, `SandboxHud.turn_feed`)
     draws `TurnFeedModel.entries(state)` as `ActorIcon`s; its root ignores the mouse so the board beside the strip
     stays tappable. HUD controls take no focus (arrow keys pan the camera) and are ≥ 52 px for touch.
+- **Display options** (`client/options/`, spec in `docs/ui/display-options.md`): window size, fullscreen, UI size.
+  - The UI size is `Window.content_scale_factor`, set only by `DisplayOptions`. **UI sizes in code are canvas units, not
+    pixels**; `UiScale` limits the factor so that `MIN_CANVAS_WIDTH` units stay (raise it when a HUD gets wider).
+  - `Main` puts `DisplayOptions` under the root window (`DisplayOptions.in_tree(tree)`), **never as an autoload**: tests
+    and capture tools must not start with the player's choices. `GameWindow` is the only code that moves the window.
+  - Tests: `OptionsFixture` (own settings file, `FakeGameWindow`, hides GUT's window, which otherwise takes the clicks);
+    call `restore()`. A modal over the board needs `mouse_force_pass_scroll_events = false`, or the wheel zooms behind it.
 - **Godot 4.7 leak traps** (it reports scripts "leaked at exit" and GUT output shows `ObjectDB instances were
   leaked`): don't name a script's own `class_name` inside its instance methods (call its static functions
   unqualified). In a script that extends another sim class, static constructors / `from_dict` use bare
@@ -563,7 +570,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
-- Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0]`
+- Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
 - Rebuild the adventure map's ground textures (30 s) and props, then `--import`:
   `blender --background --factory-startup --python raw_assets/world/build_ground.py -- godot_files/assets/world/ground`,
   `... --python raw_assets/world/build_props.py -- godot_files/assets/world/props`
@@ -571,7 +578,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Measure a unit's model for melee contact (prints blocks for its visual): `godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack] [--weapon-bone=<bone>]`
 - Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>]`
 - Capture combat-UI screenshots (windowed; states listed in the script's header):
-  `godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection,feed_expanded --capture=<dir> [--window=1280x720]`.
+  `godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection,feed_expanded --capture=<dir> [--window=1280x720] [--ui=150]`.
   That form is for Git Bash. In PowerShell put `--%` after `& $g` so nothing in the rest of the line is parsed (Windows
   PowerShell 5.1 can drop a bare `--`); `--%` also stops `$variables` expanding, so write the path out:
   `& $g --% --path godot_files -s res://tools/combat_ui_capture.gd -- --states=feed_expanded --capture=C:/tmp/shots`.

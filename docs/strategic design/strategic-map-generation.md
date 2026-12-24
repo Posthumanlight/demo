@@ -268,7 +268,8 @@ and shows what is wrong instead of a broken map.
 The map is shown as it looks in the game ([world-map-view.md](world-map-view.md)): textured land with every object at its
 real size up close, and from far away the strategic view, with regions as coloured areas with their names, cities and
 control nodes as circles, and lines for the links between them (crossings are thick lines with the strength of their
-guard). One button glides between the two, another one turns the tile grid on and off. Tapping something shows what it is.
+guard). One button glides between the two, another one turns the tile grid on and off. Tapping something shows what it is. *Options* opens the display options
+([display-options.md](../ui/display-options.md)).
 
 ---
 

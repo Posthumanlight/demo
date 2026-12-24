@@ -181,7 +181,8 @@ drawn.
 
 The sandbox HUD mixes developer widgets with the real combat UI. A **Debug** toggle (the first row of the left
 column, always visible, 52 px tall; **F3** does the same) shows or hides every developer widget at once. It is
-shown by default. The toggle itself is never hidden.
+shown by default. The toggle itself is never hidden, and neither is the **Options** button beside it
+([display-options.md](../ui/display-options.md)).
 
 - **Debug (hidden by the toggle):** the "Active unit" button, the hint / status text (including damage breakdown
   lines and "wait for the animations" messages), the ZoC toggle, the seed label, the map generator panel (Zones
@@ -322,7 +323,9 @@ depends on it.
 ### 5.4 Layout
 
 - The strip is centred between the two HUD columns, a margin above the bottom edge, and never overlaps the columns:
-  at 1280x720 and on a 19.5:9 phone in landscape (e.g. 2340x1080), whatever the columns hold.
+  at 1280x720 and on a 19.5:9 phone in landscape (e.g. 2340x1080), whatever the columns hold and at every UI size
+  ([display-options.md](../ui/display-options.md) limits the UI size to what leaves room for the collapsed strip). Sizes
+  given in px here are canvas units at 100 %.
 - It is only as wide as its content. When the content is wider than the space between the columns (expanded on a
   narrow screen), the icons **scroll horizontally** (touch drag, mouse wheel or the scroll bar) and the expand button
   stays in place.
