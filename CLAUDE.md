@@ -27,16 +27,17 @@ before changing rules, and update it in the same change as the code and tests.
 
 Two layers, as in HOMM3:
 
-- **Adventure map**: commanders/armies, towns, resources, exploration. Turns are **simultaneous** (WEGO): every
-  player submits orders for the turn, then the server resolves all of them at once. Resolution must be
-  deterministic and order-independent with respect to *who submitted first*: process in fixed phases
-  and break ties by stable IDs. Collisions and contested moves produce battles.
+- **Adventure map**: heroes/armies, towns, resources, exploration. Orders act **at once**, on the player's own copy of the
+  day. Turns are **simultaneous** until players clash (used the same thing, or their armies met): finished turns are compared,
+  the players in a clash are rewound and play the day again **one after another**, everybody else's day stays; all players must
+  vote to get simultaneous turns back. The result must never depend on *who finished first*: check every pair, apply in player
+  order, break ties by stable IDs. Spec: `docs/strategic design/map-turns-and-orders.md`.
 - **Tactical battle**: a separate battle screen on a **square grid**. Battles can have **N sides** (free-for-all
   or alliances), so never assume two sides: model sides as a collection and relations between them explicitly.
   Units act in **initiative order across all sides** (HOMM3-style). Each activation is submitted asynchronously,
   and the server then notifies the owner of the next unit.
-- **The map turn waits for battles**: the next map turn is not resolved until every battle spawned by the
-  current turn has finished.
+- **A turn waits for its battles**: a battle starts in the middle of a player's map turn, and the turn goes on when it is
+  over. (Not connected yet: guards are beaten automatically.)
 
 ## Architecture
 
@@ -520,7 +521,7 @@ tapping); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, thei
 
 - Clients send **orders**. The server validates them against authoritative state, stores them, resolves
   the turn or activation when it's complete, persists the new state and events, and notifies players.
-- Players must not see other players' pending simultaneous orders before resolution. Never send them to clients.
+- Players must not see other players' unfinished turns. Never send them to clients.
 - Players close the app between turns (mobile), so all game state lives on the server. A client must be able to
   rebuild its whole view from a server snapshot plus events.
 - Version the protocol and saved state, because Android and Windows clients may run different builds.

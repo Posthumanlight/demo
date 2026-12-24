@@ -15,16 +15,16 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 |-----|------|--------|
 | [adventure-map.md](adventure-map.md) | Regions, territories, tiles, terrain and movement costs, crossings, object placement | Draft |
 | [world-map-view.md](world-map-view.md) | How the map looks and is tapped: scale, camera, the two looks, relief, decoration | Implemented |
-| [map-turns-and-orders.md](map-turns-and-orders.md) | The day: order submission, simultaneous resolution, lock-step movement, contact, battles, day end | Draft |
+| [map-turns-and-orders.md](map-turns-and-orders.md) | The day: simultaneous turns, clashes and rewinding, turns one after another, movement, contact, battles, day end | Draft |
 | control-nodes-and-cities.md | Node tiers, ownership, capture and conversion, friendly territory, node income | Planned |
 | sieges.md | Assaults at a disadvantage, siege-weapon days, garrisons, alerts, relief | Planned |
 | fog-of-war.md | Map knowledge vs vision, exploration, region reveal by capture, per-player server views | Planned |
-| armies.md | Hero-led armies, stacks, stack cap, merge and split, movement points, battle entry and exit | Planned |
+| armies.md | Hero-led armies, stacks, stack cap, merge and split, battle entry and exit | Planned |
 | manpower-and-reinforcement.md | Recruitment cost, recruited size (cadres), refill, losing a whole army | Planned |
 | resources-and-economy.md | Generic and faction resources, sources and sinks, upkeep, stockpiles, market | Planned |
 | buildings.md | City and node build options, dwellings and growth, upgrade gating, unique buildings | Planned |
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
-| heroes.md | Hero slots (1/2/3), hiring, experience and levels, defeat, equipment | Planned |
+| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (Draft); slots (1/2/3), hiring, experience and levels, defeat, equipment (Planned) | Draft |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
 | [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (definitions implemented, effects not); artifacts (Planned) | Draft |
 | neutrals.md | Neutral guards and their battles, auto-resolve | Planned |
@@ -51,9 +51,10 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
    lost Manpower and lost ground rather than through permanently gutted armies. Holding territory is what wins.
 4. **Two pillars of empire management.** *Buildings* are local and physical: what a city or node produces and
    recruits. *Laws* are empire-wide policy chosen into limited slots. The two never gate the same thing.
-5. **Simultaneous, deterministic, authoritative.** Every player plans the same day at the same time; the server
-   resolves all orders at once with integer rules, fixed phases and stable-id tie-breaks. The order in which
-   players submitted never matters (see CLAUDE.md, *Determinism*).
+5. **Simultaneous until players meet, deterministic, authoritative.** Heroes act at once. All players play the same day at the
+   same time, each on an own copy of the morning; the server then brings the turns together. When two players get in each
+   other's way, only their days are played again and turns go one after another until everybody votes otherwise. The order in
+   which players finish never matters (see CLAUDE.md, *Determinism*).
 6. **Playable in a few minutes a day, on a phone.** A day's orders for one player should take minutes to give,
    with touch only. Anything that needs long sessions belongs in battles, which are themselves split into
    short activations.
@@ -65,7 +66,8 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
 | Term | Meaning |
 |------|---------|
 | **Match** | One strategic game: a map, 2+ players, played day by day until victory. |
-| **Day** | One strategic turn. All players submit orders, then the server resolves them together ([map-turns-and-orders.md](map-turns-and-orders.md)). 7 days make a **week** (Proposed). |
+| **Day** | One strategic turn of every player, played at the same time or one after another ([map-turns-and-orders.md](map-turns-and-orders.md)). 7 days make a **week** (Proposed). |
+| **Clash** | Two players' actions of the same simultaneous day exclude each other: both used the same thing, or their armies met. Both days are rewound ([map-turns-and-orders.md](map-turns-and-orders.md) §2). |
 | **Tile** | One square of the adventure map. Armies stand and move on tiles. |
 | **Region** | A data-defined area of the map (like a zone in a HoMM3 template): a group of territories with a shared theme, richness and guard strength. |
 | **Territory** | A connected patch of tiles around one node. Every passable tile belongs to exactly one territory. Owning the node owns the territory; its resource sites are claimed separately. |
@@ -78,7 +80,7 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
 | **Hero** | A player's character: leads an army, levels up, learns talents, is the army's **commander** in battle ([commanders-in-battle.md](<../combat design/commanders-in-battle.md>)). |
 | **Stack** | A unit type and a creature count, as in battle ([units-and-stats.md](<../combat design/units-and-stats.md>)). |
 | **Recruited size (cadre)** | The most creatures a stack may hold: what its owner actually recruited into it. Losses below it refill from Manpower. |
-| **Contact** | Two hostile armies in the same territory, or an army next to a neutral guard; it starts a battle. |
+| **Contact** | An army enters a territory where a hostile army stands, or walks next to a neutral guard; it starts a battle. |
 | **Siege** | Taking a hostile node: assault at a disadvantage, or spend 1–3 days building siege weapons first ([sieges.md](sieges.md)). |
 | **Law / edict** | Empire policy. A law occupies a slot until swapped; an edict is temporary ([laws-and-edicts.md](laws-and-edicts.md)). |
 | **Map knowledge / vision** | Knowledge: permanent awareness of terrain, nodes and objects. Vision: live sight of armies. Fog of war treats them separately ([fog-of-war.md](fog-of-war.md)). |
@@ -93,14 +95,11 @@ Match setup (victory-and-match-setup.md)
   ├─ each player: a faction, a starting city, one hero with a starting army, starting resources
   └─ fog: each player knows its starting region (fog-of-war.md)
 Day N (map-turns-and-orders.md)
-  ├─ Orders: every player plans recruitment, building, laws, hero moves; hidden from the others
-  ├─ Resolution (server, one deterministic pass)
-  │    ├─ economy orders (build, recruit, hire, laws, trade)
-  │    ├─ lock-step movement of all armies; visits; contacts
-  │    └─ battles spawned by contact or assault
-  ├─ Battles: every battle of the day is played out (activations, async); vs neutrals it may be auto-resolved
-  ├─ Results: losses, retreats, captures, siege progress
-  └─ Day end: income, upkeep, refill, weekly growth, fog update, notifications
+  ├─ Turns: every player recruits, builds, sets laws and moves heroes, all with effect at once; unseen by the others
+  │    ├─ visits: pickups, sites, cities
+  │    └─ battles: contact or assault starts one; vs neutrals it may be auto-resolved
+  ├─ Together: the finished turns are applied; players who clashed play the day again, one after another
+  └─ Day end: income, upkeep, refill, weekly growth, movement points, fog update, notifications
 Victory (victory-and-match-setup.md)
 ```
 
@@ -135,12 +134,12 @@ Every day still waits for its slowest player and its slowest battle, up to the d
 
 ## 7. Determinism and the server
 
-- The match state has its own seeded random generator (the map's counterpart of `state.random`); each battle
-  gets a seed drawn from it, one draw per battle in battle-id order.
+- Players act at the same time, so they never share a random generator: each has an own one per day, seeded from the match's
+  seed, the day and the player ([map-turns-and-orders.md](map-turns-and-orders.md) §5). Battle seeds come from it.
 - Every gameplay value is an integer; every collection is iterated in stable-id order.
 - The server holds the only true state. Each player receives only what its fog allows
-  ([fog-of-war.md](fog-of-war.md)): a client must never receive hidden armies or other players' pending orders.
-- A match is reproducible from the initial state, the seed, every day's accepted order sets, and every battle's
+  ([fog-of-war.md](fog-of-war.md)): a client must never receive hidden armies or other players' unfinished turns.
+- A match is reproducible from the initial state, the seed, the log of all accepted orders, and every battle's
   order log.
 
 ---

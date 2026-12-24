@@ -11,7 +11,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 | [strategic-overview.md](strategic-overview.md) | Pillars, glossary, match flow, scale targets, doc map | Draft |
 | [adventure-map.md](adventure-map.md) | Regions, territories, tiles, terrain and movement costs, crossings, nodes and objects on tiles | Draft |
 | [world-map-view.md](world-map-view.md) | How the map looks: scale of objects, camera, the two looks, terrain relief and decoration, tapping | Implemented |
-| [map-turns-and-orders.md](map-turns-and-orders.md) | The day, order sets, simultaneous lock-step movement, contact, battles, deadlines | Draft |
+| [map-turns-and-orders.md](map-turns-and-orders.md) | The day, simultaneous turns, clashes and rewinding, movement, contact, battles, deadlines | Draft |
 
 ### Territory and armies
 
@@ -20,7 +20,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 | control-nodes-and-cities.md | Node tiers, ownership, capture and conversion, friendly territory, node income | Planned |
 | sieges.md | Assault at a disadvantage or 1–3 days of siege weapons; garrisons, alerts, relief, supply cut | Planned |
 | fog-of-war.md | Map knowledge vs vision, exploration, region reveal at 50 % of nodes, per-player server views | Planned |
-| armies.md | Hero-led armies, stacks, stack cap, merge and split, movement points, battle entry and exit | Planned |
+| armies.md | Hero-led armies, stacks, stack cap, merge and split, battle entry and exit | Planned |
 | manpower-and-reinforcement.md | Recruitment, recruited size (cadres), full refill, losing a whole army | Planned |
 
 ### Empire management
@@ -35,7 +35,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 
 | Doc | Feature | Status |
 |-----|---------|--------|
-| heroes.md | Hero slots (1/2/3), hiring, experience and levels, defeat, equipment | Planned |
+| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (Draft); slots, hiring, experience and levels, defeat, equipment (Planned) | Draft |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
 | [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (definitions implemented, effects not); artifacts (Planned) | Draft |
 

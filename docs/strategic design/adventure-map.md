@@ -35,7 +35,7 @@ Map
 - **8-directional movement**, steps cost **2 orthogonal / 3 diagonal** before terrain, the same convention as
   the battle grid (`GridMath`). One step convention in the whole game. **Proposed.**
 - A tile holds at most one army, or one object footprint cell (§5). Own and allied armies may move through each
-  other's tiles but never end the day on the same tile (merging is an explicit order, [armies.md](armies.md)).
+  other's tiles but never stop on the same tile (merging is an explicit order, [armies.md](armies.md)).
 - A diagonal step between two blocked tiles is allowed. That is why ridges between territories must also be closed
   diagonally (§4).
 - **Proportions.** The territory of a control node has about **220 walkable tiles** and 8–10 objects (guards included),
@@ -118,8 +118,8 @@ Movement cost of a step = step cost (2 or 3) × the **destination** tile's `move
 | rough, forest, snow | 3 | 6 | 9 |
 | swamp | 4 | 8 | 12 |
 
-A hero's daily movement points and how talents, items or unit types change terrain costs (e.g. a
-"pathfinding" talent, a swamp-dwelling faction) are in [armies.md](armies.md) and [hero-talents.md](hero-talents.md).
+A hero's daily movement points are in [heroes.md](heroes.md) §3; how talents, items or unit types change terrain costs (e.g. a
+"pathfinding" talent, a swamp-dwelling faction) will be in [hero-talents.md](hero-talents.md).
 Terrain costs are rules data (`.tres`), so a faction modifier is a stat modifier, never a special case.
 
 The four **barrier** terrains block in the same way and differ only in look. `forest` slows an army down, `dense_forest`

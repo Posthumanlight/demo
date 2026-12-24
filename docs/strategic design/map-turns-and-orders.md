@@ -2,10 +2,10 @@
 
 **Status:** Draft. Items marked **Proposed** are listed under *Open questions*.
 
-The strategic layer is played in **days**. Every player plans its day at the same time; the server then resolves
-all players' orders together, plays out the battles they cause, and closes the day. This doc owns the day's
-structure, the order types, simultaneous movement, contact, and when battles happen. What each order *does*
-(build, recruit, siege…) is owned by the doc it links to.
+The strategic layer is played in **days**. Heroes act at once, on the player's own view of the map, and all players play the
+same day at the same time as long as they don't get in each other's way. This doc owns the day's structure, how the turns of
+several players come together, movement, contact, and when battles happen. What each order *does* (build, recruit, siege…) is
+owned by the doc it links to.
 
 ---
 
@@ -13,78 +13,69 @@ structure, the order types, simultaneous movement, contact, and when battles hap
 
 ```
 Day N
- 1. Orders     every player submits an order set (hidden), then Ready; or the deadline passes
- 2. Resolution the server resolves all order sets at once, in fixed phases (§3)
-      a. economy orders         (build, recruit, hire, laws, edicts, trade, claims, army transfers in nodes)
-      b. movement               (lock-step, all armies together; visits; contacts)  §4
-      c. sieges                 (siege days counted, assaults declared)             sieges.md
- 3. Battles    every battle from 2b–2c is played out; the day waits for all of them  §5
- 4. Results    battle outcomes applied in battle-id order: losses, retreats, captures, experience
- 5. Day end    income → upkeep → refill → (week start: growth) → expiries → fog update → notifications
-Day N+1
+ 1. Turns      every player acts: heroes walk, visit and fight, buildings are ordered, …; then End turn
+                 simultaneous:       all players at the same time, each on an own copy of the morning (§2)
+                 one after another:  player 1, then player 2, …, each on the true map (§3)
+ 2. Together   the finished turns are compared and applied; a clash rewinds the players in it (§2.2)
+ 3. Day end    income → upkeep → refill → (week start: growth) → movement points → expiries → notifications
+Day N+1        every player first sees what the others did (§7)
 ```
 
-- Phases 2 and 4–5 are instant server work. Only phases 1 and 3 wait for players.
-- **The day resolves as soon as every player is Ready**; the deadline only caps the wait. **Proposed.**
-- The day-end order matters and is fixed: income first, so refill and upkeep pay from the new stockpile. Each
-  step is owned by its doc ([resources-and-economy.md](resources-and-economy.md),
-  [manpower-and-reinforcement.md](manpower-and-reinforcement.md), [buildings.md](buildings.md),
-  [laws-and-edicts.md](laws-and-edicts.md)).
+- **Everything happens at once.** An order takes effect the moment it is given: the hero walks, the pile is gone, the gold can
+  be spent. There is no list of planned orders.
+- The day ends as soon as every player has ended the turn; the deadline (§6) only caps the wait.
+- The day-end order is fixed: income first, so refill and upkeep pay from the new stockpile. Each step is owned by its doc
+  ([resources-and-economy.md](resources-and-economy.md), [manpower-and-reinforcement.md](manpower-and-reinforcement.md),
+  [buildings.md](buildings.md), [laws-and-edicts.md](laws-and-edicts.md)). Today: income of claimed sites
+  ([items-and-map-sites.md](items-and-map-sites.md) §3), then every hero's movement points.
 
 ---
 
-## 2. Orders
+## 2. Simultaneous turns
 
-### 2.1 The order set
+A match starts with simultaneous turns. All players play the day from the same morning. Nobody sees what the others do until
+all have ended the turn.
 
-A player's day is one **order set**: an ordered list of orders. The player may edit it freely until Ready (or
-until the deadline). Other players never see it, not even after resolution; they see only what their fog lets
-them observe of its effects.
+### 2.1 Bringing the turns together
 
-| Order | Owner doc | Phase |
-|-------|-----------|-------|
-| Build (in a city or node) | [buildings.md](buildings.md) | 2a |
-| Recruit stacks (into a node's garrison or a visiting army) | [manpower-and-reinforcement.md](manpower-and-reinforcement.md) | 2a |
-| Transfer stacks (army ↔ garrison, army ↔ army in the same node) | [armies.md](armies.md) | 2a |
-| Hire / dismiss hero | [heroes.md](heroes.md) | 2a |
-| Set law, issue edict | [laws-and-edicts.md](laws-and-edicts.md) | 2a |
-| Claim a resource site (pay gold and manpower) | [items-and-map-sites.md](items-and-map-sites.md) | 2a |
-| Trade at a market | [resources-and-economy.md](resources-and-economy.md) | 2a |
-| Move army (full tile path) | this doc, §4 | 2b |
-| Build siege weapons / assault | [sieges.md](sieges.md) | 2c |
-| Diplomatic proposal or answer | [diplomacy.md](diplomacy.md) | day end |
+When the last player ends the turn, every pair of players is checked for a **clash** (§2.3).
 
-### 2.2 Validation
+- **No clash:** all turns are applied to the true map. They touch different things, so the order they are applied in makes no
+  difference. The day ends.
+- **A clash:** §2.2.
 
-- Every order is **validated when submitted**, against the state at the start of the day
-  (`validate(state, player, order)`), so the player gets immediate feedback.
-- The set is validated **as a whole** too: total costs must fit the stockpile at the start of the day, and the
-  same stack can't be moved twice. Resources gained during the day (pickups, battle loot) arrive at day end and
-  can't be spent before the next day.
-- At resolution each order is **re-validated at its phase**. An order that became illegal through another
-  player's actions (e.g. its path is now blocked) is cut short or dropped with an event saying why, as an
-  interrupted battle order is ([turn-order-and-actions.md](<../combat design/turn-order-and-actions.md>)).
-- A move order carries the **full path**; the server checks it step by step instead of re-running pathfinding,
-  as in battle.
+The result never depends on who finished first or clicked first.
 
-### 2.3 Ties between players
+### 2.2 A clash ends simultaneous turns
 
-Economy orders of different players never interact, except over **shared, limited things** (the same hero for
-hire in a shared pool, the last unit of a market). Such conflicts are settled by a draw from the match's random
-generator, one draw per conflict in conflict-id order, never by submission time. **Proposed.**
+1. The turns of **all players involved in any clash** are dropped: their day never happened.
+2. The turns of everybody else are applied and stay.
+3. From now on turns go **one after another** (§3). The clashed players play the same day again, in player order, now on the
+   true map: they see what the others did, and what the clashed player before them does this time.
+4. Then the day ends as usual.
+
+### 2.3 What a clash is
+
+Two players clash when
+
+- both used the same thing: took the same pickup, claimed the same site or beat the same guard, or
+- their armies met: a hero of one **entered** a territory in which a hero of the other stood, walked or arrived that day. Where
+  a hero stood in the morning counts too.
+
+Two heroes who start the day in the same territory and stay in it don't clash.
+
+**Why whole territories:** two hostile armies in the same territory fight (§4.3). There is no common clock within a
+simultaneous day, so nobody can say whether they were there at the same time. A fight between players therefore only ever
+happens while turns go one after another.
 
 ---
 
-## 3. Resolution phases
+## 3. One after another
 
-1. **Economy (2a).** Each player's economy orders apply in the player's own list order; players are processed in
-   player-id order, which is safe because they don't interact (§2.3). Units recruited now can join an army that
-   moves the same day.
-2. **Movement (2b).** All move orders together (§4).
-3. **Sieges (2c).** Siege counters advance; assaults ordered for today become battles
-   ([sieges.md](sieges.md)).
-
-Every phase produces events; the client plays them back as the day's animation (§7).
+- Players play in player order: 1, 2, 3, … Each sees the true map, with everything the players before did.
+- The order is the same every day. Rotating it would give somebody two turns in a row.
+- **Back to simultaneous turns:** any player may vote for them, and take the vote back. When **every** player's vote stands, the
+  next day is simultaneous and all votes are cleared.
 
 ---
 
@@ -92,166 +83,144 @@ Every phase produces events; the client plays them back as the day's animation (
 
 ### 4.1 Movement points and steps
 
-Each army has a daily budget of **movement points** (MP, [armies.md](armies.md)). Every step of its path, one tile to the
-next, costs MP ([adventure-map.md](adventure-map.md) §6); a path may not cost more than the army has for the day.
+A hero has a daily budget of **movement points** (MP, [heroes.md](heroes.md) §3). Every step of its path, one tile to the next,
+costs MP ([adventure-map.md](adventure-map.md) §6); a path may not cost more than the hero has left. Movement points that are
+not used are lost at day end.
 
-**There is no time within the day.** MP and terrain decide only how *far* an army gets, never how early it gets there.
-Instead, movement goes by the number of the step: all armies take their first step together, then their second, and so
-on. A step through a swamp is one step, like a step on a road; it only costs more MP. **Proposed.**
+A move order carries the **full path**. The rules check it step by step instead of searching for a way again, as in battle.
+Targets are tiles, never moving heroes: there is no "follow" order. **Proposed.**
 
-### 4.2 Lock-step resolution
+### 4.2 A step
 
-1. In each **step**, every army that still has path left enters its next tile, **all at once**.
-2. Then the contact check (§4.3) runs over the new positions, then visits (§4.5).
-3. An army in contact stops: its remaining path is dropped and its remaining MP is lost for the day.
-4. Repeat until no army has path left. An army whose path is done stands still while the others go on.
+In this order:
 
-Within a step, events are listed in army-id order, but nothing depends on that order.
+1. The hero enters the tile and pays for it.
+2. **Contact** (§4.3): a hero in contact stops, and the rest of its movement points is lost for the day.
+3. **Visit** (§4.4).
 
 ### 4.3 Contact
 
-**Two hostile player armies are in contact when, after any step, they stand in the same territory**
-([adventure-map.md](adventure-map.md) §4), wherever they are in it. **Contact with a neutral guard is only on the same
-or directly neighbouring tiles** (8 neighbours). Hostile = at war ([diplomacy.md](diplomacy.md)) or a neutral guard.
-Contact starts a battle (§5).
+**Two armies of different players are in contact when one enters the territory in which the other stands**
+([adventure-map.md](adventure-map.md) §4), wherever they are in it. **Contact with a neutral guard is only on the same or
+directly neighbouring tiles** (8 neighbours). Contact starts a battle (§5).
 
-- **An army defends the whole territory it stands in.** A hostile army can't walk past it; it can only take another
-  way through the territory graph.
-- **Swapping territories.** Two hostile armies that cross the same border in opposite directions in the same step
-  are in contact too, although they never share a territory. Otherwise they could pass through each other.
-  **Proposed.**
-- **Neutral guards** are stationary and only guard their surroundings: walking next to one is a fight, crossing the rest
-  of the territory is not. To pass a guarded crossing, an army must beat its guard.
-- **Starting together.** Two hostile armies already in the same territory at the start of the day (e.g. war began at
-  the last day end) are in contact before the first step if either of them has a move order. If neither has one, nothing
-  happens. **Proposed.**
-- Own and allied armies never make contact; they may pass through each other's tiles (§2 of
-  [adventure-map.md](adventure-map.md)).
+- **An army defends the whole territory it stands in.** A hostile army can't walk past it; it can only take another way through
+  the territory graph.
+- **Neutral guards** are stationary and only guard their surroundings: walking next to one is a fight, crossing the rest of the
+  territory is not. To pass a guarded crossing, an army must beat its guard.
+- **Moving inside a territory** that a hostile army already shares (e.g. after a battle nobody won) is no new contact.
+- The tile of a hostile army can't be entered.
+- Own heroes never make contact. They may walk through each other's tiles but never stop on the same one. A hero that contact
+  would stop on an own hero's tile stops on the last free tile before it.
 
-### 4.4 Several armies at once
+### 4.4 Visits
 
-- All contacts found in the same step that share an army or a territory form **one battle**. Every army is its own side;
-  diplomacy sets the alliances. Battles already support N sides.
-- An army that comes into contact, in a later step, with armies already stopped in contact **joins that
-  battle**. **Proposed.** It arrives as reinforcement in the same fight rather than causing a second battle the
-  same day.
-- Because contact stops movement, **an army fights at most one battle per day** (it may also be the defender of
-  an assault on the node it stands in, [sieges.md](sieges.md)).
+- A hero that enters an object's visit tile visits it in that step: it takes a pickup, claims a site
+  ([items-and-map-sites.md](items-and-map-sites.md)). A site can also be claimed without an army, by an order.
+- **Windows** (city, market, …) open only where the walk ends. Passing a market's door is not a visit. **Proposed.**
+- Contact comes before the visit: a hero that meets a guard on a visit tile fights first and visits after it has won.
 
-### 4.5 Visits
+### 4.5 Far targets
 
-- An army that enters an object's visit tile visits it in that step: it takes a pickup, claims a resource
-  site, enters a market ([items-and-map-sites.md](items-and-map-sites.md)). A site can also be claimed without an army,
-  by an order (§2.1). Entering a node's entrance tile enters
-  an own or allied node, or starts a siege of a hostile one ([sieges.md](sieges.md)).
-- Contact is checked **before** visits in each step: an army that makes contact on a visit tile fights first;
-  the winner, if it still stands there, visits after the battle (phase 4).
-- **Same visit tile, same step, not hostile** (own or allied armies): the army with the lowest id visits;
-  for the others the object is already taken. **Proposed.** Otherwise the army that gets there in fewer steps wins,
-  regardless of who submitted first.
-
-### 4.6 Targets are tiles
-
-Move orders target tiles, never moving armies: there is no "chase hero X" order. To intercept, a player moves
-to where it expects the enemy to be. Stationary targets (nodes, objects, guards) are tiles too. **Proposed.**
+A player may point at a place that takes several days. The hero walks today's part. The rest is only a reminder on the
+player's screen, offered again the next day; it is no order, so it never moves a hero by itself.
 
 ---
 
 ## 5. Battles
 
-- Every contact (§4.4) and every assault ([sieges.md](sieges.md)) of the day becomes a battle, numbered in a
-  stable order (contacts by step, then assaults; ties by the lowest army id involved). Each gets its own seed from the match's random
-  generator, one draw per battle in battle-id order.
-- The battle is built from the map situation ([battle-integration.md](battle-integration.md)): the battle map
-  from the tile terrain, a side per army, the hero as commander, the stacks as units.
-- All of the day's battles run **in parallel**, each one activation at a time, as specified in the combat docs.
-- **The day waits for every battle.** Day N+1's orders open only after all of day N's battles are over.
-- **Auto-resolve vs neutrals.** A battle against neutral guards only may be auto-resolved by its player: the sim
-  plays both sides with the AI, from the battle's seed, so the result is deterministic and replayable. Battles
-  between players are always played.
+- Contact starts a battle at once, in the middle of the turn. The turn goes on when it is over.
+- The battle is built from the map situation ([battle-integration.md](battle-integration.md)): the battle map from the tile's
+  terrain, a side per army, the hero as commander, the stacks as units.
+- **Auto-resolve vs neutrals.** A battle against a neutral guard may be auto-resolved: the sim plays both sides with the AI, from
+  the battle's seed. Battles between players are always played.
+- **Today** battles are not connected to the map. A guard is always beaten; two heroes of different players only stop.
+- **Randomness:** two players act at the same time, so they can't share one random generator. Each player gets an own one per
+  day, seeded from the match's seed, the day and the player. The same actions on a rewound day then give the same results.
+  **Proposed**; nothing on the map is random yet.
 
 ---
 
 ## 6. Keeping days moving
 
-Turn = day and "the day waits for every battle" make waiting the main pacing risk. The counter-measures:
-
 | Problem | Measure |
 |---------|---------|
-| A player never submits orders | At the deadline the player's order set is empty (armies hold, nothing is built). After **3** missed days in a row the AI plays that player until they return. **Proposed.** |
+| A player never ends the turn | At the deadline the turn ends as it is. After **3** missed days in a row the AI plays that player until they return. **Proposed.** |
 | A player never takes a battle activation | Each activation has its own deadline; when it passes, the AI takes that activation. **Proposed.** |
 | A player sits on a battle vs neutrals | The deadline auto-resolves it (§5). **Proposed.** |
-| Everyone is fast | The day resolves as soon as all are Ready (§1); battles end as fast as they are played. |
+| Everyone is fast | The day ends as soon as all have ended the turn (§1). |
+| Turns go one after another for long | The vote (§3). |
 
 Deadlines are two match settings chosen at setup ([victory-and-match-setup.md](victory-and-match-setup.md)):
 
 | Setting | Range |
 |---------|-------|
-| **Map turn duration** (a day's orders) | 1 minute to unlimited |
+| **Map turn duration** (one player's turn) | 1 minute to unlimited |
 | **Battle turn duration** (one activation) | 20 seconds to unlimited |
 
-With an unlimited duration the deadline measures above don't apply to that part of the game: the match simply
-waits for its players.
+With an unlimited duration the deadline measures above don't apply to that part of the game: the match simply waits for its
+players.
 
 ---
 
 ## 7. What players see
 
-- During phase 1 a player sees only its own pending orders and the state at the start of the day, filtered by its
-  fog ([fog-of-war.md](fog-of-war.md)).
-- After resolution each player receives **the day's events filtered by its fog**: it sees an enemy army's steps
-  only while that army is in its vision. The client plays the events back step by step, so
-  movement, contacts and visits animate in the order they happened.
+- During its turn a player sees its own actions at once, and the others as they were in the morning (simultaneous) or as they
+  are now (one after another), filtered by its fog ([fog-of-war.md](fog-of-war.md)).
+- At the start of its next turn it is shown **what the others did since**, as animation, as far as its fog allows.
+- Other players' unfinished turns are never sent to anybody. After a clash the players in it learn with whom they clashed and
+  over what; nobody else learns more than that turns now go one after another.
 - Battle results reach other players only as far as their fog shows the battle site.
 
 ---
 
 ## 8. Worked example
 
-Hero **H1** (player 1, 12 MP per day) and hero **H2** (player 2, 8 MP), at war, on grass (orthogonal step =
-4 MP). Budgets are tiny to keep the example short. Row 0, columns 0–6; columns 0–2 belong to territory **T1**, columns
-3–6 to **T2**, and the two are linked:
+Three players, simultaneous turns, day 1. The mine lies in territory **B**, between players 1 and 2; player 3 lives far away.
 
 ```
-             T1    | T2
-day start:   H1 . . | . . . H2        H1 moves east 3 steps (12 MP), H2 moves west 2 steps (8 MP)
-step 1:      . H1 . | . . H2 .        H1 in T1, H2 in T2: no contact
-step 2:      . . H1 | . H2 . .        no contact; H2's path is done
-step 3:      . . .  | H1 H2 . .       H1 enters T2, where H2 stands → contact
+          A (home of 1) | B: mine | C (home of 2) | D (home of 3)
+player 1  walks into B and claims the mine
+player 2  walks into B and claims the mine
+player 3  takes a pile of gold in D
 ```
 
-H1 and H2 fight on day N; neither moves further. Had H1 ordered only two steps, it would stand at column 2, still in T1:
-no contact, and the day ends with them two tiles apart in different territories. On day N+1 there is a fight as soon as
-one of them enters the other's territory. Submission order plays no part in any of this.
+All three end their turns. Players 1 and 2 used the same mine: a clash. Their days are dropped, player 3's stays, the pile is
+gone. Turns now go one after another. It is still day 1:
+
+1. Player 1 plays the day again, claims the mine and ends the turn. This time it is final.
+2. Player 2 sees player 1's hero at the mine. Entering B means contact now.
+3. Player 3 has already played this day. The day ends, player 1 gets the mine's income.
+
+On day 2 player 1 plays first, then 2, then 3, until all three have voted for simultaneous turns.
 
 ---
 
-## 9. Data and code shape (Proposed)
+## 9. Data and code shape
 
-- Runtime state in `sim/adventure/` (`RefCounted`/`Resource`, no Nodes), mirroring the battle sim:
-  `validate(state, player, order)` for submission and `resolve(state, order_sets) -> events` for the day.
-- Map orders and events serialize with `to_dict()`/`from_dict()` through a codec, like battle orders and events;
-  every order and event type is registered there.
-- The match's random generator is a `BattleRandom`-like class with its full state saved.
-- Replays: the initial state, the seed, each day's accepted order sets, and each battle's order log.
+- `sim/adventure/match/` (`RefCounted`, no Nodes): `AdventureState` is what is true on the map, `AdventureMatch` whose turn it is.
+  `AdventureEngine.submit(match, order)` is the only way in. A player's turn runs on a copy of the state, with a log of its
+  orders; applying a turn to the true map means running its log there.
+- Orders and events serialize with `to_dict()`/`from_dict()` through a codec, like battle orders and events; every type is
+  registered there.
+- Replays: the initial state and the log of all accepted orders, *End turn* and votes included, and each battle's order log.
 
 ---
 
 ## 10. Open questions
 
-(Settled: hostile player armies fight in the same territory, neutral guards on neighbouring tiles (§4.3); there is no
-time within the day (§4.1).)
+(Settled in milestone 19: heroes act at once; turns are simultaneous until players clash; a clash rewinds the players in it and
+nobody else; turns stay one after another until all vote otherwise. Settled before: hostile armies fight in the same territory,
+neutral guards on neighbouring tiles.)
 
-- Resolve the day as soon as every player is Ready (§1)? (Proposed: yes.)
-- Shared, limited things (§2.3): settled by a random draw from the match generator? An alternative is a rotating
-  priority (player order rotated each day, as battle side order is rotated).
-- Armies move step by step, all together, and terrain never delays a step (§4.1)? (Proposed: yes.)
-- Two hostile armies that swap territories in the same step (§4.3): in contact? (Proposed: yes.)
-- Starting the day in the same territory (§4.3): contact only if one of them moves? (Proposed: yes.)
-- Late arrivals join a battle already formed that day (§4.4)? (Proposed: yes.)
-- Same visit tile in the same step, not hostile (§4.5): lowest army id wins? (Proposed: yes; alternative: a draw.)
-- No "follow army" orders (§4.6)? (Proposed: none in v1.)
-- What happens when a deadline passes: AI takeover after 3 missed days, AI plays a missed activation (§6)?
-  (The two durations themselves are settled: map turn 1 min – unlimited, battle turn 20 s – unlimited.)
-- Deadline auto-resolve of battles vs neutrals (§6): the agreed rule is "the day always waits for every battle";
-  this adds a cap so one absent player can't freeze the match. Keep it?
+- **Battles in a rewound day.** Rewinding also throws away the battles fought that day, and the player knows how they end. Keep
+  their results, or fight them again? To be decided before battles are connected to the map.
+- A player can end simultaneous turns, and rewind a neighbour who did nothing wrong, by walking into its territory. Is the
+  warning on the route enough?
+- How players vote on a server: a button any time, or a question at the end of the day?
+- Windows open only where the walk ends (§4.4)? (Proposed: yes.)
+- No "follow army" orders (§4.1)? (Proposed: none in v1.)
+- One random generator per player and day (§5)? (Proposed: yes.)
+- What happens when a deadline passes: AI takeover after 3 missed days, AI plays a missed activation (§6)? (The two durations
+  themselves are settled: map turn 1 min – unlimited, battle turn 20 s – unlimited.)
+- Deadline auto-resolve of battles vs neutrals (§6): one absent player can't freeze the match. Keep it?

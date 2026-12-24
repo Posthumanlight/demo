@@ -7,7 +7,7 @@ executes yet (claiming, income, visits), because there is no match state. Artifa
 This doc owns everything that sits on adventure-map tiles: nodes as objects, resource sites, buildings, pickups and
 the data of neutral guards. Where they are placed is in [adventure-map.md](adventure-map.md) §5 and
 [strategic-map-generation.md](strategic-map-generation.md); how visits happen during the day is in
-[map-turns-and-orders.md](map-turns-and-orders.md) §4.5.
+[map-turns-and-orders.md](map-turns-and-orders.md) §4.4.
 
 ---
 
@@ -50,14 +50,14 @@ hostile site in one of two ways:
 
 1. **With an army:** the army enters the site's visit tile. Free, and possible in any territory.
 2. **Without an army:** the player pays the site's `claim_cost` (gold and manpower) with an economy order
-   ([map-turns-and-orders.md](map-turns-and-orders.md) §2.1). This needs both:
+   ([map-turns-and-orders.md](map-turns-and-orders.md) §4.4; not implemented). This needs both:
    - the player owns the territory's node, and
    - no living neutral guard protects the site.
 
 Buildings with passive effects follow the same rule. **Proposed.** Objects without passive effects have no owner.
 
-**Example.** You take a control node whose territory holds a guarded gold mine and an unguarded farm. You can order
-the farm claimed the next morning for 400 gold and 5 manpower. The mine needs a hero: beat the guard, then either step
+**Example.** You take a control node whose territory holds a guarded gold mine and an unguarded farm. You can have
+the farm claimed for 400 gold and 5 manpower. The mine needs a hero: beat the guard, then either step
 on its visit tile or pay 1000 gold and 20 manpower.
 
 ---
@@ -74,6 +74,20 @@ on its visit tile or pay 1000 gold and 20 manpower.
 | Open screen | visit | An interaction screen opens (city, market, mercenary camp…). |
 
 A passive effect can't be put in the visit slot or the other way round.
+
+**When they work** (milestone 19):
+
+| Thing | A hero passes over its visit tile | A hero ends its walk there |
+|---|---|---|
+| Resource pile | taken | taken |
+| Treasure chest | 1000 gold, gone | the same, and its window opens |
+| Resource site, watchtower, storehouse of somebody else or nobody | becomes the player's | becomes the player's |
+| City, control node, market, mercenary camp, training ground | nothing | its window opens (a placeholder) |
+
+- What a hero picks up can be spent at once.
+- **Income** is paid at day end, per site: `amount × (100 + bonuses) / 100`, rounded down. The bonuses are the income bonuses of
+  the same owner in the same territory.
+- **Not implemented:** claiming without an army, experience, vision, what the windows are for.
 
 ---
 
