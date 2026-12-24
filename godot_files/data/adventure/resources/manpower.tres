@@ -6,3 +6,4 @@
 script = ExtResource("1_def")
 id = &"manpower"
 display_name = "Manpower"
+order = 5

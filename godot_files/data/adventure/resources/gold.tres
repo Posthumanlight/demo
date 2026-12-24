@@ -6,3 +6,4 @@
 script = ExtResource("1_def")
 id = &"gold"
 display_name = "Gold"
+order = 1

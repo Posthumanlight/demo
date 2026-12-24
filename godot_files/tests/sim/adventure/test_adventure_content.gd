@@ -99,6 +99,11 @@ func test_theme_percentages() -> void:
 		"theme 'test': ridges add up to 70 %, expected 100 %"]))
 
 
+func test_resources_have_an_order_for_the_player() -> void:
+	assert_eq(_rules.resources_in_order().map(func(def: GameResourceDef) -> StringName: return def.id),
+			[&"gold", &"metals", &"materials", &"food", &"manpower"])
+
+
 func test_registry_reports_bad_references() -> void:
 	var content := AdventureContent.load_from(AdventureRules.ROOT)
 	content.themes = [_theme({&"mountain": 5}, {&"lava": 100})]

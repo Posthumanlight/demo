@@ -2,6 +2,11 @@ class_name TouchButton
 extends RefCounted
 ## The one way to make a button of the game's UI: at least HudColumn.TOUCH_HEIGHT in both directions, so a finger hits it.
 
+## Fill of solid buttons, and of the one that matters most on a screen.
+const PLAIN := Color(0.2, 0.22, 0.26)
+const ACCENT := Color(0.13, 0.4, 0.68)
+const PADDING := 6
+
 
 ## `parent` (optional): what it is added to.
 static func make(text: String, pressed: Callable, parent: Node = null) -> Button:
@@ -11,4 +16,13 @@ static func make(text: String, pressed: Callable, parent: Node = null) -> Button
 	button.pressed.connect(pressed)
 	if parent != null:
 		parent.add_child(button)
+	return button
+
+
+## Gives a button a fill of its own, so that it stands out from the dark panel it lies on. Returns the button.
+static func solid(button: Button, color := PLAIN) -> Button:
+	var fills: Dictionary[StringName, Color] = {&"normal": color, &"hover": color.lightened(0.12), &"pressed": color.darkened(0.25),
+			&"hover_pressed": color.darkened(0.25), &"disabled": Color(PLAIN, 0.45)}
+	for state in fills:
+		button.add_theme_stylebox_override(state, HudColumn.flat_box(fills[state], PADDING))
 	return button

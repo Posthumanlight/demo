@@ -6,3 +6,4 @@
 script = ExtResource("1_def")
 id = &"food"
 display_name = "Food"
+order = 4

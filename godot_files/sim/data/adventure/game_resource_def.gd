@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+## Its place in lists for the player, lowest first.
+@export var order := 0
 
 
 func validate() -> PackedStringArray:

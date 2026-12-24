@@ -76,6 +76,12 @@ func test_asking() -> void:
 		assert_false(is_instance_valid(panel), "closed either way")
 
 
+func test_solid_buttons_stand_out_from_a_panel() -> void:
+	var button: Button = autofree(TouchButton.solid(TouchButton.make("Go", func() -> void: pass), TouchButton.ACCENT))
+	assert_eq((button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color, TouchButton.ACCENT)
+	assert_ne((button.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color, TouchButton.ACCENT, "one sees that it is off")
+
+
 func test_touch_buttons() -> void:
 	var pressed: Array[int] = [0]
 	var row: HBoxContainer = add_child_autofree(HBoxContainer.new())

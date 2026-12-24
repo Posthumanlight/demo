@@ -37,11 +37,11 @@ func setup(entry: TurnFeedEntry, color: Color, big: bool) -> void:
 	tooltip_text = entry.label
 	add_theme_font_size_override("font_size", BIG_FONT_SIZE if big else FONT_SIZE)
 	var border := BIG_BORDER if big else BORDER
-	add_theme_stylebox_override("normal", _frame(BG_COLOR, color, border))
-	add_theme_stylebox_override("hover", _frame(BG_COLOR.lightened(0.15), color.lightened(0.2), border))
-	add_theme_stylebox_override("pressed", _frame(BG_COLOR.darkened(0.3), color, border))
-	add_theme_stylebox_override("hover_pressed", _frame(BG_COLOR.darkened(0.3), color, border))
-	add_theme_stylebox_override("disabled", _frame(BG_COLOR, color.darkened(0.4), border))
+	add_theme_stylebox_override("normal", frame_style(BG_COLOR, color, border))
+	add_theme_stylebox_override("hover", frame_style(BG_COLOR.lightened(0.15), color.lightened(0.2), border))
+	add_theme_stylebox_override("pressed", frame_style(BG_COLOR.darkened(0.3), color, border))
+	add_theme_stylebox_override("hover_pressed", frame_style(BG_COLOR.darkened(0.3), color, border))
+	add_theme_stylebox_override("disabled", frame_style(BG_COLOR, color.darkened(0.4), border))
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for label: Label in [_badge, _commander_badge]:
 		if label != null:
@@ -68,7 +68,8 @@ func is_commander_badge_shown() -> bool:
 	return _commander_badge != null
 
 
-static func _frame(bg: Color, border_color: Color, width: int) -> StyleBoxFlat:
+## A dark square with a coloured frame: how every portrait in the game is framed.
+static func frame_style(bg: Color, border_color: Color, width: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border_color

@@ -91,6 +91,16 @@ func resource_ids() -> Array[StringName]:
 	return _sorted_ids(_resources)
 
 
+## Every resource in the order players see them.
+func resources_in_order() -> Array[GameResourceDef]:
+	var out: Array[GameResourceDef] = []
+	for id in resource_ids():
+		out.append(resource(id))
+	out.sort_custom(func(a: GameResourceDef, b: GameResourceDef) -> bool:
+		return a.order < b.order if a.order != b.order else String(a.id) < String(b.id))
+	return out
+
+
 ## Every hero id, sorted.
 func hero_ids() -> Array[StringName]:
 	return _sorted_ids(_heroes)

@@ -3,7 +3,6 @@ extends ModalPanel
 ## The display options over the current screen (docs/ui/display-options.md): window, window size and UI size as rows of
 ## buttons, applied as soon as one is pressed. Buttons rather than a slider: the panel itself changes size with the UI.
 
-const CHOSEN_COLOR := Color(0.13, 0.4, 0.68)
 const BUTTON_PADDING := 4
 ## Width of a row of choices before it wraps; the panel fits UiScale.MIN_CANVAS_WIDTH.
 const ROW_WIDTH := 460
@@ -80,7 +79,7 @@ func _add_choice(row: Container, text: String, pressed: Callable) -> Button:
 	var button := TouchButton.make(text, pressed, row)
 	button.toggle_mode = true
 	for state: StringName in [&"pressed", &"hover_pressed"]:
-		button.add_theme_stylebox_override(state, HudColumn.flat_box(CHOSEN_COLOR, BUTTON_PADDING))
+		button.add_theme_stylebox_override(state, HudColumn.flat_box(TouchButton.ACCENT, BUTTON_PADDING))
 	return button
 
 
