@@ -1,9 +1,11 @@
 extends SceneTree
 ## Screenshots of fixed battle-UI states, for checking the combat UI's look (docs/design/combat-ui.md). Windowed:
 ##   godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection --capture=<dir> [--window=WxH]
+##       [--ui=<percent>]
 ## (From PowerShell 5.1, which drops a bare `--`, stop its parsing first: `& $g --% --path godot_files -s ... -- ...`.)
 ## `--window` sets the window size first (e.g. 1280x720; 1560x720 is a 19.5:9 phone in landscape at the same scaled
-## size as 2340x1080). Opens the battle sandbox, waits for the opening to play, then puts it in each state and saves
+## size as 2340x1080); `--ui` the UI size (75 to 150, limited to what fits the window, as in the game's options; the
+## player's own choice never counts here). Opens the battle sandbox, waits for the opening to play, then puts it in each state and saves
 ## `<dir>/<state>.png`. States, in the order given (they share one battle):
 ##   selection       the opening: the active unit selected, its reach shown
 ##   move_preview    the active unit's move previewed: path + destination
@@ -65,6 +67,8 @@ func _run(dir: String, states: PackedStringArray, window: Vector2i) -> void:
 		await process_frame
 		await process_frame
 		print("window ", DisplayServer.window_get_size(), ", viewport ", root.get_visible_rect().size)
+	if _args().has("ui"):
+		root.content_scale_factor = UiScale.factor(int(_args()["ui"]), root.size, root.content_scale_size, 0, false)
 	_sandbox = load(SANDBOX_SCENE).instantiate()
 	root.add_child(_sandbox)
 	await _wait_for_opening()

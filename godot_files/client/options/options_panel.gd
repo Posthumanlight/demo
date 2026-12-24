@@ -7,6 +7,11 @@ extends CanvasLayer
 ## Above the HUDs (layer 1).
 const LAYER := 10
 const DIM := Color(0, 0, 0, 0.5)
+## Lighter than the HUD's panels and not see-through: the HUD lies right behind it, and its dark buttons must stand out.
+const PANEL_COLOR := Color(0.2, 0.22, 0.26)
+const CHOSEN_COLOR := Color(0.13, 0.4, 0.68)
+const PANEL_PADDING := 16
+const BUTTON_PADDING := 4
 ## Width of a row of choices before it wraps; the panel fits UiScale.MIN_CANVAS_WIDTH.
 const ROW_WIDTH := 460
 const TITLE_FONT_SIZE := 20
@@ -45,7 +50,7 @@ func _ready() -> void:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.add_child(centre)
-	_frame.add_theme_stylebox_override("panel", HudColumn.panel_style())
+	_frame.add_theme_stylebox_override("panel", _box(PANEL_COLOR, PANEL_PADDING))
 	centre.add_child(_frame)
 	var box := VBoxContainer.new()
 	_frame.add_child(box)
@@ -58,7 +63,6 @@ func _ready() -> void:
 	_rows.add_theme_constant_override("v_separation", SPACING)
 	box.add_child(_rows)
 	_add_rows()
-	box.add_child(_limit)
 	var close := _make_button("Close", queue_free)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	box.add_child(close)
@@ -96,6 +100,7 @@ func _add_rows() -> void:
 	for percent in UiScale.choices(_options.is_mobile):
 		_percents[percent] = _add_choice(percents, "Auto" if percent == UiScale.AUTO else "%d%%" % percent,
 				_options.set_ui_percent.bind(percent))
+	percents.add_sibling(_limit)
 
 
 ## A name and, beside it, room for its choices.
@@ -103,15 +108,19 @@ func _add_row(text: String) -> Container:
 	var label := Label.new()
 	label.text = text
 	_rows.add_child(label)
+	var column := VBoxContainer.new()
+	_rows.add_child(column)
 	var choices := HFlowContainer.new()
 	choices.custom_minimum_size = Vector2(ROW_WIDTH, 0)
-	_rows.add_child(choices)
+	column.add_child(choices)
 	return choices
 
 
 func _add_choice(row: Container, text: String, pressed: Callable) -> Button:
 	var button := _make_button(text, pressed)
 	button.toggle_mode = true
+	for state: StringName in [&"pressed", &"hover_pressed"]:
+		button.add_theme_stylebox_override(state, _box(CHOSEN_COLOR, BUTTON_PADDING))
 	row.add_child(button)
 	return button
 
@@ -122,6 +131,14 @@ func _make_button(text: String, pressed: Callable) -> Button:
 	button.custom_minimum_size = Vector2(HudColumn.TOUCH_HEIGHT, HudColumn.TOUCH_HEIGHT)
 	button.pressed.connect(pressed)
 	return button
+
+
+static func _box(color: Color, padding: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(HudColumn.PANEL_RADIUS)
+	style.set_content_margin_all(padding)
+	return style
 
 
 ## Shows what is in force.

@@ -1,8 +1,9 @@
 extends SceneTree
 ## Screenshots of the adventure-map preview, for checking its look. Windowed:
 ##   godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel]
-##       [--seed=1] [--states=near,mid] [--window=WxH] [--hud=0]
-## Saves `<dir>/<template>_<state>_<window width>.png` (`--window=1560x720` is a 19.5:9 phone in landscape) and prints
+##       [--seed=1] [--states=near,mid] [--window=WxH] [--hud=0] [--ui=<percent>]
+## Saves `<dir>/<template>_<state>_<window width>.png` (`--window=1560x720` is a 19.5:9 phone in landscape; `--ui` is the
+## UI size, limited to what fits the window as in the game's options, never the player's own choice) and prints
 ## what each picture costs: draw calls, triangles, and the mean and worst time of FRAMES frames without vsync. Run nothing
 ## else meanwhile. States:
 ##   near          the first player's start from the closest zoom
@@ -46,6 +47,9 @@ func _run(args: Dictionary, states: PackedStringArray, window: Vector2i) -> void
 	DisplayServer.window_set_size(window)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	await process_frame
+	if args.has("ui"):
+		root.content_scale_factor = UiScale.factor(int(args["ui"]), root.size, root.content_scale_size, 0, false)
 	_preview = load(SCENE).instantiate()
 	root.add_child(_preview)
 	await process_frame
