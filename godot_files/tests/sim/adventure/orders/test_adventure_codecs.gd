@@ -27,11 +27,19 @@ func test_events_round_trip() -> void:
 		GuardMetEvent.new(1, 11, 300),
 		GuardBeatenEvent.new(1, 11),
 		HeroesMetEvent.new(1, 2, 3),
+		ResourceGainedEvent.new(1, &"gold", 500, 5),
+		ObjectTakenEvent.new(1, 5),
+		SiteClaimedEvent.new(1, 7, 1, 2),
+		ScreenOpenedEvent.new(1, 10, &"market"),
+		IncomePaidEvent.new(1, {&"gold": 500, &"food": 10}),
 	]:
 		_assert_round_trip(event, _events)
 
 
 func test_only_exclusive_things_are_used() -> void:
 	assert_eq(GuardBeatenEvent.new(1, 11).used_id(), 11)
+	assert_eq(ObjectTakenEvent.new(1, 5).used_id(), 5)
+	assert_eq(SiteClaimedEvent.new(1, 7, 1, 2).used_id(), 7)
+	assert_eq(ScreenOpenedEvent.new(1, 10, &"market").used_id(), 0)
 	assert_eq(GuardMetEvent.new(1, 11, 300).used_id(), 0)
 	assert_eq(HeroMovedEvent.new(1, Vector2i.ZERO, [Vector2i.ONE]).used_id(), 0)

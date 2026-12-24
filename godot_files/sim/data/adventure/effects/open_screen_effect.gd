@@ -9,5 +9,9 @@ func describe() -> String:
 	return "Opens the %s screen" % String(screen).replace("_", " ")
 
 
+func apply(context: RefCounted) -> void:
+	(context as VisitContext).open_screen(screen)
+
+
 func validate(_resource_ids: Array[StringName]) -> PackedStringArray:
 	return PackedStringArray(["no screen to open"]) if screen == &"" else PackedStringArray()

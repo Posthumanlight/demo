@@ -10,5 +10,9 @@ func describe() -> String:
 	return "Visit: %d %s" % [amount, resource]
 
 
+func apply(context: RefCounted) -> void:
+	(context as VisitContext).gain(resource, amount)
+
+
 func validate(resource_ids: Array[StringName]) -> PackedStringArray:
 	return check_amount(resource, amount, resource_ids)

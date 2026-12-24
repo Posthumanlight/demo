@@ -1,7 +1,6 @@
 class_name MapObjectEffect
 extends Resource
-## One thing a map object does (items-and-map-sites.md §4). Data only for now: it describes and checks itself; running
-## it comes with the match state. Extend PassiveEffect or VisitEffect, not this class, so that an effect can only be
+## One thing a map object does (items-and-map-sites.md §4): data and rule at once, stateless. Extend PassiveEffect or VisitEffect, not this class, so that an effect can only be
 ## put in the slot it is meant for.
 
 

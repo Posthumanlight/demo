@@ -3,11 +3,16 @@
 [ext_resource type="Script" path="res://sim/data/adventure/map_object_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://sim/data/adventure/effects/grant_resource_effect.gd" id="2_effect"]
 [ext_resource type="Script" path="res://sim/data/adventure/effects/visit_effect.gd" id="3_slot"]
+[ext_resource type="Script" path="res://sim/data/adventure/effects/open_screen_effect.gd" id="4_screen"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("2_effect")
 resource = &"gold"
 amount = 1000
+
+[sub_resource type="Resource" id="window"]
+script = ExtResource("4_screen")
+screen = &"chest"
 
 [resource]
 script = ExtResource("1_def")
@@ -17,5 +22,5 @@ description = "Somebody left in a hurry."
 category = 4
 entrance = Vector2i(0, 0)
 value = 1000
-on_visit = Array[ExtResource("3_slot")]([SubResource("effect")])
+on_visit = Array[ExtResource("3_slot")]([SubResource("effect"), SubResource("window")])
 visit_limit = 2

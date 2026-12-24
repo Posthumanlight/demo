@@ -10,5 +10,9 @@ func describe() -> String:
 	return "%d %s per day" % [amount, resource]
 
 
+func daily_income() -> Dictionary[StringName, int]:
+	return {resource: amount}
+
+
 func validate(resource_ids: Array[StringName]) -> PackedStringArray:
 	return check_amount(resource, amount, resource_ids)
