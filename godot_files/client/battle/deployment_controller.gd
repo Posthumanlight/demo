@@ -27,7 +27,7 @@ const WAIT_MESSAGE := "Wait a moment, then press Ready again."
 
 var _state: BattleState
 var _services: BattleServices
-var _events: BattleEventPlayer
+var _events: EventPlayer
 var _highlights: HighlightView
 var _camera: Camera3D
 var _taps := TapDetector.new()
@@ -37,7 +37,7 @@ var _selected_id := NO_UNIT
 var _shown_side := 0
 
 
-func setup(state: BattleState, services: BattleServices, events: BattleEventPlayer,
+func setup(state: BattleState, services: BattleServices, events: EventPlayer,
 		highlights: HighlightView, camera: Camera3D) -> void:
 	_state = state
 	_services = services

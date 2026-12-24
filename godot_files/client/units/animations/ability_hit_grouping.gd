@@ -11,7 +11,7 @@ func _init(vfx: BattleVfx) -> void:
 	_vfx = vfx
 
 
-func lanes(events: Array[BattleEvent], index: int) -> Array:
+func lanes(events: Array, index: int) -> Array:
 	var used := events[index - 1] as AbilityUsedEvent if index > 0 else null
 	if used == null:
 		return []
@@ -20,12 +20,13 @@ func lanes(events: Array[BattleEvent], index: int) -> Array:
 		return []
 	var lane_of: Dictionary[int, Array] = {}
 	for i in range(index, events.size()):
-		var id := _hit_unit(events[i])
-		if events[i].depth > 0 or not used.affected_ids.has(id):
+		var event: BattleEvent = events[i]
+		var id := _hit_unit(event)
+		if event.depth > 0 or not used.affected_ids.has(id):
 			break
 		if not lane_of.has(id):
 			lane_of[id] = []
-		lane_of[id].append(events[i])
+		lane_of[id].append(event)
 	return lane_of.values()
 
 

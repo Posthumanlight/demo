@@ -4,7 +4,7 @@ extends GutTest
 var _state: BattleState
 var _stage: UnitsView
 var _factory: FakeFigureFactory
-var _player: BattleEventPlayer
+var _player: EventPlayer
 ## Names of the nodes added to the stage (VFX pieces: Launch, Travel, Impact, Cell).
 var _spawned: Array[String] = []
 ## Where each spawned node entered the stage (one-shot pieces free themselves soon after).
@@ -21,7 +21,7 @@ func before_each() -> void:
 	_spawned.clear()
 	_spawned_at.clear()
 	_stage.child_entered_tree.connect(_record)
-	_player = BattleEventPlayer.new()
+	_player = EventPlayer.new()
 	var bolt := VfxFixtures.ability_visual(&"bolt", VfxFixtures.def())
 	UnitEventAnimations.register(_player, _stage, VfxFixtures.battle_vfx(_stage, [bolt]))
 

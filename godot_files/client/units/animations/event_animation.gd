@@ -1,7 +1,7 @@
 class_name EventAnimation
 extends RefCounted
 ## Plays one battle event type on the units stage. One class per event type; UnitEventAnimations registers
-## them on a BattleEventPlayer. Figures report timing; generic effects (paths, lunges, projectiles, popups)
+## them on a EventPlayer. Figures report timing; generic effects (paths, lunges, projectiles, popups)
 ## live here, so every figure kind animates the same way.
 
 var stage: UnitsView

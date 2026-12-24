@@ -204,7 +204,7 @@ func test_resurrect_tap_falls_back_to_the_corpse_under_a_full_hp_stack() -> void
 func test_revive_view_follows_the_event() -> void:
 	await _load(_commander_scenario())
 	var units_view := sandbox.get_node("UnitsView") as UnitsView
-	var player := BattleEventPlayer.new()
+	var player := EventPlayer.new()
 	UnitEventAnimations.register(player, units_view)
 	var died: Array[BattleEvent] = [UnitDiedEvent.new(1, UnitDiedEvent.NO_KILLER)]
 	await player.play(died)

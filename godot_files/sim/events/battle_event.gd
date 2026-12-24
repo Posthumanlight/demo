@@ -1,5 +1,5 @@
 class_name BattleEvent
-extends RefCounted
+extends SimEvent
 ## Something that happened in the battle. Produced by order handlers, the turn flow and triggers; the client
 ## animates only from events, and they are what gets sent over the network / stored for replays.
 ## Envelope (docs/design/conditions-and-events.md §3): `cause` and `depth` trace which trigger produced the
@@ -16,11 +16,8 @@ var cause: StringName = &""
 var depth := 0
 
 
-## Stable type id used for serialization. Subclasses must override.
-func event_type() -> StringName:
-	push_error("%s must override event_type()" % get_script().resource_path)
-	assert(false)
-	return &""
+func version() -> int:
+	return VERSION
 
 
 ## The acting unit of the event (trigger `source` role), or NO_UNIT. Overridden where meaningful.
@@ -39,9 +36,7 @@ func ability_tags() -> Array[StringName]:
 
 
 func to_dict() -> Dictionary:
-	var d := _payload()
-	d["type"] = String(event_type())
-	d["v"] = VERSION
+	var d := super()
 	d["cause"] = String(cause)
 	d["depth"] = depth
 	return d
@@ -51,10 +46,3 @@ func to_dict() -> Dictionary:
 static func read_envelope(event: BattleEvent, d: Dictionary) -> void:
 	event.cause = StringName(str(d.get("cause", "")))
 	event.depth = int(d.get("depth", 0))
-
-
-## Event-specific fields for serialization. Subclasses must override.
-func _payload() -> Dictionary:
-	push_error("%s must override _payload()" % get_script().resource_path)
-	assert(false)
-	return {}

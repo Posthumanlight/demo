@@ -123,7 +123,7 @@ func start_battle(new_scenario: BattleScenarioDef, battle_seed: int) -> bool:
 	_sites.build(state, _palette)
 	_camera_rig.frame_area(BoardCoords.board_rect(state.grid))
 
-	var events := BattleEventPlayer.new()
+	var events := EventPlayer.new()
 	UnitEventAnimations.register(events, _units, _vfx)
 	_sites.register_animations(events)
 	_hud.register_animations(events, state)
@@ -155,7 +155,7 @@ func _free_controllers() -> void:
 
 
 ## Turn 0: the deployment controller and panel; the battle controller after the last Ready.
-func _begin_deployment(events: BattleEventPlayer) -> void:
+func _begin_deployment(events: EventPlayer) -> void:
 	_deployment = DeploymentController.new()
 	_deployment.name = "DeploymentController"
 	add_child(_deployment)
@@ -176,7 +176,7 @@ func _begin_deployment(events: BattleEventPlayer) -> void:
 
 
 ## The last side was Ready: hand the (already started) battle to the battle controller.
-func _on_deployment_finished(finished_with: DeploymentController, events: BattleEventPlayer) -> void:
+func _on_deployment_finished(finished_with: DeploymentController, events: EventPlayer) -> void:
 	if finished_with != _deployment:
 		return  # a restart replaced it meanwhile
 	_hud.show_deployment(false)
@@ -186,7 +186,7 @@ func _on_deployment_finished(finished_with: DeploymentController, events: Battle
 	_begin_battle(events)
 
 
-func _begin_battle(events: BattleEventPlayer) -> void:
+func _begin_battle(events: EventPlayer) -> void:
 	_hud.show_deployment(false)
 	_controller = SandboxController.new()
 	_controller.name = "SandboxController"

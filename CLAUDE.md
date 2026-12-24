@@ -325,7 +325,7 @@ Target layout under `godot_files/`:
 - Expected failures are returned as values (`SimResult`, `OrderResult` codes), never `push_error`: GUT fails a
   test on any unexpected `push_error`. Keep `push_error` for programming errors (e.g. an abstract method
   that wasn't overridden).
-- Client playback: views register an animation per event type on a `BattleEventPlayer`; controllers
+- Client playback: views register an animation per event type on a `EventPlayer`; controllers
   `await player.play(result.events)`.
 - **Unit visuals and animation** (`client/units/`):
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
@@ -371,7 +371,7 @@ Target layout under `godot_files/`:
     (`client/abilities/visuals/<ability id>.tres`, `AbilityVisualCatalog`), else `BattleVfxDefaults`
     (`battle_vfx_defaults.tres`: default shot, cell flash). Create it once per stage in the composition root and
     pass it to `UnitEventAnimations.register`. `AbilityVisualDef.to_area_end` runs the effect to the end of the covered
-    line; `hits_together` has all targets hit at once (`AbilityHitGrouping`, an `EventGrouping` of `BattleEventPlayer`:
+    line; `hits_together` has all targets hit at once (`AbilityHitGrouping`, an `EventGrouping` of `EventPlayer`:
     lanes of events played side by side; everything else plays in order). `UnitsView.visual_for` / `vfx_tint` give the animations their data.
   - **A new effect is data** (piece scenes + a def); a new trajectory is one class. `test_vfx_data.gd` enforces the
     budget: `CPUParticles3D` only, no lights, ≤ 64 particles per piece and ≤ 160 per def, `fade_seconds` ≥ every

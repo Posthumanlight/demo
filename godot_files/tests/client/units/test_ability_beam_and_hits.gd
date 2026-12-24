@@ -8,7 +8,7 @@ const ONE_BY_ONE := &"one_by_one"
 var _state: BattleState
 var _stage: UnitsView
 var _factory: FakeFigureFactory
-var _player: BattleEventPlayer
+var _player: EventPlayer
 ## The frame in which each damage number appeared.
 var _popup_frames: Array[int] = []
 
@@ -25,7 +25,7 @@ func before_each() -> void:
 	_stage.child_entered_tree.connect(func(node: Node) -> void:
 		if node is Label3D:
 			_popup_frames.append(Engine.get_process_frames()))
-	_player = BattleEventPlayer.new()
+	_player = EventPlayer.new()
 	UnitEventAnimations.register(_player, _stage, VfxFixtures.battle_vfx(_stage, [_visual(LANCE, true), _visual(ONE_BY_ONE, false)]))
 
 

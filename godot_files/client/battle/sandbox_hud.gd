@@ -623,7 +623,7 @@ func _mission_side(state: BattleState) -> int:
 ## Hooks the HUD's reactions to the objective events. Playback runs after the state is final, so the VP panel
 ## follows each event's own totals (a per-side map seeded by show_objectives); the mission list is not re-read
 ## mid-playback: the refresh after the play (turn_changed) shows it.
-func register_animations(player: BattleEventPlayer, state: BattleState) -> void:
+func register_animations(player: EventPlayer, state: BattleState) -> void:
 	player.register(VictoryPointsScoredEvent.TYPE, func(event: VictoryPointsScoredEvent) -> void:
 			_shown_vp[event.side] = event.side_total
 			_render_vp(state)

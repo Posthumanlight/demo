@@ -172,7 +172,7 @@ func test_vp_panel_follows_the_events_during_playback() -> void:
 	var hud := _hud()
 	var state := sandbox.state
 	state.objectives.add_vp(1, 20)  # test setup: the state is already final, as after a submitted order
-	var player := BattleEventPlayer.new()
+	var player := EventPlayer.new()
 	hud.register_animations(player, state)
 	var first: Array[BattleEvent] = [VictoryPointsScoredEvent.new(1, 10, &"destroy_enemy", 1, 10, 10)]
 	var second: Array[BattleEvent] = [VictoryPointsScoredEvent.new(1, 10, &"destroy_enemy", 1, 20, 20)]

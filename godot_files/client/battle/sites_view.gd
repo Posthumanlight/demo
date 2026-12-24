@@ -24,7 +24,7 @@ func build(state: BattleState, palette: SidePalette) -> void:
 		set_site_owner(site.id, site.owner_side)
 
 
-func register_animations(player: BattleEventPlayer) -> void:
+func register_animations(player: EventPlayer) -> void:
 	player.register(SiteCapturedEvent.TYPE, play_capture)
 
 

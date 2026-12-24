@@ -19,7 +19,7 @@ const SETTLE_SECONDS := 0.5
 const AFTER_SECONDS := 0.08
 
 var _stage: UnitsView
-var _player := BattleEventPlayer.new()
+var _player := EventPlayer.new()
 
 
 func _initialize() -> void:
