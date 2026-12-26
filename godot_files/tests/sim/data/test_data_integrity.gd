@@ -215,3 +215,16 @@ func _tres_files(dir: String) -> Array:
 	var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".tres"))
 	files.sort()
 	return files
+
+
+func test_katafractes_is_2x2_melee_cavalry() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	assert_true(units.has(&"katafractes"), "no unit file")
+	if not units.has(&"katafractes"):
+		return
+	var unit := _unit(&"katafractes")
+	assert_eq(unit.size(), 2)
+	assert_true(BasicAttack.profile_for(unit).is_melee)
+	assert_true(unit.has_tag(&"cavalry") and unit.has_tag(&"human"))
+	assert_false(unit.has_tag(&"infantry"), "mounted")
+	assert_true(unit.type.abilities.is_empty(), "no abilities yet")

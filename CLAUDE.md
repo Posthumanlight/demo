@@ -335,7 +335,8 @@ Target layout under `godot_files/`:
   - `UnitVisualDef` (data, `client/units/visuals/<faction>/<family>/<unit id>.tres`): the model scene, board
     `height` (1x1 infantry 1.3), `yaw_degrees`, `vfx` / `vfx_tint` (see VFX), `hurt_body` (see Melee contact) and `clips`: semantic
     `UnitAction` → `ClipSpec` (clip name, section `from`/`to`, `speed`, `loop`, `impact` and `wait` shares; melee
-    `strikes` and the `lunge_in` / `lunge_out` window). `UnitAction.FALLBACK` is the
+    `strikes`, the `lunge_in` / `lunge_out` window and the `step` its feet walk). `attack_steps` = more melee clips, for longer
+    steps (a horse must not slide); `MeleeLunge.choose` picks one, `play(action, option)` plays it. `UnitAction.FALLBACK` is the
     one fallback table (`attack_melee` / `attack_ranged` / `cast` → `attack`); `ClipResolver.resolve` picks a clip
     the model actually has (a missing clip = unmapped, no error). `UnitVisualCatalog` (load once in the composition
     root) finds a unit's visual by id, else its nearest ancestor's (upgrades look like their base).
@@ -620,7 +621,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
   `... --python raw_assets/world/build_props.py -- godot_files/assets/world/props`
 - Preview a VFX (windowed): `godot --path godot_files -s res://tools/vfx_preview.gd -- --vfx=fireball [--distance=4] [--tint=ff73d9] [--capture=<dir>]`
 - Measure a unit's model for melee contact (prints blocks for its visual): `godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack] [--weapon-bone=<bone>]`
-- Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>]`
+- Preview a melee attack (windowed): `godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate [--offset=1,1] [--speed=0.25] [--capture=<dir>] [--times=0.3,0.6]`
 - Capture combat-UI screenshots (windowed; states listed in the script's header):
   `godot --path godot_files -s res://tools/combat_ui_capture.gd -- --states=selection,feed_expanded --capture=<dir> [--window=1280x720] [--ui=150]`.
   That form is for Git Bash. In PowerShell put `--%` after `& $g` so nothing in the rest of the line is parsed (Windows

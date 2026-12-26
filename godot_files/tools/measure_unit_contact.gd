@@ -2,7 +2,8 @@ extends SceneTree
 ## Measures a unit's model for melee contact and prints the blocks to paste into its visual (docs/art/unit-models.md,
 ## Melee contact): the body's hit shapes, and the attack clip's strikes. Headless:
 ##   godot --headless --path godot_files -s res://tools/measure_unit_contact.gd -- --unit=assassin [--action=attack]
-##       [--weapon-bone=<bone>]
+##       [--weapon-bone=<bone>] [--option=<n>]
+## `--option`: with several melee clips (UnitVisualDef.attack_steps), which one: 0 = the one in `clips`.
 ## `--weapon-bone`: for a weapon that is part of the body's mesh, the bone that holds it. Weapons on bone attachments
 ## are found by themselves. The strikes are a suggestion (where the weapon's reach peaks): check them against the table.
 
@@ -17,14 +18,17 @@ func _initialize() -> void:
 		printerr("usage: -- --unit=<id> (have: %s)" % ", ".join(visuals.keys()))
 		quit(1)
 		return
-	_measure.call_deferred(load(visuals[id]), StringName(args.get("action", "attack")), String(args.get("weapon-bone", "")))
+	_measure.call_deferred(load(visuals[id]), StringName(args.get("action", "attack")), String(args.get("weapon-bone", "")),
+		int(args.get("option", "0")))
 
 
-func _measure(visual: UnitVisualDef, action: StringName, weapon_bone: String) -> void:
+func _measure(visual: UnitVisualDef, action: StringName, weapon_bone: String, option: int) -> void:
 	var measurer := ContactMeasurer.open(visual, root)
 	print("\nheight %.3f model units, %.2f on the board (x%.3f)" % [measurer.height, visual.height, measurer.board_scale()])
 	_print_body(measurer.measure_body(visual.clips[UnitAction.IDLE]))
 	var spec: ClipSpec = UnitAction.lookup(visual.clips, action)
+	if option > 0 and option <= visual.attack_steps.size():
+		spec = visual.attack_steps[option - 1]
 	if spec == null or measurer.reach_curves(spec, weapon_bone).is_empty():
 		print("\nno weapon found (bone attachments, or --weapon-bone): no strikes")
 	else:

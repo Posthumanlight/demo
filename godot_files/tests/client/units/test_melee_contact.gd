@@ -44,10 +44,11 @@ func test_every_melee_weapon_touches_every_model() -> void:
 		for attacker_visual: UnitVisualDef in _visuals():
 			var attacker := ModelFigure.create(attacker_visual)
 			add_child(attacker)
-			var timing := attacker.play(UnitAction.ATTACK_MELEE)
+			var options := attacker.melee_options(UnitAction.ATTACK_MELEE)
 			var apart := (_size_of(attacker_visual, rules) + _size_of(target_visual, rules)) * 0.5
 			for direction: String in DISTANCES:
 				var distance: float = apart * DISTANCES[direction]
+				var timing := attacker.play(UnitAction.ATTACK_MELEE, MeleeLunge.choose(options, distance, target.hit_volume()))
 				if timing.strike_count() == 0:
 					continue
 				var lunge := MeleeLunge.plan(timing, distance, attacker.hit_volume(), attacker.top_height(), target.hit_volume())
@@ -70,3 +71,50 @@ func test_every_melee_weapon_touches_every_model() -> void:
 		measurer.model.free()
 		target.free()
 	assert_gt(checked, 0, "there are melee models to check")
+
+
+## Hooves of a unit that walks into its strike, and the most one may slide while it stands (board metres).
+const HOOVES: Array[String] = ["frontToe.L", "frontToe.R", "rearToe.L", "rearToe.R"]
+const STANDING := 0.012
+const MAX_SLIDE := 0.1
+
+
+## The board moves a melee attacker toward its target and back; its clip has to walk that way. A hoof on the ground stays
+## where it is, against targets of every size from every side.
+func test_katafractes_steps_instead_of_sliding() -> void:
+	var visual: UnitVisualDef = load(ContentIndex.paths_by_stem(UnitVisualCatalog.VISUALS_ROOT).value[&"katafractes"])
+	var figure := ModelFigure.create(visual)
+	add_child_autofree(figure)
+	await wait_process_frames(2)
+	var measurer := ContactMeasurer.open(visual, self)
+	var options := figure.melee_options(UnitAction.ATTACK_MELEE)
+	var specs := visual.melee_specs()
+	assert_eq(options.size(), specs.size())
+	var scale := measurer.board_scale()
+	for size: int in [1, 2, 3]:
+		var target := HitVolume.new().add(Vector3.ZERO, Vector3(0.0, 1.0 + 0.3 * size, 0.0), 0.18 + 0.32 * (size - 1))
+		for aside: float in [0.0, 0.5, 1.0, (size + 2) * 0.5]:
+			var distance := Vector2((size + 2) * 0.5, aside).length()
+			var option := MeleeLunge.choose(options, distance, target)
+			var lunge := MeleeLunge.plan(options[option], distance, figure.hit_volume(), figure.top_height(), target)
+			var worst := 0.0
+			var ground := {}
+			var from := {}
+			var samples := ceili(options[option].duration * 60.0)
+			for i in samples + 1:
+				measurer.pose(specs[option], float(i) / samples)
+				var moved := lunge.offset_at(options[option].duration * i / samples)
+				for hoof in HOOVES:
+					var at := (measurer.skeleton.global_transform
+						* measurer.skeleton.get_bone_global_pose(measurer.skeleton.find_bone(hoof))).origin * scale
+					ground[hoof] = ground.get(hoof, at.y)
+					if absf(at.y - ground[hoof]) > STANDING:
+						from.erase(hoof)
+						continue
+					from[hoof] = from.get(hoof, at.z + moved)
+					worst = maxf(worst, absf(at.z + moved - from[hoof]))
+			var step := lunge.offset_at(options[option].strike_times[0])
+			gut.p("[SLIDE] size %d, %.1f aside: step %.2f, clip for %.2f, slides %.3f" % [size, aside, step,
+				options[option].step, worst])
+			assert_lt(worst, MAX_SLIDE, "size %d, %.1f aside" % [size, aside])
+	measurer.model.free()

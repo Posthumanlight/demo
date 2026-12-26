@@ -22,8 +22,10 @@ Assassin|Imperial knife-fighter who closes fast and strikes with twin daggers|Me
 Data:
 `data/units/f0_empire/t4_assassin/assassin.tres`; visual: `client/units/visuals/f0_empire/t4_assassin/`.
 Tier 5 
-Katafractes >
+Katafractes|Armoured lancer on an armoured horse, who charges home with one heavy couched thrust|Heavy melee cavalry|cavalry, human|none (basic melee attack) >
+Data:
+`data/units/f0_empire/t5_katafractes/katafractes.tres` (2x2; hp 55, attack 22, defence 45, movement 8, speed 9: placeholders); visual: `client/units/visuals/f0_empire/t5_katafractes/`.
 Tier 6.
 Archimagos >
 Tier 7.
-Palatinates > |
+Palatines > |

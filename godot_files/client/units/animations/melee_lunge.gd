@@ -42,6 +42,23 @@ static func plan(timing: FigureTiming, distance: float, own: HitVolume, own_top:
 	return lunge
 
 
+## Which of a figure's melee clips (UnitFigure.melee_options) has footwork for the step nearest to the one its last strike
+## needs. 0 when there is nothing to choose.
+static func choose(options: Array[FigureTiming], distance: float, target: HitVolume) -> int:
+	var best := 0
+	var best_error := INF
+	for i in options.size():
+		var last := options[i].strike_count() - 1
+		if last < 0:
+			continue
+		var needed := StrikeContact.step(options[i].strike_bases[last], options[i].strike_tips[last], target, distance)
+		var error := absf(needed - options[i].step)
+		if error < best_error:
+			best_error = error
+			best = i
+	return best
+
+
 func strike_count() -> int:
 	return _steps.size()
 

@@ -2,9 +2,10 @@ extends SceneTree
 ## Plays a unit's melee attack on another unit in a loop, seen from the side, for tuning the contact
 ## (docs/art/unit-models.md, Melee contact). Windowed:
 ##   godot --path godot_files -s res://tools/melee_preview.gd -- --attacker=assassin --target=magi_noviate
-##       [--offset=1,1] [--speed=0.25] [--capture=<dir>]
+##       [--offset=1,1] [--speed=0.25] [--capture=<dir>] [--times=0.2,0.4,...]
 ## `--offset`: the target's anchor from the attacker's, in cells (default 1,0: next to it). `--speed`: slow motion.
 ## `--capture=<dir>` plays one attack, saves a PNG at each strike and shortly after the last one, and quits.
+## `--times`: with --capture, PNGs at these seconds instead (footwork: does a foot on the ground slide?).
 ## It is the game's own playback (UnitEventAnimations over a UnitsView); without a model a unit is its block.
 
 const LIGHTING_SCENE := "res://client/battle/lighting/battle_lighting.tscn"
@@ -44,7 +45,8 @@ func _initialize() -> void:
 	_build_scene(state)
 	Engine.time_scale = float(args.get("speed", "1"))
 	if args.has("capture"):
-		_capture(String(args["capture"]), "melee_%s_%s_%s" % [attacker, target, "_".join(offset)])
+		_capture(String(args["capture"]), "melee_%s_%s_%s" % [attacker, target, "_".join(offset)],
+			String(args.get("times", "")).split_floats(",", false))
 	else:
 		_loop()
 
@@ -61,12 +63,14 @@ func _attack() -> void:
 		DamageDealtEvent.new(ATTACKER_ID, TARGET_ID, 12, false, 0)])
 
 
-func _capture(dir: String, prefix: String) -> void:
+func _capture(dir: String, prefix: String, times: PackedFloat64Array) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	await create_timer(SETTLE_SECONDS).timeout
 	_attack()
-	var moments := _strike_times()
-	moments.append(moments[-1] + AFTER_SECONDS)
+	var moments := PackedFloat32Array(Array(times))
+	if moments.is_empty():
+		moments = _strike_times()
+		moments.append(moments[-1] + AFTER_SECONDS)
 	var images: Array[Image] = []
 	var clock := 0.0
 	for moment in moments:
@@ -76,7 +80,8 @@ func _capture(dir: String, prefix: String) -> void:
 		await RenderingServer.frame_post_draw
 		images.append(root.get_texture().get_image())
 	for i in images.size():  # saved at the end: writing a PNG would stall the attack
-		var path := dir.path_join("%s_%s.png" % [prefix, "after" if i == images.size() - 1 else str(i + 1)])
+		var last := times.is_empty() and i == images.size() - 1
+		var path := dir.path_join("%s_%s.png" % [prefix, "after" if last else str(i + 1)])
 		images[i].save_png(path)
 		print("saved %s (%.3f s)" % [path, moments[i]])
 	quit()
@@ -88,12 +93,14 @@ func _strike_times() -> PackedFloat32Array:
 	var target := _stage.view(TARGET_ID)
 	var visual := _stage.visual_for(ATTACKER_ID)
 	var figure := ModelFigure.create(visual) if visual != null else null  # its own: asking restarts the clip
+	var apart := attacker.position.distance_to(target.position)
 	var timing := FigureTiming.none()
 	if figure != null:
 		root.add_child(figure)
-		timing = figure.play(UnitAction.ATTACK_MELEE)
+		var options := figure.melee_options(UnitAction.ATTACK_MELEE)
+		timing = figure.play(UnitAction.ATTACK_MELEE, MeleeLunge.choose(options, apart, target.figure().hit_volume()))
 		figure.free()
-	return MeleeLunge.plan(timing, attacker.position.distance_to(target.position), attacker.figure().hit_volume(),
+	return MeleeLunge.plan(timing, apart, attacker.figure().hit_volume(),
 		attacker.figure().top_height(), target.figure().hit_volume()).strike_times
 
 

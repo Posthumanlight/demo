@@ -15,6 +15,8 @@ var strike_tips := PackedVector3Array()
 ## Seconds from now when a melee attacker starts its step toward the target, and its step back (-1 = no window).
 var lunge_in := -1.0
 var lunge_out := -1.0
+## The step toward the target the clip's footwork is made for (ClipSpec.step).
+var step := 0.0
 
 
 func _init(p_duration := 0.0, p_impact := 0.0, p_wait := 0.0) -> void:

@@ -105,3 +105,22 @@ func test_a_longer_bump_takes_longer_instead_of_going_faster() -> void:
 	var lunge := MeleeLunge.plan(FigureTiming.none(), 1.5 * sqrt(2.0), _body(0.35), 0.7, _body(0.35))
 	assert_gt(lunge.strike_times[0], MeleeLunge.LUNGE_SECONDS)
 	assert_almost_eq(lunge.strike_times[0], lunge.offset_at(lunge.strike_times[0]) / MeleeLunge.LUNGE_SPEED, 0.0001)
+
+
+## A unit may have several attack clips, each with footwork for its own step: the one nearest to the step needed plays.
+func test_picks_the_clip_made_for_the_nearest_step() -> void:
+	var options: Array[FigureTiming] = []
+	for step: float in [0.0, 0.3, 0.7]:
+		var timing := _timing([[0.4, 0.8]], 0.2, 0.9)
+		timing.step = step
+		options.append(timing)
+	var reach_step := func(distance: float) -> float: return _needed(0.8, distance)
+	for wanted: Array in [[1.0, 0], [1.35, 1], [1.7, 2], [3.0, 2]]:
+		assert_eq(MeleeLunge.choose(options, wanted[0], _body()), wanted[1], "a step of %.2f" % reach_step.call(wanted[0]))
+
+
+func test_one_clip_or_none_needs_no_choice() -> void:
+	var none: Array[FigureTiming] = []
+	assert_eq(MeleeLunge.choose(none, 1.0, _body()), 0)
+	var one: Array[FigureTiming] = [_timing([])]
+	assert_eq(MeleeLunge.choose(one, 1.0, _body()), 0, "a clip without strikes")

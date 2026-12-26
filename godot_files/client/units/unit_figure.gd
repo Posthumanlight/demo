@@ -6,9 +6,15 @@ extends Node3D
 ## its front; UnitView turns it.
 
 
-## Starts `action`. Returns FigureTiming.none() when this figure has nothing to play for it.
-func play(_action: StringName) -> FigureTiming:
+## Starts `action`. Returns FigureTiming.none() when this figure has nothing to play for it. `option`: which of
+## melee_options(action) to play, for a melee attack that has several.
+func play(_action: StringName, _option := 0) -> FigureTiming:
 	return FigureTiming.none()
+
+
+## The timing of every clip this figure could play for a melee attack, in the order `play` counts them (empty = no choice).
+func melee_options(_action: StringName) -> Array[FigureTiming]:
+	return []
 
 
 ## Loops the move action while moving, back to idle after.

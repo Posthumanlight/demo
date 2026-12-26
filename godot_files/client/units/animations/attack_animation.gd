@@ -1,10 +1,11 @@
 class_name AttackAnimation
 extends EventAnimation
-## AttackEvent: the attacker turns to the target and plays its attack. At the clip's impact a ranged attacker
-## plays its shot VFX (BattleVfx: its own, else the default shot) and playback moves on to the damage when it
-## lands. In melee the target turns to its attacker, which steps in so that each strike of its clip touches the target
-## (MeleeLunge), with the impact VFX (if any) at the contact point; playback moves on to the damage at the last strike
-## while the attacker steps back on its own. The attacker's clip finishes on its own, as a cast does.
+## AttackEvent: the attacker turns to the target and plays its attack. At the clip's impact a ranged attacker plays
+## its shot VFX (BattleVfx: its own, else the default shot) and playback moves on to the damage when it lands. In
+## melee the target turns to its attacker, which steps in so that each strike of its clip touches the target
+## (MeleeLunge; with several attack clips, the one whose footwork fits that step best), with the impact VFX (if any)
+## at the contact point; playback moves on to the damage at the last strike while the attacker steps back on its own.
+## The attacker's clip finishes on its own, as a cast does.
 
 var vfx: BattleVfx
 
@@ -26,7 +27,11 @@ func play(event: BattleEvent) -> void:
 		return
 	attacker.face(target.position)
 	var action := UnitAction.ATTACK_MELEE if attack.is_melee else UnitAction.ATTACK_RANGED
-	var timing := attacker.figure().play(action)
+	var option := 0
+	if attack.is_melee:
+		var apart := Vector2(target.position.x - attacker.position.x, target.position.z - attacker.position.z).length()
+		option = MeleeLunge.choose(attacker.figure().melee_options(action), apart, target.figure().hit_volume())
+	var timing := attacker.figure().play(action, option)
 	var effect := vfx.attack_vfx(stage.visual_for(attack.attacker_id), action)
 	var tint := stage.vfx_tint(attack.attacker_id)
 	if attack.is_melee:

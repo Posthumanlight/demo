@@ -9,7 +9,7 @@ var calls: Array[String] = []
 var timing := FigureTiming.new(0.05, 0.02, 0.05)
 
 
-func play(action: StringName) -> FigureTiming:
+func play(action: StringName, _option := 0) -> FigureTiming:
 	calls.append(String(action))
 	return timing
 

@@ -24,6 +24,9 @@ extends Resource
 ## strike and back right after the last.
 @export_range(-1.0, 1.0) var lunge_in: float = -1.0
 @export_range(-1.0, 1.0) var lunge_out: float = -1.0
+## Melee only. The step toward the target (board metres) the clip's footwork is made for: its feet walk that far while the
+## board moves the figure. See UnitVisualDef.attack_steps.
+@export var step: float = 0.0
 
 
 func end_seconds(clip_length: float) -> float:

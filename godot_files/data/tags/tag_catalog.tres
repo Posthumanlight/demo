@@ -10,6 +10,13 @@ display_name = "Infantry"
 category = &"type"
 description = "Soldiers on foot."
 
+[sub_resource type="Resource" id="tag_cavalry"]
+script = ExtResource("2_tag")
+id = &"cavalry"
+display_name = "Cavalry"
+category = &"type"
+description = "Mounted soldiers."
+
 [sub_resource type="Resource" id="tag_vehicle"]
 script = ExtResource("2_tag")
 id = &"vehicle"
@@ -130,4 +137,4 @@ description = "Fires without line of sight; others still need line of sight to h
 
 [resource]
 script = ExtResource("1_catalog")
-tags = Array[ExtResource("2_tag")]([SubResource("tag_infantry"), SubResource("tag_vehicle"), SubResource("tag_aircraft"), SubResource("tag_walker"), SubResource("tag_titan"), SubResource("tag_human"), SubResource("tag_veteran"), SubResource("tag_ignores_zoc"), SubResource("tag_attack"), SubResource("tag_melee"), SubResource("tag_ranged"), SubResource("tag_ignores_line_of_sight"), SubResource("tag_always_visible"), SubResource("tag_blocks_sight"), SubResource("tag_never_blocks_sight"), SubResource("tag_towering"), SubResource("tag_artillery")])
+tags = Array[ExtResource("2_tag")]([SubResource("tag_infantry"), SubResource("tag_cavalry"), SubResource("tag_vehicle"), SubResource("tag_aircraft"), SubResource("tag_walker"), SubResource("tag_titan"), SubResource("tag_human"), SubResource("tag_veteran"), SubResource("tag_ignores_zoc"), SubResource("tag_attack"), SubResource("tag_melee"), SubResource("tag_ranged"), SubResource("tag_ignores_line_of_sight"), SubResource("tag_always_visible"), SubResource("tag_blocks_sight"), SubResource("tag_never_blocks_sight"), SubResource("tag_towering"), SubResource("tag_artillery")])

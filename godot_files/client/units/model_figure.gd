@@ -57,15 +57,42 @@ func _ready() -> void:
 	play(UnitAction.IDLE)
 
 
-func play(action: StringName) -> FigureTiming:
+func play(action: StringName, option := 0) -> FigureTiming:
 	if _dead or _player == null:
 		return FigureTiming.none()
-	var spec := ClipResolver.resolve(_def, action, _available)
-	if spec == null:
+	var specs := _specs(action)
+	if specs.is_empty():
 		return FigureTiming.none()
+	var spec := specs[clampi(option, 0, specs.size() - 1)]
 	_start(spec)
 	if action == UnitAction.DEATH:
 		_dead = true
+	return _timing_of(spec)
+
+
+func melee_options(action: StringName) -> Array[FigureTiming]:
+	var options: Array[FigureTiming] = []
+	if not _dead and _player != null:
+		for spec in _specs(action):
+			options.append(_timing_of(spec))
+	return options
+
+
+## The clips for `action` that the model has: the resolved one, then the melee attack's clips for longer steps.
+func _specs(action: StringName) -> Array[ClipSpec]:
+	var specs: Array[ClipSpec] = []
+	var spec := ClipResolver.resolve(_def, action, _available)
+	if spec == null:
+		return specs
+	specs.append(spec)
+	if action == UnitAction.ATTACK_MELEE:
+		for further in _def.attack_steps:
+			if _available.has(String(further.clip)):
+				specs.append(further)
+	return specs
+
+
+func _timing_of(spec: ClipSpec) -> FigureTiming:
 	var seconds := spec.played_seconds(_player.get_animation(spec.clip).length)
 	var timing := FigureTiming.new(seconds, seconds * spec.impact_share(), seconds * spec.wait)
 	for strike in spec.strikes:
@@ -73,6 +100,7 @@ func play(action: StringName) -> FigureTiming:
 	if spec.lunge_in >= 0.0 and spec.lunge_out >= 0.0:
 		timing.lunge_in = seconds * spec.lunge_in
 		timing.lunge_out = seconds * spec.lunge_out
+	timing.step = spec.step
 	return timing
 
 

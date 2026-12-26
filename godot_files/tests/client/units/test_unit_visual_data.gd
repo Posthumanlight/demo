@@ -10,7 +10,7 @@ const MAX_TEXTURE_SIZE := 1024
 ## Hit shapes are read on every melee attack.
 const MAX_HURT_CAPSULES := 16
 ## Units that ship with a 3D model (docs/art/unit-models.md).
-const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"magi_synesis", &"assassin"]
+const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"magi_synesis", &"assassin", &"katafractes"]
 
 
 func _models() -> PackedStringArray:
@@ -106,6 +106,27 @@ func test_every_visual_belongs_to_a_unit_at_the_mirrored_path() -> void:
 				String(units[visual.unit_id]).trim_prefix(ContentIndex.UNITS_ROOT), "mirrored path")
 
 
+## Every clip spec of a visual by a label for messages: one per action, then the melee attack's clips for longer steps.
+func _specs(visual: UnitVisualDef) -> Dictionary:
+	var specs := {}
+	for action: StringName in visual.clips:
+		specs[String(action)] = visual.clips[action]
+	for spec in visual.attack_steps:
+		specs["attack_steps %.2f" % spec.step] = spec
+	return specs
+
+
+## Clips for longer steps are in order, after the one in `clips`, and have strikes to choose them by.
+func test_attack_steps_are_in_order() -> void:
+	for path in _visual_paths():
+		var visual: UnitVisualDef = load(path)
+		var previous := -INF
+		for spec in visual.melee_specs() if not visual.attack_steps.is_empty() else []:
+			assert_gt(spec.step, previous, path)
+			assert_gt(spec.strikes.size(), 0, path)
+			previous = spec.step
+
+
 func test_every_visual_clip_exists_and_core_actions_resolve() -> void:
 	for path in _visual_paths():
 		var visual: UnitVisualDef = load(path)
@@ -119,8 +140,9 @@ func test_every_visual_clip_exists_and_core_actions_resolve() -> void:
 			continue
 		var player := players[0] as AnimationPlayer
 		var available := player.get_animation_list()
-		for action: StringName in visual.clips:
-			var spec: ClipSpec = visual.clips[action]
+		var specs := _specs(visual)
+		for action: String in specs:
+			var spec: ClipSpec = specs[action]
 			assert_true(available.has(String(spec.clip)), "%s: %s -> missing clip '%s'" % [path, action, spec.clip])
 			assert_gt(spec.speed, 0.0, "%s: %s speed" % [path, action])
 		for action in [UnitAction.IDLE, UnitAction.MOVE, UnitAction.ATTACK_RANGED, UnitAction.HIT, UnitAction.DEATH]:
@@ -145,8 +167,9 @@ func test_magi_noviate_shoots_fireballs() -> void:
 func test_every_lunge_window_holds_the_strikes_in_order() -> void:
 	for path in _visual_paths():
 		var visual: UnitVisualDef = load(path)
-		for action: StringName in visual.clips:
-			var spec: ClipSpec = visual.clips[action]
+		var specs := _specs(visual)
+		for action: String in specs:
+			var spec: ClipSpec = specs[action]
 			var label := "%s: %s" % [path, action]
 			assert_eq(spec.lunge_in < 0.0, spec.lunge_out < 0.0, "%s: lunge_in and lunge_out together" % label)
 			var previous := maxf(spec.lunge_in, 0.0)
@@ -191,11 +214,11 @@ func test_every_melee_attack_has_strikes_at_body_height() -> void:
 	assert_gt(_melee_visuals().size(), 0)
 	for path in _melee_visuals():
 		var visual: UnitVisualDef = load(path)
-		var spec: ClipSpec = UnitAction.lookup(visual.clips, UnitAction.ATTACK_MELEE)
-		assert_gt(spec.strikes.size(), 0, "%s: run tools/measure_unit_contact.gd" % path)
 		var measurer := ContactMeasurer.open(visual, self)
-		for strike in spec.strikes:
-			assert_between(strike.tip.y * measurer.board_scale(), 0.3, 1.2, "%s: height at %.3f" % [path, strike.at])
+		for spec in visual.melee_specs():
+			assert_gt(spec.strikes.size(), 0, "%s: run tools/measure_unit_contact.gd" % path)
+			for strike in spec.strikes:
+				assert_between(strike.tip.y * measurer.board_scale(), 0.3, 1.2, "%s: height at %.3f" % [path, strike.at])
 		measurer.model.free()
 
 
@@ -204,9 +227,10 @@ func test_every_strike_matches_the_model() -> void:
 	for path in _visual_paths():
 		var visual: UnitVisualDef = load(path)
 		var measurer := ContactMeasurer.open(visual, self)
-		for action: StringName in visual.clips:
-			for strike in visual.clips[action].strikes:
-				measurer.pose(visual.clips[action], strike.at)
+		var specs := _specs(visual)
+		for action: String in specs:
+			for strike: StrikeMark in specs[action].strikes:
+				measurer.pose(specs[action], strike.at)
 				for point: Vector3 in [strike.base, strike.tip]:
 					assert_lt(measurer.distance_to_model(point) * measurer.board_scale(), 0.02,
 						"%s: %s at %.3f" % [path, action, strike.at])
@@ -273,3 +297,43 @@ func test_magi_synesis_casts_with_the_staff_in_her_hand() -> void:
 	assert_not_null(shot)
 	if shot != null:
 		assert_eq(shot.id, &"fireball")
+
+
+## The Katafractes is a rider and his horse in one skinned mesh, because the game reads one skeleton and one body
+## (docs/art/unit-models.md, Mounted units). His lance follows his right hand and strikes once.
+func test_katafractes_rides_with_a_lance() -> void:
+	var units: Dictionary = ContentIndex.paths_by_stem(ContentIndex.UNITS_ROOT).value
+	assert_true(units.has(&"katafractes"), "no unit file")
+	if not units.has(&"katafractes"):
+		return
+	var visual := UnitVisualCatalog.load_default().visual_for(load(units[&"katafractes"]))
+	assert_not_null(visual)
+	if visual == null:
+		return
+	var model: Node = autofree(visual.scene.instantiate())
+	assert_eq(model.find_children("*", "Skeleton3D", true, false).size(), 1, "one skeleton")
+	var skinned := model.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: MeshInstance3D) -> bool: return mesh.skin != null)
+	assert_eq(skinned.size(), 1, "one body")
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	assert_eq(skeleton.get_bone_name(skeleton.get_bone_parent(skeleton.find_bone("rider_hips"))), "spine2", "in the saddle")
+	var lance := model.find_child("Lance", true, false) as MeshInstance3D
+	assert_not_null(lance, "a mesh of its own")
+	if lance != null:
+		var holder := lance.get_parent() as BoneAttachment3D
+		assert_not_null(holder, "the lance follows a bone")
+		if holder != null:
+			assert_eq(holder.bone_name, "rider_hand.R")
+	var player := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var clips := {
+		UnitAction.IDLE: &"Idle_Mounted", UnitAction.MOVE: &"Run_Mounted", UnitAction.ATTACK_MELEE: &"Attack_Lance",
+		UnitAction.HIT: &"Hit_Mounted", UnitAction.DEATH: &"Death_Mounted",
+	}
+	for action: StringName in clips:
+		var spec := ClipResolver.resolve(visual, action, player.get_animation_list())
+		assert_not_null(spec, String(action))
+		if spec != null:
+			assert_eq(spec.clip, clips[action])
+	assert_gt(visual.attack_steps.size(), 0, "footwork for longer steps")
+	for spec in visual.melee_specs():
+		assert_eq(spec.strikes.size(), 1, "one heavy thrust")

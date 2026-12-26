@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="UnitVisualDef" format=3]
+
+[ext_resource type="Script" path="res://client/units/clip_spec.gd" id="1_clip"]
+[ext_resource type="PackedScene" uid="uid://b3chxylhpeso2" path="res://assets/units/f0_empire/t5_katafractes/katafractes.glb" id="2_model"]
+[ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_visual"]
+[ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="4_body"]
+[ext_resource type="Script" path="res://client/units/contact/strike_mark.gd" id="5_strike"]
+
+[sub_resource type="Resource" id="clip_idle"]
+script = ExtResource("1_clip")
+clip = &"Idle_Mounted"
+loop = true
+
+[sub_resource type="Resource" id="clip_move"]
+script = ExtResource("1_clip")
+clip = &"Run_Mounted"
+loop = true
+
+[sub_resource type="Resource" id="strike_near"]
+script = ExtResource("5_strike")
+at = 0.4595
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_near")])
+lunge_in = 0.2973
+lunge_out = 0.6216
+step = 0.04
+
+[sub_resource type="Resource" id="strike_025"]
+script = ExtResource("5_strike")
+at = 0.375
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack_025"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance_025"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_025")])
+lunge_in = 0.2292
+lunge_out = 0.5
+step = 0.25
+
+[sub_resource type="Resource" id="strike_045"]
+script = ExtResource("5_strike")
+at = 0.3878
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack_045"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance_045"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_045")])
+lunge_in = 0.2245
+lunge_out = 0.5102
+step = 0.45
+
+[sub_resource type="Resource" id="strike_067"]
+script = ExtResource("5_strike")
+at = 0.3878
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack_067"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance_067"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_067")])
+lunge_in = 0.2245
+lunge_out = 0.5102
+step = 0.67
+
+[sub_resource type="Resource" id="strike_105"]
+script = ExtResource("5_strike")
+at = 0.3684
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack_105"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance_105"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_105")])
+lunge_in = 0.193
+lunge_out = 0.4737
+step = 1.05
+
+[sub_resource type="Resource" id="strike_135"]
+script = ExtResource("5_strike")
+at = 0.3684
+base = Vector3(-0.515, 1.775, -0.095)
+tip = Vector3(-0.061, 1.343, 2.015)
+
+[sub_resource type="Resource" id="clip_attack_135"]
+script = ExtResource("1_clip")
+clip = &"Attack_Lance_135"
+strikes = Array[ExtResource("5_strike")]([SubResource("strike_135")])
+lunge_in = 0.193
+lunge_out = 0.4737
+step = 1.35
+
+[sub_resource type="Resource" id="clip_hit"]
+script = ExtResource("1_clip")
+clip = &"Hit_Mounted"
+
+[sub_resource type="Resource" id="clip_death"]
+script = ExtResource("1_clip")
+clip = &"Death_Mounted"
+
+[sub_resource type="Resource" id="hurt_body"]
+script = ExtResource("4_body")
+bones = PackedStringArray("frontToe.R", "frontUpr.L", "rearLwr.R", "rider_shin.R", "rider_thigh.L", "rider_hips", "head", "rider_head")
+from = PackedVector3Array(0.041, 0.03, 0.052, -0.297, -0.386, -0.077, 0.196, -0.08, 0.826, -0.333, 0.058, 0.391, 0.221, 0.228, 0.282, 0, 0.122, 0.883, -0.007, 0.349, -0.5, 0.003, 0.052, 0.015)
+to = PackedVector3Array(0.306, 0.031, 0.066, -0.047, -0.386, -0.047, 0.196, -0.08, 0.826, -0.333, 0.058, 0.391, 0.221, 0.228, 0.282, 0, 0.122, 0.883, -0.007, 0.349, -0.5, 0.003, 0.052, 0.015)
+radii = PackedFloat32Array(0.081, 0.107, 0.423, 0.349, 0.432, 0.32, 0.752, 0.114)
+
+[resource]
+script = ExtResource("3_visual")
+unit_id = &"katafractes"
+scene = ExtResource("2_model")
+height = 1.78
+clips = Dictionary[StringName, ExtResource("1_clip")]({
+&"attack": SubResource("clip_attack"),
+&"death": SubResource("clip_death"),
+&"hit": SubResource("clip_hit"),
+&"idle": SubResource("clip_idle"),
+&"move": SubResource("clip_move")
+})
+attack_steps = Array[ExtResource("1_clip")]([SubResource("clip_attack_025"), SubResource("clip_attack_045"), SubResource("clip_attack_067"), SubResource("clip_attack_105"), SubResource("clip_attack_135")])
+hurt_body = SubResource("hurt_body")

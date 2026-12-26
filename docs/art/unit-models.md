@@ -81,6 +81,21 @@ target back a little, and at the last one its `hit` clip and the damage number s
 should recoil at once: skip a slow start with `from_seconds`. A unit without strikes, or without a model, bumps the target
 with its own front.
 
+### Footwork: units whose feet must walk the step
+
+The board moves the whole figure toward its target and back, 0 to about 1.4 m, depending on the target's size and side. An
+infantryman's clip strides anyway and hides it; a standing horse visibly slides. Such a unit gets several attack clips, each with
+footwork for its own step length:
+
+- `clips` holds the shortest, `attack_steps` the others in order. Each `ClipSpec` says which `step` (board metres) its feet walk,
+  and has its own `strikes`, `lunge_in` and `lunge_out`. `MeleeLunge.choose` plays the one nearest to the step the strike needs, so
+  0.2–0.3 m between them is enough.
+- The feet have to follow the board's own movement: `smoothstep` from `lunge_in` to the strike, still until `lunge_out`, `smoothstep`
+  back to the clip's end. A foot on the ground moves backwards in the clip by as much as the board moves forward. `Footwork` in
+  `raw_assets/f0_empire/units/t5_katafractes_build.py` does it for a horse.
+- `test_katafractes_steps_instead_of_sliding` lets a standing hoof slide at most 0.1 m, against targets of every size and side.
+- Look at it with `melee_preview.gd ... --capture=<dir> --times=0.3,0.45,0.6,0.9,1.2`.
+
 ## Editing a model in Blender (weapons, new clips)
 
 When a Meshy export needs more than import settings (a held weapon, a clip Meshy doesn't have), edit it with a
@@ -122,6 +137,28 @@ Two things to know about Blender: clips that aren't the current one are lost whe
 fake user; and a Decimate modifier ruins turned shapes (shafts, mouldings), so rebuild those from their measured profile and
 decimate only the rest.
 
+## Mounted units
+
+A rider and his mount are **one model**: one skeleton, one skinned mesh with a material each, one AnimationPlayer. The game reads
+one of each (`ModelFigure`, `ContactMeasurer`). `raw_assets/f0_empire/units/t5_katafractes_build.py` builds one from a rigged
+horse, a static rider and a weapon; start from it for the next one.
+
+1. **Scale the mount to the rider**, who keeps the infantry's 1.9 m, and set the visual's `height` so that he is as big as they are
+   (board metres per model metre as for infantry, about 0.685). A horse needs a 2x2 footprint.
+2. **Rig the rider standing**: his own bones (`rider_*`), Blender's bone heat for the weights, then rules by region: arms and trunk
+   never share weights, helmet, hands and boots are rigid, a skirt follows the thigh of its side but hangs from the hips at the back.
+3. **Seat him**: hips on the saddle, feet in the stirrups by a two-bone solve, and make that the rest pose. Then hang `rider_hips` on the
+   mount's bone under the saddle and join the meshes.
+4. **Script his clips over the mount's own.** `Rig` holds a pose as one matrix per bone; `ride_on` puts him into any pose of the
+   horse (his back absorbs most of its tilt, a `Ride` says where the lance is and how he leans), `shift_body` moves the horse's
+   body over planted hooves for clips the export lacks (attack, hit).
+5. **Give the free hand something to do.** A hand held out as if on the reins looks empty. `HAND_SPOTS` names places on the mount's
+   skin; `rest_hand` lays the palm on one and it follows that skin through the clip. On a neck the palm goes on the side: flat on
+   top, the wrist bends by 90 degrees. The horse's head is 0.3 m out of an upright rider's reach.
+6. **Let the script check itself.** It fails when the lance goes through horse or rider, when a hand misses its place, when the
+   rider's skin stretches more than 15 cm (blend arm and trunk over a few rows at the armpits), or when the lowest point leaves the ground by more than 3 cm. Edits of the raw mesh (closing the fingers) need a limit on
+   every side: one without a lower limit also bent the boots, and only a render showed it.
+
 ## Example: Magi Noviate (`f0_empire/t2_magi_noviate`)
 
 4,133 triangles, 21 bones, one 2048² texture (imported at 1024²). Clips: idle `Idle_12`, move `Running` ×1.5,
@@ -154,6 +191,21 @@ thrust, reaching 0.97, and at 0.569, the left stab, reaching 1.13; `lunge_in` 0.
 left stab's hold), hit `Sword_Parry_Backward_4` from 0.08 s ×1.5 (so that it recoils at once),
 death `dying_backwards` ×1.4 (≈ 1.55 s). Unused: `Walking`, `Sneaky_Walk`. `dying_backwards` carries root motion: the
 body falls about ⅔ of a cell back from its spot. This is accepted, and nothing strips it.
+
+## Example: Katafractes (`f0_empire/t5_katafractes`)
+
+The first mounted unit: 7,296 triangles (horse 3,000, rider 4,000, lance 296), 47 bones (28 of the horse, 19 of the rider), textures
+1024² for horse and rider and 512² for the lance, no normal maps. Built by `t5_katafractes_build.py` from `t5_Katafractes_horse.glb`,
+`_human.glb` and `_weapon.glb` into `t5_katafractes_mounted.glb` (the copy in `assets/`). The horse is enlarged 1.30 times. The lance
+(2.2 m, its handle slimmed to 5 cm) is bone-parented to `rider_hand.R`; the right hand's fingers are closed in the mesh, without bones; the left
+hand is half open and rests on the saddle's pommel (`HAND_SPOT` in the script; `"neck"` lays it on the horse's neck in the idle).
+Clips, at 30 fps: idle `Idle_Mounted` (the horse's `horse_Idle`), move `Run_Mounted` (its `Running`), six attacks, `Attack_Lance` (a
+stomp, for a step of 0.04) and `Attack_Lance_025` to `_135` (1.2–1.9 s; *Footwork* above): the forelegs rise as the horse gathers,
+the hind legs push, the forelegs land with the thrust, which reaches 1.38, and it steps back in diagonal pairs; hit `Hit_Mounted` (0.6 s), death
+`Death_Mounted` (1.5 s). The horse's only death clip was a wolf's (`wolf_dead`): the script blends into it from the idle, keeps it on the
+ground and throws the rider off over the horse's back, lance in hand. The body stays in its cells; an outstretched hand and the lance's tip
+reach a little past them. The build log prints each attack's `step`, `lunge_in`, strike and `lunge_out` (lines with `CLIP`): copy them into the
+visual when they change.
 
 ## Heroes on the adventure map
 
