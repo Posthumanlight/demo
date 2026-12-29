@@ -18,7 +18,7 @@ Data:
 Tier 3
 Legionaries >
 Tier 4
-Assassin|Imperial knife-fighter who closes fast and strikes with twin daggers|Melee striker|infantry, human|none (basic melee attack) >
+Assassins|Imperial knife-fighter who closes fast and strikes with twin daggers|Melee striker|infantry, human|none (basic melee attack) > Blackblades / 
 Data:
 `data/units/f0_empire/t4_assassin/assassin.tres`; visual: `client/units/visuals/f0_empire/t4_assassin/`.
 Tier 5 
@@ -26,6 +26,6 @@ Katafractes|Armoured lancer on an armoured horse, who charges home with one heav
 Data:
 `data/units/f0_empire/t5_katafractes/katafractes.tres` (2x2; hp 55, attack 22, defence 45, movement 8, speed 9: placeholders); visual: `client/units/visuals/f0_empire/t5_katafractes/`.
 Tier 6.
-Archimagos >
+Archimagos > 
 Tier 7.
 Palatines > |

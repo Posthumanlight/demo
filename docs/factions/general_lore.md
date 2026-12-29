@@ -1,0 +1,2 @@
+# Introduction
+Somewhere in the multiverse, stands impossibly large and bright structure. Under its presence, the univeses around it fall and bleed into the void. In it, the remnants of cilivizations are struggling and fighting to survive.
