@@ -78,7 +78,7 @@ func show_grid(on: bool) -> void:
 ## A match on the map on screen.
 func play() -> void:
 	var screen: MatchScreen = (load(MATCH_SCENE) as PackedScene).instantiate()
-	screen.setup(map, _rules)
+	screen.setup(map, _rules, randi())
 	change_scene.call(screen)
 
 

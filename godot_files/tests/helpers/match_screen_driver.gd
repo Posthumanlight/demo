@@ -9,11 +9,12 @@ var screen: MatchScreen
 var _test: GutTest
 
 
-## Puts a match on this map on screen; its first curtain is up.
-func _init(test: GutTest, map: AdventureMapDef, rules: AdventureRules) -> void:
+## Puts a match on this map on screen; its first curtain is up. `screens`: other windows than the shipped ones.
+func _init(test: GutTest, map: AdventureMapDef, rules: AdventureRules, screens: InteractionScreens = null) -> void:
 	_test = test
 	screen = SCENE.instantiate()
 	screen.setup(map, rules)
+	screen.screens = screens
 	test.add_child_autofree(screen)
 	heroes().step_seconds = 0.002
 
@@ -48,12 +49,15 @@ func text() -> String:
 	return UiDriver.text_of(screen)
 
 
-## The open window, menu or question; null without one.
+## The window, menu or question the player sees; null without one. Of two, the one in front.
 func window() -> ModalPanel:
-	for found in screen.find_children("*", "CanvasLayer", true, false):
-		if found is ModalPanel and not found.is_queued_for_deletion():
-			return found
-	return null
+	var seen: Array = windows()
+	return seen.back() if not seen.is_empty() else null
+
+
+func windows() -> Array:
+	return screen.find_children("*", "CanvasLayer", true, false).filter(func(found: CanvasLayer) -> bool:
+		return found is ModalPanel and found.visible and not found.is_queued_for_deletion())
 
 
 func press(button_text: String) -> void:
@@ -78,10 +82,14 @@ func end_turn() -> void:
 ## Waits until nothing moves any more, or a window waits for the player.
 func settle() -> void:
 	for i in 2000:
-		if not screen.is_busy() or window() != null:
+		if not screen.is_busy() or (window() != null and not _is_acting(window())):
 			break
 		await _test.wait_process_frames(1)
 	await _test.wait_process_frames(2)
+
+
+static func _is_acting(panel: ModalPanel) -> bool:
+	return panel is InteractionScreen and (panel as InteractionScreen).is_acting()
 
 
 ## Brings a tile to the middle of the screen, close up, and taps what is seen there, `height` tiles above its ground. Things in

@@ -96,6 +96,8 @@ func test_stock_counts_with_events() -> void:
 	assert_eq(_hud.shown_amount(&"gold"), 2500)
 	await player.play([IncomePaidEvent.new(1, {&"gold": 500, &"food": 10})])
 	assert_eq([_hud.shown_amount(&"gold"), _hud.shown_amount(&"food")], [3000, 60])
+	await player.play([ResourcesPaidEvent.new(1, {&"gold": 1000}), ResourcesPaidEvent.new(2, {&"gold": 500})])
+	assert_eq(_hud.shown_amount(&"gold"), 2000, "only what this player pays")
 
 
 func test_hero_list_and_panel() -> void:

@@ -116,6 +116,10 @@ func register_animations(player: EventPlayer) -> void:
 	player.register(ResourceGainedEvent.TYPE, func(event: ResourceGainedEvent) -> void:
 		if event.player == _player:
 			_resources.add(event.resource, event.amount))
+	player.register(ResourcesPaidEvent.TYPE, func(event: ResourcesPaidEvent) -> void:
+		if event.player == _player:
+			for resource in event.amounts:
+				_resources.add(resource, -event.amounts[resource]))
 	player.register(IncomePaidEvent.TYPE, func(event: IncomePaidEvent) -> void:
 		if event.player == _player:
 			for resource in event.amounts:

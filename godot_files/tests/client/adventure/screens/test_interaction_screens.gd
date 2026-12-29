@@ -2,7 +2,7 @@ extends GutTest
 ## The windows that open when a hero arrives somewhere (docs/ui/match-screen.md §4).
 
 ## Opened by the game itself, not by an object's data.
-const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom"]
+const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom", &"talents"]
 
 var _rules := AdventureRules.load_default()
 var _screens := InteractionScreens.load_default()
@@ -52,6 +52,31 @@ func test_a_guard_names_its_army() -> void:
 	ArmyFixtures.set_army(_context.state.map.guards[0], [[&"assassin", 12]])
 	var text := UiDriver.text_of(await _open(&"guard"))
 	assert_string_contains(text, "Aurelia meets Assassin x12 (strength 300).")
+
+
+func test_training_tells_what_was_gained() -> void:
+	_context.experience = 500
+	assert_string_contains(UiDriver.text_of(await _open(&"training_ground")), "Aurelia gains 500 experience.")
+	_context.experience = 0
+	assert_string_contains(UiDriver.text_of(await _open(&"training_ground")), "Aurelia gains nothing.")
+
+
+func test_talents_are_listed() -> void:
+	assert_string_contains(UiDriver.text_of(await _open(&"talents")), "Known: none")
+	_context.state.hero(1).learn(&"logistics_1")
+	_context.state.hero(1).learn(&"learning_1")
+	var text := UiDriver.text_of(await _open(&"talents"))
+	assert_string_contains(text, "Aurelia, level 1")
+	assert_string_contains(text, "Known: %s, %s" % [_rules.talent(&"logistics_1").display_name,
+			_rules.talent(&"learning_1").display_name])
+
+
+func test_what_a_place_offers() -> void:
+	_context.object_id = MatchFixtures.MARKET
+	assert_is(_context.offer(TradeEffect), TradeEffect)
+	assert_null(_context.offer(HireEffect))
+	_context.object_id = 0
+	assert_null(_context.offer(TradeEffect))
 
 
 func test_meeting_names_the_other_hero() -> void:

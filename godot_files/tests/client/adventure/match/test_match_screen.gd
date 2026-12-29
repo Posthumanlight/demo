@@ -15,6 +15,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	# A function that is still held when the engine shuts down crashes it.
+	OrderingWindow.order = Callable()
 	_fixture.restore()
 	await wait_process_frames(1)
 
@@ -222,3 +224,88 @@ func test_player_colours_are_easy_to_tell_apart() -> void:
 			var a := palette.colors[i]
 			var b := palette.colors[j]
 			assert_gt(Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length(), 0.5, "players %d and %d" % [j + 1, i + 1])
+
+
+## At the market, whose window has one button that gives `order`.
+func _at_the_ordering_window(order: Callable) -> void:
+	_play.screen.free()
+	OrderingWindow.order = order
+	_play = MatchScreenDriver.new(self, MatchFixtures.three_homes(_rules), _rules, OrderingWindow.screens())
+	await _play.start_turn()
+	_play.state().hero(1).cell = Vector2i(2, 7)
+	await _play.tap(Vector2i(3, 6))
+	await _play.tap(Vector2i(3, 6))
+	await _play.settle()
+	assert_is(_play.window(), OrderingWindow)
+
+
+static func _sell_metal(context: InteractionContext) -> AdventureOrder:
+	return TradeOrder.new(context.player, context.hero_id, context.object_id, &"metals", &"gold", 1)
+
+
+func test_a_window_gives_an_order() -> void:
+	await _at_the_ordering_window(_sell_metal)
+	var before := _play.state().player(1).amount(&"gold")
+	await _play.press("Order")
+	await _play.settle()
+	assert_eq(_play.state().player(1).amount(&"metals"), 9)
+	assert_gt(_play.state().player(1).amount(&"gold"), before)
+	assert_eq([_play.hud().shown_amount(&"metals"), _play.hud().shown_amount(&"gold")],
+			[9, _play.state().player(1).amount(&"gold")], "the stock behind the window counts along")
+	assert_not_null(_play.window(), "it stays open for the next one")
+	await _play.press("Order")
+	await _play.settle()
+	assert_eq(_play.state().player(1).amount(&"metals"), 8)
+	assert_eq(OrderingWindow.results, [true, true] as Array[bool])
+
+
+## The order is a walk, which takes its time.
+func test_a_busy_window_ignores_everything() -> void:
+	await _at_the_ordering_window(func(context: InteractionContext) -> AdventureOrder:
+		return MoveHeroOrder.new(context.player, context.hero_id, [Vector2i(4, 8), Vector2i(5, 8)]))
+	_play.heroes().step_seconds = 0.2
+	var orders := _play.screen.adventure.log.size()
+	await _play.press("Order")
+	var window := _play.window()
+	UiDriver.press(UiDriver.button(window, "Order"))
+	UiDriver.press(UiDriver.button(window, "Close"))
+	UiDriver.escape(get_viewport())
+	window.close()
+	await wait_process_frames(2)
+	assert_eq(_play.window(), window, "still there")
+	assert_true(_play.screen.is_busy())
+	await _play.settle()
+	assert_eq(_play.screen.adventure.log.size(), orders + 1)
+	assert_eq(_play.state().hero(1).cell, Vector2i(5, 8))
+	await _play.press("Close")
+	await _play.settle()
+	assert_null(_play.window(), "now it can be closed")
+	assert_false(_play.screen.is_busy())
+
+
+func test_a_refused_order_says_why() -> void:
+	await _at_the_ordering_window(func(context: InteractionContext) -> AdventureOrder:
+		return TradeOrder.new(context.player, context.hero_id, context.object_id, &"metals", &"gold", 5000))
+	await _play.press("Order")
+	assert_string_contains(UiDriver.text_of(_play.window()), "Can't pay the cost")
+	assert_eq(OrderingWindow.results, [false] as Array[bool])
+	OrderingWindow.order = _sell_metal
+	await _play.press("Order")
+	assert_false(UiDriver.text_of(_play.window()).contains("Can't pay the cost"))
+
+
+func test_leaving_with_an_open_window_is_safe() -> void:
+	await _at_the_ordering_window(func(context: InteractionContext) -> AdventureOrder:
+		return MoveHeroOrder.new(context.player, context.hero_id, [Vector2i(4, 8)]))
+	_play.heroes().step_seconds = 0.2
+	await _play.press("Order")
+	_play.screen.free()
+	await wait_process_frames(5)
+	pass_test("no error")
+
+
+func test_every_match_has_its_own_seed() -> void:
+	var screen: MatchScreen = MatchScreenDriver.SCENE.instantiate()
+	screen.setup(MatchFixtures.three_homes(_rules), _rules, 77)
+	add_child_autofree(screen)
+	assert_eq(screen.adventure.state.seed, 77)

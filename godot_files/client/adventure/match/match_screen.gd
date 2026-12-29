@@ -11,10 +11,12 @@ const TURN_DISTANCE := 26.0
 ## The live match and the services that run it (read-only for anything outside the sim).
 var adventure: AdventureMatch
 var services: AdventureServices
+## Every window; tests put their own here before the screen enters the tree.
+var screens: InteractionScreens
 ## Goes back to the map preview; tests put their own here.
 var leave: Callable = func() -> void: get_tree().change_scene_to_file(PREVIEW_SCENE)
 
-var _screens: InteractionScreens
+var _match_seed := 0
 
 @onready var hot_seat: HotSeat = $HotSeat
 @onready var _heroes: HeroesView = $Heroes
@@ -24,24 +26,27 @@ var _screens: InteractionScreens
 @onready var _controller: HeroController = $Controller
 
 
-## Call it before the screen enters the tree. The map must have a start position (StartPlaces.regions).
-func setup(match_map: AdventureMapDef, rules: AdventureRules) -> void:
+## Call it before the screen enters the tree. The map must have a start position (StartPlaces.regions). `match_seed`: another one
+## for every match (AdventureMatchFactory.new_state).
+func setup(match_map: AdventureMapDef, rules: AdventureRules, match_seed := 0) -> void:
 	map = match_map
 	_rules = rules
+	_match_seed = match_seed
 
 
 func _ready() -> void:
 	super()
 	services = AdventureServices.create_default()
-	var state: AdventureState = AdventureMatchFactory.new_state(map, _rules).value
+	var state: AdventureState = AdventureMatchFactory.new_state(map, _rules, _match_seed).value
 	adventure = AdventureMatch.new(state)
 	services.engine.start(adventure)
-	_screens = InteractionScreens.load_default()
+	if screens == null:
+		screens = InteractionScreens.load_default()
 	var visuals := HeroVisualCatalog.load_default()
 	var stage := MatchStage.new(_world, _heroes, _flags, PALETTE, visuals)
 	_world.look_changed.connect(_on_look_changed)
 	show_world(map, MapPlaces.of_state(state))
-	_controller.setup(services, adventure, stage, _route, _hud, _screens, self)
+	_controller.setup(services, adventure, stage, _route, _hud, screens, self)
 	hot_seat.setup(services.engine, adventure, stage, _hud, _controller, PALETTE, visuals)
 	tapped.connect(_on_tapped)
 	_heroes.walking.connect(func(hero: int, _from: Vector2i, _to: Vector2i) -> void: follow(_heroes.view(hero)))
@@ -51,7 +56,7 @@ func _ready() -> void:
 	_hud.move_pressed.connect(_controller.move)
 	_hud.end_turn_pressed.connect(hot_seat.end_turn)
 	_hud.vote_toggled.connect(_on_vote_toggled)
-	_hud.kingdom_pressed.connect(_open_kingdom)
+	_hud.kingdom_pressed.connect(_controller.open_kingdom)
 	_hud.options_pressed.connect(func() -> void: OptionsPanel.open_over(self))
 	_hud.leave_pressed.connect(_ask_to_leave)
 	hot_seat.next_turn()
@@ -96,13 +101,6 @@ func _on_look_changed(strategic: bool) -> void:
 	_heroes.set_strategic(strategic)
 	_route.set_strategic(strategic)
 	_flags.visible = not strategic
-
-
-func _open_kingdom() -> void:
-	var context := InteractionContext.new()
-	context.state = services.engine.view_of(adventure, hot_seat.player())
-	context.player = hot_seat.player()
-	_screens.open(self, &"kingdom", context)
 
 
 func _ask_to_leave() -> void:

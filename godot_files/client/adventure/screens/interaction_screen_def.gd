@@ -8,5 +8,6 @@ extends Resource
 ## Title and text may use the words of InteractionContext.words in braces, e.g. "{hero}".
 @export var title: String
 @export_multiline var text: String
+@export var close_text := "Close"
 ## Its root must be an InteractionScreen.
 @export var scene: PackedScene

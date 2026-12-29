@@ -1,17 +1,15 @@
 class_name HeroController
 extends Node
 ## One player's turn on the map (docs/ui/match-screen.md §2): tap a hero to select it, tap a place to see the route, tap it again
-## (or press Move) to walk. Every order goes through AdventureEngine and is shown from its events. Between turns, while something
-## moves and while a window is open it does nothing.
+## (or press Move) to walk. `perform` is the one way an order of the player, from here or from a window, goes to AdventureEngine and
+## back on screen. Between turns, while something moves and while a window is open taps do nothing.
 
 var _services: AdventureServices
 var _adventure: AdventureMatch
 var _stage: MatchStage
 var _route_view: RouteView
 var _hud: MatchHud
-var _screens: InteractionScreens
-## Shows windows; every one is a child of it.
-var _window_parent: Node
+var _windows: MatchWindows
 var _events := EventPlayer.new()
 
 ## Who plays; 0 = nobody.
@@ -23,10 +21,9 @@ var _route: HeroRoute
 var _targets: Dictionary[int, Vector2i] = {}
 ## Hero id -> where it was last sent this turn, in case the day is rewound.
 var _sent: Dictionary[int, Vector2i] = {}
-## The events being shown, for windows that sum them up.
-var _shown: Array[AdventureEvent] = []
 
 
+## `window_parent`: every window is a child of it.
 func setup(services: AdventureServices, adventure: AdventureMatch, stage: MatchStage, route_view: RouteView, hud: MatchHud,
 		screens: InteractionScreens, window_parent: Node) -> void:
 	_services = services
@@ -34,13 +31,10 @@ func setup(services: AdventureServices, adventure: AdventureMatch, stage: MatchS
 	_stage = stage
 	_route_view = route_view
 	_hud = hud
-	_screens = screens
-	_window_parent = window_parent
+	_windows = MatchWindows.new(screens, window_parent, _context)
 	stage.register_animations(_events)
 	hud.register_animations(_events)
-	_events.register(ScreenOpenedEvent.TYPE, _on_screen_opened)
-	_events.register(GuardMetEvent.TYPE, _on_guard_met)
-	_events.register(HeroesMetEvent.TYPE, _on_heroes_met)
+	_windows.register(_events)
 
 
 ## A player's turn starts: its first hero is selected, and what was left of its route is shown again. `rewound`: its last turn
@@ -125,26 +119,54 @@ func tap(cell: Vector2i, at: Vector2) -> void:
 func move() -> void:
 	if not can_act() or _route == null or _route.today_steps == 0:
 		return
-	var result := _services.engine.submit(_adventure, MoveHeroOrder.new(_player, _selected, _route.today()))
-	if not result.is_ok():
-		push_error("the planner's route was refused: %s" % result.message)
-		return
 	# Of a guard's route: the tile next to it.
 	var goal := _route.path[-1]
+	var walk := MoveHeroOrder.new(_player, _selected, _route.today())
 	_sent[_selected] = _targets[_selected]
-	_set_busy(true)
 	_hud.hide_tip()
 	_show_route(null)
-	_shown = result.events
-	await _events.play(result.events)
-	_shown = []
-	_stage.place_taps()
+	_set_busy(true)
+	var result: AdventureOrderResult = await perform(walk)
 	_set_busy(false)
-	var hero := _view().hero(_selected)
-	if hero.cell == goal:
+	if not result.is_ok():
+		push_error("the planner's route was refused: %s" % result.message)
+	if _view().hero(_selected).cell == goal:
 		_targets.erase(_selected)
-	_hud.show_hero(_view(), _selected)
 	_plan()
+
+
+## Gives an order for the player whose turn it is and shows what came of it, with every window on the way; await it. Windows use it
+## too, while the order that opened them is still being shown. A refused order changes nothing.
+func perform(order: AdventureOrder) -> AdventureOrderResult:
+	var result := _services.engine.submit(_adventure, order)
+	if not result.is_ok():
+		return result
+	var outer := _windows.events
+	_windows.events = result.events
+	await _events.play(result.events)
+	_windows.events = outer
+	_stage.place_taps()
+	_hud.show_hero(_view(), _selected)
+	for event in result.events:
+		var levelled := event as HeroLevelledEvent
+		if levelled != null and not TalentOffers.of(_view(), _view().hero(levelled.hero_id)).is_empty():
+			await _windows.open_talents(levelled.hero_id)
+	return result
+
+
+## What the selected hero knows and may learn.
+func open_talents() -> void:
+	if can_act() and _selected != 0:
+		_set_busy(true)
+		await _windows.open_talents(_selected)
+		_set_busy(false)
+
+
+func open_kingdom() -> void:
+	if can_act():
+		_set_busy(true)
+		await _windows.open_kingdom()
+		_set_busy(false)
 
 
 ## The map as the player knows it.
@@ -192,36 +214,16 @@ func _open_here(hero: AdventureHero) -> void:
 		for effect in def.on_visit:
 			if effect.window(def) != &"":
 				_set_busy(true)
-				await _on_screen_opened(ScreenOpenedEvent.new(_player, hero.id, id, effect.window(def)))
+				await _windows.open_place(hero.id, id, effect.window(def))
 				_set_busy(false)
 				return
 
 
-func _on_screen_opened(event: ScreenOpenedEvent) -> void:
-	var context := _context(event.hero_id)
-	context.object_id = event.object_id
-	for other in _shown:
-		var gained := other as ResourceGainedEvent
-		if gained != null and gained.object_id == event.object_id:
-			context.gained[gained.resource] = context.gained.get(gained.resource, 0) + gained.amount
-	await _screens.open(_window_parent, event.screen, context).closed
-
-
-func _on_guard_met(event: GuardMetEvent) -> void:
-	var context := _context(event.hero_id)
-	context.guard_id = event.guard_id
-	await _screens.open(_window_parent, &"guard", context).closed
-
-
-func _on_heroes_met(event: HeroesMetEvent) -> void:
-	var context := _context(event.hero_id)
-	context.other_id = event.other_id
-	await _screens.open(_window_parent, &"heroes_met", context).closed
-
-
+## What every window gets to know and do.
 func _context(hero_id: int) -> InteractionContext:
 	var context := InteractionContext.new()
 	context.state = _view()
 	context.player = _player
 	context.hero_id = hero_id
+	context.perform = perform
 	return context
