@@ -24,9 +24,9 @@ static func create(picture: Control, title: String, text: String, button_text: S
 	var body := _label(text, WIDTH)
 	body.add_theme_font_size_override("font_size", TEXT_FONT_SIZE)
 	body.modulate.a = 0.85
-	# The buttons of cards side by side are in one line.
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.visible = text != ""
+	# The buttons of cards side by side are in one line.
+	(body if body.visible else top as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(body)
 	TouchButton.solid(TouchButton.make(button_text, pressed, box), TouchButton.ACCENT)
 	return card

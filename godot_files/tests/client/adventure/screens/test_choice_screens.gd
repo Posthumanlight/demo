@@ -55,6 +55,8 @@ func test_gold_from_a_chest() -> void:
 	assert_is(_play.window(), ChestScreen)
 	assert_string_contains(_text(), "1000 gold")
 	assert_string_contains(_text(), "500 experience")
+	var buttons := UiDriver.buttons(_play.window()).filter(func(button: Button) -> bool: return button.text == "Take")
+	assert_eq(buttons[0].global_position.y, buttons[1].global_position.y, "in one line, though one title needs two")
 	await _take("1000 gold")
 	assert_null(_play.window())
 	assert_false(_play.screen.is_busy())
