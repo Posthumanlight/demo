@@ -51,6 +51,11 @@ An upgrade without its own visual uses its base's model. A unit with no visual a
 7. **Look at it** in the sandbox (`godot --path godot_files`): size on its ring, facing, idle, run, attack timing
    and the death pose. Tune only the visual `.tres` numbers.
 
+8. **Render its picture** for armies and lists: `tools/unit_portraits.gd -- --unit=<id>` (windowed) saves
+   `assets/ui/portraits/<id>.png`. Run `--import`, turn mipmaps on in its import settings and set `portrait` in the visual. A unit
+   without a picture shows its initials; an upgrade without a visual of its own shows its base. A drawn picture (square PNG with
+   transparency, 128 px) can replace the file as it is.
+
 ## Melee contact
 
 The board steps a melee attacker so that its weapon just touches the target, whatever the weapon's length and the

@@ -16,8 +16,9 @@ Adventure maps can be generated from templates, saved, opened and looked at as t
 terrain, objects at their real size as placeholder blocks, a zoom from close up to a strategic view;
 `client/adventure/map_preview.tscn`, the sandbox's debug button *World map*). From there *Play* starts a **match for several
 players on one device** (`client/adventure/match/match_screen.tscn`): heroes walk, take pickups, claim sites, get income, meet
-guards (armies of real units, beaten automatically) and open placeholder windows; days, clashes and the vote work. Not built: battles from the map,
-army stacks, towns, economy beyond income, fog, saving, AI. Server and multiplayer below are the **target design**; create
+guards (armies of real units, beaten automatically), trade at markets, hire at mercenary camps, choose what a chest gives and learn talents;
+days, clashes and the vote work. Not built: battles from the map (hired units only stand in the army), towns, upkeep, fog, saving,
+AI. Server and multiplayer below are the **target design**; create
 missing directories following it. No export presets yet.
 
 **Game rules and specs live in `docs/combat design/` (battles) and `docs/strategic design/` (adventure map,
@@ -65,12 +66,12 @@ Target layout under `godot_files/`:
   live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
   Units are nested by **faction and family**: `data/units/<faction>/<family>/<id>.tres` (a family = a base unit
   and its upgrades via `parent`; folders `f<N>_<faction>/t<tier>_<base id>`;
-  units-and-stats.md §4.3). **A new unit also needs a power** in `data/units/unit_power.json` (run `tools/unit_power.gd`), or the
-  world map's rules don't load. Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
+  units-and-stats.md §4.3). **A new unit also needs a power and a price** in `data/units/unit_power.json` and `unit_prices.json` (run
+  `tools/unit_power.gd`, it fills in both), or the world map's rules don't load. Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
   one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
   `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
-  Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents,heroes}/<id>.tres`, the generator's
-  numbers in `worldgen_tuning.tres`, what players start with in `match_start.tres`, and map templates as JSON in
+  Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents,heroes,talents}/<id>.tres`, the generator's
+  numbers in `worldgen_tuning.tres`, what players start with in `match_start.tres`, levels in `hero_growth.tres`, and map templates as JSON in
   `templates/<id>.json`.
 - `tools/`: headless authoring scripts (`extends SceneTree`), e.g. `generate_demo_content.gd`, which
   regenerates the demo map and scenario from ASCII. `tools/import/` holds the unit-model import
@@ -446,6 +447,8 @@ Target layout under `godot_files/`:
   works on a stat block and tag set, not `BattleUnit`). Bases referenced by data defs (`AbilityDef` →
   targeting/cost/operation) take `RefCounted` state/actor params and cast in the leaves, to keep the script
   graph acyclic.
+  A `static var` that still holds a lambda when the engine shuts down crashes it (a segmentation fault after all tests have passed):
+  set it back to `Callable()` in `after_each`.
   After a change, check the full GUT run, single test files with `-gselect` too (a leak can show only in
   isolation), and the `--verbose --quit-after` boot for leak warnings.
 
@@ -453,7 +456,8 @@ Target layout under `godot_files/`:
 
 Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-sites.md` (objects),
 `strategic-map-generation.md` (templates, generator, fairness, file, preview), `world-map-view.md` (scale, camera, looks,
-tapping), `map-turns-and-orders.md` (days, clashes, movement, contact), `heroes.md`, `neutrals.md` (guards, unit power); `docs/ui/match-screen.md` (controls, HUD,
+tapping), `map-turns-and-orders.md` (days, clashes, movement, contact), `heroes.md` (stats, levels), `hero-talents.md`, `armies.md`
+(stacks, mercenary camps), `resources-and-economy.md` (market), `neutrals.md` (guards, unit power); `docs/ui/match-screen.md` (controls, HUD,
 windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, their budget, how to add things).
 
 - **Map and match are separate.** `AdventureMapDef` (`sim/adventure/map/`) is written once and never changes during a
@@ -465,10 +469,13 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
 - **Guards:** the map stores a guard's strength (hand-made maps may store exact stacks). `GuardArmies.of(map, rules, guard)` is the
   only answer to who that is: 1 to 3 unit types by the rows in `data/adventure/guard_armies.tres`, from the map's seed and the
   guard's id, never stored. `UnitPowerTable` reads the powers, which are **balanced by hand**: nothing derives them at run time, and
-  no test may depend on the shipped numbers (`ArmyFixtures` makes up units, powers and armies).
+  no test may depend on the shipped numbers (`ArmyFixtures` makes up units, powers and armies). `UnitNumberTable` is the strict reader of such
+  files; `UnitPriceTable` (gold per mercenary) is the second one.
 - **Objects are data** (`MapObjectDef`, `sim/data/adventure/`): category, footprint, entrance (the visit tile), claim
   cost, and effect blocks, data and rule at once: `PassiveEffect` (works for the owner: `daily_income`, `income_bonus_pct`) or
   `VisitEffect` (`apply(context)` when a hero enters the visit tile; `window(def)` names its window without doing anything). A new effect kind is one class.
+  Effects with a window extend `OpenScreenEffect`: `TradeEffect`, `HireEffect`, `ChoiceEffect` (its options are visit effects themselves).
+  `MapObjectDef.offer(TradeEffect)` finds what an object offers.
 - **What an army can enter is decided once**, in `AdventureTravel.enter_costs` (terrain cost, solid footprints,
   optionally guard zones blocked or made dearer). Every search is `TileSearch.run(size, costs, sources) -> TileField` on such a
   layer.
@@ -515,7 +522,17 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
     `MoveHeroHandler` and `RoutePlanner` use the same rules, so a route shown is a walk the rules accept. An order ends at the first
     meeting; the hero keeps its movement if everybody it met is gone (`clears_the_way`: a beaten guard). `NeutralBattle` is the
     seam to the tactical battle (`AutoWinBattle` until then). `VisitService.arrive` is the only code that claims and takes things.
-  - There is no randomness yet. When it comes: one generator per player and day, never a shared one.
+  - **Orders at a place** (trade, hire, choose) extend `SiteOrder`; `SiteOrderHandler` has the shared rules (own hero, standing at the visit
+    tile, thing not gone, offers this), a subclass only `_offer_type`, `_check` and `_carry_out`. They run through `VisitContext`
+    (`gain`, `pay`, `gain_experience`, `use_up`), like visit effects.
+  - **What is on offer is a pure function of the state**, asked by the rule, the window and the HUD alike: `TradeRate.of`, `HireOffers`
+    (camp stock and prices), `TalentOffers.of`. Nothing waits for an answer: a chest stays until something is taken, and open level-ups are
+    `level() - 1 - talents`. So a day can always end.
+  - **Heroes:** `AdventureHero` has an army (`HeroArmy`), experience, talents and map stats (`stat(HeroStatIds.X)`: a `StatBlock` on
+    `data/stats/hero_stat_catalog.tres`, rebuilt from its talents). Only `HeroGrowth.gain` gives experience. A talent (`TalentDef`) is data:
+    requirements + stat modifiers; ranks and perks are the same thing. A new stat needs an id in `HeroStatIds` and a place that asks for it.
+  - **Randomness:** only `AdventureState.random_for(salt, id, nth)`: worked out from the match's seed, the same answer on every copy and after a
+    rewind, nothing stored. For chances within a day (battles, later): one generator per player and day, never a shared one.
 - **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules, places)`,
   `set_view_distance` (every frame, from the rig), `pick(camera, screen_pos)`, `show_grid`. It composes the parts and
   switches the looks (`WorldLook`, pure: strategic from distance 62, back below 56, region tint from 45). The logic is pure
@@ -548,12 +565,20 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
   player (curtain, news, turn), `HeroController` is one player's turn (tap, route, order), `MatchStage` shows a state and follows
   events (`HeroesView`, `OwnerFlagsView`, places), `RouteView` draws the route, `MatchHud` composes the parts in `hud/`,
   `MatchText` words things. After every hand-over the views are rebuilt from the state.
+  - **`HeroController.perform(order)` is the one way an order goes to the engine and back on screen** (events, HUD, then the talents of a hero
+    that went up a level); windows get it as `InteractionContext.perform`. `MatchWindows` opens every window.
   - Hero looks: `client/adventure/heroes/visuals/<id>.tres` (`HeroVisualDef`: a `UnitVisualDef` and a portrait).
   - Windows are data: `client/adventure/screens/defs/<id>.tres` (`InteractionScreenDef`), opened by `InteractionScreens.open`.
-    Without a scene a def is a placeholder; a real screen's root extends `InteractionScreen`.
+    Without a scene a def is a placeholder; a real screen's root extends `InteractionScreen`: override `_fill` (once) and `_refresh` (after every
+    order), order with `await _perform(order)`, which keeps the window from being used or closed meanwhile. `MarketScreen`, `HireScreen`;
+    `ChoiceScreen` (cards; `ChestScreen`, `TalentScreen` only list their choices).
+  - Widgets: `AmountPicker`, `ChoiceCard`, `IconTile` (picture or letters), `IconBadge` (`client/ui/`); `ResourceChip`, `UnitBadge`, `ArmyRow`
+    (`client/adventure/`). Buttons inside a window are `TouchButton.solid(…, TouchButton.IN_WINDOW)`: `PLAIN` is the window's own colour. Pictures: `UnitVisualDef.portrait` (`tools/unit_portraits.gd`), `talent_icons.tres`, a resource's pile in
+    `map_marker_theme.tres`.
 - `NodeChildren.clear(node)` (`client/`) empties a view before it is built again.
 - Tests (`tests/helpers/`): `AdventureMapBuilder` builds maps from ASCII (`doc_example()`, `crossing_example()`);
-  `MatchFixtures.three_homes` is the map of all match tests (its picture has every id and coordinate); `MatchDriver` plays through
+  `MatchFixtures.three_homes` is the map of all match tests (its picture has every id and coordinate); `SiteFixtures` (market, camp, chest) and
+  `TalentFixtures` make up what places and levels offer, so that balancing breaks no test; `MatchDriver` plays through
   the engine, `MatchScreenDriver` by tapping the screen; `UiDriver` finds and presses buttons.
 
 ### Determinism rules (needed for server authority and replays)
@@ -623,11 +648,12 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
-- Give new units a starting power (keeps hand-made values; `--all` overwrites them, `--drop` takes out units that are gone, `--dry-run` only prints): `godot --headless --path godot_files -s res://tools/unit_power.gd`
+- Give new units a starting power and price (keeps hand-made values; `--table=power|prices` only one file, `--all` overwrites them, `--drop` takes out units that are gone, `--dry-run` only prints): `godot --headless --path godot_files -s res://tools/unit_power.gd`
+- Render units' pictures for armies and lists (windowed), then `--import` and set `portrait` in the visual: `godot --path godot_files -s res://tools/unit_portraits.gd -- [--unit=assassin]`
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
 - Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
-- Capture match screenshots (windowed; same output; states in the script's header): `godot --path godot_files -s res://tools/match_capture.gd -- --capture=<dir> [--template=border_duel] [--states=start,route,walk,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
+- Capture match screenshots (windowed; same output; states in the script's header): `godot --path godot_files -s res://tools/match_capture.gd -- --capture=<dir> [--template=border_duel] [--states=start,route,walk,market,hire,chest,talents,strategic] [--window=1560x720] [--hud=0] [--ui=150]`
 - Rebuild the adventure map's ground textures (30 s) and props, then `--import`:
   `blender --background --factory-startup --python raw_assets/world/build_ground.py -- godot_files/assets/world/ground`,
   `... --python raw_assets/world/build_props.py -- godot_files/assets/world/props`

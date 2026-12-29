@@ -79,12 +79,13 @@ While something ordered in a window is carried out, the window can't be used or 
 
 ```
 Market                                    Mercenary camp            new offer in 4 days
- YOU GIVE            YOU GET               [pic] Assassin       6 left   260 gold each
+ YOU GIVE            YOU GET               [pic] Assassin       6 left, 260 gold each
  [Gold ][Metals]     [Gold ][Metals]             [-] ===o------ [+] [Max]   3
- [Mater][Food  ]     [Mater][Food  ]       [pic] Magi Noviate  19 left    80 gold each
+ [Mater][Food  ]     [Mater][Food  ]       [pic] Magi Noviate  19 left, 80 gold each
  200 gold for 1 metal                            [-] o--------- [+] [Max]   0
  [-] =====o------- [+] [Max]               Army [12][ 5][  ][  ][  ][  ][  ]
- 1000 gold -> 5 metals  [Trade] [Close]    780 of 2000 gold            [Hire] [Close]
+ You give 1000 gold and get 5 metals.      780 of 2000 gold            [Hire] [Close]
+                        [Trade] [Close]
 
 Treasure chest                            Aurelia, level 3
  +-------------+  +--------------+         BUILD ON WHAT YOU KNOW   LEARN SOMETHING NEW
@@ -100,6 +101,7 @@ Treasure chest                            Aurelia, level 3
 - **Chest:** *Later* leaves it where it is.
 - **Talents:** open after the walk or the choice that brought the new level, one round per level. *Later* keeps the choice for another
   time. Without a choice the window only lists what the hero knows.
+- A window with an order that was refused says why.
 - The rules are in [resources-and-economy.md](<../strategic design/resources-and-economy.md>),
   [armies.md](<../strategic design/armies.md>), [items-and-map-sites.md](<../strategic design/items-and-map-sites.md>) §4 and
   [hero-talents.md](<../strategic design/hero-talents.md>).

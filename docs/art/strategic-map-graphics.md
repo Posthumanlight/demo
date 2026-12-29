@@ -183,4 +183,13 @@ from a ready-made torus mesh: the engine's default has 4,096 triangles.
 `icon` in the object's style. With `flat` on, the object is a disc lying on its tile instead of a block. The guards' crossed
 swords are a placeholder from `raw_assets/ui/build_icons.py`; to replace them, replace `guard.png`.
 
+**Pictures in windows and the HUD** are the same kind of file. Until there is one, a colour and a letter are shown.
+
+| For | Set it in |
+|---|---|
+| A resource | `icon` of its pile's style (`pile_gold`, …) in `map_marker_theme.tres`; it is then also on the pile |
+| Experience | `experience_icon` in `client/adventure/heroes/talent_icons.tres` |
+| A talent | `icons` there, by talent id. One picture for `logistics_1` is enough for all that build on it |
+| A unit | [unit-models.md](unit-models.md), step 8 |
+
 **After any change** look at it with `tools/map_preview_capture.gd` and compare its numbers with the budget above.

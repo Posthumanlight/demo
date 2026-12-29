@@ -299,6 +299,9 @@ Resources lie 2×2 per side, so that the market fits the height of 460. *Hire* g
 
 ### Task 10: Measure, document, review
 
+(State on 2026-12-29: Tasks 1 to 9 are done, of this one only the docs. The comparison of the 3D look with `main` and the independent
+review of the branch have not been done.)
+
 - [ ] `match_capture.gd` on `four_corners`: the numbers of the 3D look are the same as on `main` (nothing new is drawn on the map).
 - [ ] Docs of Task 1: status. `docs/art/`: how to make unit pictures and where icons go. CLAUDE.md: status; orders at a place, `offer`, `random_for`, hero stats and talents, `HeroGrowth`, unit prices (**a new unit also needs a price**, the same tool), `perform` / `MatchWindows` / `ChoiceScreen`, the new widgets and commands.
 - [ ] New test files alone (leaks), `--headless --verbose --quit-after 120`, one fresh independent review of the whole branch (superpowers:requesting-code-review), fixes, whole suite. Commit.
