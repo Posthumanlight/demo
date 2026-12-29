@@ -6,6 +6,8 @@ extends InteractionScreen
 const COLUMNS := 2
 const BUTTON_WIDTH := 138
 const STRIP_WIDTH := 6
+## Icon files are much larger; a button would grow to their size.
+const ICON_WIDTH := 24
 
 var _give: StringName
 var _want: StringName
@@ -102,6 +104,7 @@ static func _add_side(sides: Container, heading: String, traded: Array, buttons:
 		buttons[def.id] = button
 		var look := ResourceChip.look_of(def.id)
 		button.icon = look.icon
+		button.add_theme_constant_override("icon_max_width", ICON_WIDTH)
 		if look.icon == null:
 			var strip := ColorRect.new()
 			strip.color = look.color

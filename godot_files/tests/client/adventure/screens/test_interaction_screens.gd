@@ -133,6 +133,23 @@ func test_a_real_scene_replaces_the_placeholder() -> void:
 
 
 func test_fits_the_smallest_canvas() -> void:
+	await _assert_all_fit()
+
+
+## Icons come as files of 128 x 128 (docs/art/strategic-map-graphics.md) and must not blow anything up.
+func test_fits_with_pictures_of_every_resource() -> void:
+	var picture := ImageTexture.create_from_image(Image.create(128, 128, false, Image.FORMAT_RGBA8))
+	var before: Dictionary[MapMarkerStyle, Texture2D] = {}
+	for id in _rules.resource_ids():
+		var look := ResourceChip.look_of(id)
+		before[look] = look.icon
+		look.icon = picture
+	await _assert_all_fit()
+	for look in before:
+		look.icon = before[look]
+
+
+func _assert_all_fit() -> void:
 	_fixture.options.set_ui_percent(150)
 	get_window().size = Vector2i(1280, 720)
 	for id in _screens.ids():

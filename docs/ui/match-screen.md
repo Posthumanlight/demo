@@ -99,8 +99,9 @@ Treasure chest                            Aurelia, level 3
 - **Market:** the sliders and buttons never allow more than the player has. Choosing the same resource on both sides swaps them.
 - **Mercenary camp:** the two rows share one purse. A type that no longer fits into the army says so.
 - **Chest:** *Later* leaves it where it is.
-- **Talents:** open after the walk or the choice that brought the new level, one round per level. *Later* keeps the choice for another
-  time. Without a choice the window only lists what the hero knows.
+- **Talents:** open when the walk and all its windows are over, one round per level. *Later* keeps what is left for another time; the
+  window doesn't open again by itself. Without a choice the window only lists what the hero knows.
+- Cards can be taken 0.3 seconds after they appear, so a double tap never takes one of the next cards.
 - A window with an order that was refused says why.
 - The rules are in [resources-and-economy.md](<../strategic design/resources-and-economy.md>),
   [armies.md](<../strategic design/armies.md>), [items-and-map-sites.md](<../strategic design/items-and-map-sites.md>) §4 and

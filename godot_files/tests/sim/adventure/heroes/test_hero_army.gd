@@ -36,14 +36,17 @@ func test_a_stack_has_a_limit() -> void:
 	assert_false(army.has_room(&"weak", 2))
 
 
-func _read(stacks: Array) -> PackedStringArray:
+func _read(stacks: Array, rules := _rules) -> PackedStringArray:
 	var reader := JsonReader.of({"army": stacks})
-	HeroArmy.read(reader, "army", _rules)
+	HeroArmy.read(reader, "army", rules)
 	return reader.errors()
 
 
 func test_mistakes_are_reported() -> void:
 	assert_eq(_read([{"unit": "weak", "count": 3}]), PackedStringArray())
 	assert_eq(_read([{"unit": "ghost", "count": 3}]), PackedStringArray(["army[0].unit: unknown unit 'ghost'"]))
-	var many := range(8).map(func(_i: int) -> Dictionary: return {"unit": "weak", "count": 1})
-	assert_eq(_read(many), PackedStringArray(["army: more than 7 stacks"]))
+	var powers := {}
+	for i in 8:
+		powers["unit_%d" % i] = 10
+	var many := powers.keys().map(func(id: String) -> Dictionary: return {"unit": id, "count": 1})
+	assert_eq(_read(many, ArmyFixtures.rules(powers)), PackedStringArray(["army: more than 7 stacks"]))

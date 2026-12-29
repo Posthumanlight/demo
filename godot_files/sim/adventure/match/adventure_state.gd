@@ -222,6 +222,8 @@ static func from_dict(data: Dictionary, p_index: AdventureMapIndex) -> SimResult
 		var unit := StringName(part.string_field("unit"))
 		if unit != &"" and p_index.rules.unit(unit) == null:
 			part.fail("unit", "unknown unit '%s'" % unit)
+		elif out.hired(id, unit) > 0:
+			part.fail("unit", "'%s' is listed twice" % unit)
 		out.note_hired(id, unit, part.int_field("count", 1, ArmyStack.MAX_COUNT))
 		part.finish()
 	reader.finish()

@@ -147,6 +147,23 @@ func test_broken_state_is_reported() -> void:
 		"match state version 99 is not supported (expected 2)"]))
 
 
+## Twice the same would add up to something no match can have.
+func test_repeated_entries_are_reported() -> void:
+	var state := MatchFixtures.state(_rules)
+	var unit := String(_rules.unit_ids()[0])
+	var talent := String(_rules.talent_ids()[0])
+	var data := _json(state.to_dict())
+	data["heroes"][0]["army"] = [{"unit": unit, "count": 1}, {"unit": unit, "count": 2}]
+	data["heroes"][1]["talents"] = [talent, talent]
+	data["hired"] = [{"object": MatchFixtures.MARKET, "unit": unit, "count": 100000},
+			{"object": MatchFixtures.MARKET, "unit": unit, "count": 100000}, {"object": MatchFixtures.MINE, "unit": unit, "count": 1}]
+	assert_eq(AdventureState.from_dict(data, state.index).errors, PackedStringArray([
+		"heroes[0].army[1].unit: '%s' is listed twice" % unit,
+		"heroes[1].talents: '%s' is listed twice" % talent,
+		"hired[1].unit: '%s' is listed twice" % unit,
+	]))
+
+
 func test_index_finds_visit_tiles_and_guards() -> void:
 	var index := MatchFixtures.state(_rules).index
 	assert_eq(index.visited_at(MatchFixtures.MINE_ENTRANCE), PackedInt32Array([MatchFixtures.MINE]))

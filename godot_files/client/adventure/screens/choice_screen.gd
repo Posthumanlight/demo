@@ -6,6 +6,8 @@ extends InteractionScreen
 
 const GAP := 10
 const HEADING_ALPHA := 0.7
+## Cards can be taken only after so long: the second tap of a double tap would take one of the next cards, unseen.
+const SETTLE_SECONDS := 0.3
 
 
 class Choice:
@@ -22,6 +24,8 @@ class Choice:
 
 
 var _cards := HBoxContainer.new()
+## When the cards on screen appeared, in milliseconds since the start.
+var _shown_at := 0
 var _note := _text("")
 
 
@@ -49,6 +53,7 @@ func _fill(box: Container) -> void:
 
 
 func _refresh() -> void:
+	_shown_at = Time.get_ticks_msec()
 	NodeChildren.clear(_cards)
 	var group: HBoxContainer = null
 	var heading := ""
@@ -64,6 +69,8 @@ func _refresh() -> void:
 
 
 func _take(order: AdventureOrder) -> void:
+	if Time.get_ticks_msec() - _shown_at < SETTLE_SECONDS * 1000.0:
+		return
 	visible = false
 	var accepted := await _perform(order)
 	visible = true

@@ -19,6 +19,10 @@ var _busy := false
 var _route: HeroRoute
 ## Hero id -> where it is going, kept from day to day.
 var _targets: Dictionary[int, Vector2i] = {}
+## How many orders are being shown, one inside the other: a window opened by one can give the next.
+var _performing := 0
+## Heroes that went up a level meanwhile.
+var _levelled: Array[int] = []
 ## Hero id -> where it was last sent this turn, in case the day is rewound.
 var _sent: Dictionary[int, Vector2i] = {}
 
@@ -136,22 +140,35 @@ func move() -> void:
 
 
 ## Gives an order for the player whose turn it is and shows what came of it, with every window on the way; await it. Windows use it
-## too, while the order that opened them is still being shown. A refused order changes nothing.
+## too, while the order that opened them is still being shown. A refused order changes nothing. Heroes that went up a level choose
+## their talents when all of it is over, and are asked once, however many levels it were.
 func perform(order: AdventureOrder) -> AdventureOrderResult:
 	var result := _services.engine.submit(_adventure, order)
 	if not result.is_ok():
 		return result
 	var outer := _windows.events
 	_windows.events = result.events
+	_performing += 1
 	await _events.play(result.events)
+	_performing -= 1
 	_windows.events = outer
 	_stage.place_taps()
 	_hud.show_hero(_view(), _selected)
 	for event in result.events:
-		var levelled := event as HeroLevelledEvent
-		if levelled != null and not TalentOffers.of(_view(), _view().hero(levelled.hero_id)).is_empty():
-			await _windows.open_talents(levelled.hero_id)
+		if event is HeroLevelledEvent and not _levelled.has((event as HeroLevelledEvent).hero_id):
+			_levelled.append((event as HeroLevelledEvent).hero_id)
+	if _performing == 0:
+		await _choose_talents()
 	return result
+
+
+func _choose_talents() -> void:
+	# The windows give orders too, so the list must be done with before the first one opens.
+	var heroes := _levelled.duplicate()
+	_levelled.clear()
+	for hero_id: int in heroes:
+		if not TalentOffers.of(_view(), _view().hero(hero_id)).is_empty():
+			await _windows.open_talents(hero_id)
 
 
 ## What the selected hero knows and may learn.

@@ -32,6 +32,8 @@ static func read(reader: JsonReader, key: String, rules: AdventureRules) -> Hero
 		var stack := ArmyStack.read(part)
 		if stack.unit_id != &"" and rules.unit(stack.unit_id) == null:
 			part.fail("unit", "unknown unit '%s'" % stack.unit_id)
+		elif out._stack_of(stack.unit_id) != null:
+			part.fail("unit", "'%s' is listed twice" % stack.unit_id)
 		out.stacks.append(stack)
 	if out.stacks.size() > ArmyStack.MAX_STACKS:
 		reader.fail(key, "more than %d stacks" % ArmyStack.MAX_STACKS)

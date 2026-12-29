@@ -35,8 +35,9 @@ func _open_chest() -> void:
 	await _play.visit(MatchFixtures.CHEST)
 
 
-## Presses the button of the card with this title.
+## Presses the button of the card with this title, once the player has had time to see it.
 func _take(title: String) -> void:
+	await wait_seconds(ChoiceScreen.SETTLE_SECONDS + 0.05)
 	for card: ChoiceCard in _play.window().find_children("*", "ChoiceCard", true, false):
 		if UiDriver.text_of(card).contains(title):
 			UiDriver.press(UiDriver.buttons(card)[0])
@@ -107,6 +108,51 @@ func test_choices_follow_each_other() -> void:
 	await _take(_offered()[0])
 	assert_null(_play.window())
 	assert_eq([_hero().talents.size(), _hero().open_choices()], [4, 0])
+
+
+## The next offer appears where the last one was; the second tap was not meant for it.
+func test_a_double_tap_learns_one_talent() -> void:
+	TalentFixtures.teach(_hero(), [], 2)
+	await _play.hero_changed()
+	await _play.press("Level up!")
+	await wait_seconds(ChoiceScreen.SETTLE_SECONDS + 0.05)
+	var at := UiDriver.button(_play.window(), "Learn").get_global_rect().get_center()
+	UiDriver.click(get_viewport(), at)
+	assert_eq(_hero().talents.size(), 1)
+	await wait_process_frames(2)
+	UiDriver.click(get_viewport(), at)
+	await wait_process_frames(2)
+	assert_eq(_hero().talents.size(), 1, "nobody has seen the new offer yet")
+	await wait_seconds(ChoiceScreen.SETTLE_SECONDS + 0.05)
+	UiDriver.click(get_viewport(), at)
+	assert_eq(_hero().talents.size(), 2, "but then it can be taken")
+
+
+## The guard beside the chest brings a level, and the chest's experience the next one.
+func test_later_is_later_also_after_two_levels() -> void:
+	var content := SiteFixtures.content()
+	content.hero_growth = TalentFixtures.growth([1000, 1400])
+	var rules: AdventureRules = AdventureRules.create(content).value
+	_play.screen.free()
+	_play = MatchScreenDriver.new(self, MatchFixtures.three_homes(rules), rules)
+	await _play.start_turn()
+	_hero().experience = 800
+	_hero().cell = Vector2i(15, 2)
+	await _play.tap(CHEST_TILE)
+	await _play.tap(CHEST_TILE)
+	await _play.settle()
+	await _play.press("Close")
+	await _play.settle()
+	assert_is(_play.window(), ChestScreen)
+	await _take("500 experience")
+	assert_eq(_hero().level(), 3)
+	assert_is(_play.window(), TalentScreen)
+	assert_eq(_play.windows().size(), 1)
+	await _play.press("Later")
+	await _play.settle()
+	assert_null(_play.window(), "it doesn't ask again")
+	assert_false(_play.screen.is_busy())
+	assert_eq(_hero().open_choices(), 2, "both still wait")
 
 
 func test_later_keeps_the_level_up() -> void:

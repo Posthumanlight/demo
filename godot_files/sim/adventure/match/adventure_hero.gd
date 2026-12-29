@@ -77,6 +77,8 @@ static func read(reader: JsonReader, map: AdventureMapDef, rules: AdventureRules
 	for talent in reader.texts_field("talents"):
 		if rules.talent(talent) == null:
 			reader.fail("talents", "unknown talent '%s'" % talent)
+		elif out.talents.has(StringName(talent)):
+			reader.fail("talents", "'%s' is listed twice" % talent)
 		else:
 			out.talents.append(StringName(talent))
 	var def_id := reader.string_field("def")
