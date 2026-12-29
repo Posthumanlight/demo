@@ -26,7 +26,8 @@ yet: *Leave match* asks first.
 
 - **The route** shows today's part, the later days, and where a fight or another player's army stops the hero, each in its own
   colour. A warning in the tip says when the next step ends simultaneous turns.
-- What is left of a route is offered again the next day; *Move* continues. After a rewound day the whole route is.
+- What is left of a route is offered again after a won fight and the next day; one tap or *Move* continues. After a rewound day the
+  whole route is.
 - The camera follows a walking hero. A turn starts at the player's first hero.
 - Tapping an object means its entrance. What you see is what you tap ([world-map-view.md](<../strategic design/world-map-view.md>) §5).
 - While something moves, news is shown or a window is open, taps on the map and the turn buttons do nothing. *Menu* always

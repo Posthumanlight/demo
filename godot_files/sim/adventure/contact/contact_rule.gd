@@ -1,8 +1,8 @@
 class_name ContactRule
 extends RefCounted
-## One kind of army a walking hero can meet (docs/strategic design/map-turns-and-orders.md §4.3). Any contact stops the hero
-## and costs it the rest of the day's movement; the rule says who is met and what comes of it. The route planner asks the same
-## `met`, so a route never promises more than the hero can walk.
+## One kind of army a walking hero can meet (docs/strategic design/map-turns-and-orders.md §4.3). Any contact stops the hero;
+## the rule says who is met and what comes of it. The move handler and the route planner ask the same rules, so a route never
+## promises more than the hero can walk.
 
 
 ## Ids of everybody the hero meets by stepping from one tile to the next, sorted; empty = no contact. Pure.
@@ -19,7 +19,8 @@ func resolve(_state: AdventureState, _hero: AdventureHero, _ids: PackedInt32Arra
 	return []
 
 
-## Whether those it met no longer stand in the way the next day (a beaten guard).
+## Whether those it met no longer stand in the way afterwards (a beaten guard). Then the hero keeps its movement and may go on
+## the same day; else the rest of the day's movement is lost.
 func clears_the_way() -> bool:
 	return false
 

@@ -100,7 +100,8 @@ Targets are tiles, never moving heroes: there is no "follow" order. **Proposed.*
 In this order:
 
 1. The hero enters the tile and pays for it.
-2. **Contact** (§4.3): a hero in contact stops, and the rest of its movement points is lost for the day.
+2. **Contact** (§4.3): a hero in contact stops. If it beats a guard, the way is clear: it keeps its remaining movement points and can
+   walk on with another order. If another player's army still stands there, the rest of its movement is lost for the day.
 3. **Visit** (§4.4).
 
 ### 4.3 Contact
@@ -112,7 +113,8 @@ directly neighbouring tiles** (8 neighbours). Contact starts a battle (§5).
 - **An army defends the whole territory it stands in.** A hostile army can't walk past it; it can only take another way through
   the territory graph.
 - **Neutral guards** are stationary and only guard their surroundings: walking next to one is a fight, crossing the rest of the
-  territory is not. To pass a guarded crossing, an army must beat its guard.
+  territory is not. To pass a guarded crossing, an army must beat its guard. A hero may beat several guards in a day, as far as its
+  movement goes; once battles are connected, its losses will set the limit.
 - **Moving inside a territory** that a hostile army already shares (e.g. after a battle nobody won) is no new contact.
 - The tile of a hostile army can't be entered.
 - Own heroes never make contact. They may walk through each other's tiles but never stop on the same one. A hero that contact

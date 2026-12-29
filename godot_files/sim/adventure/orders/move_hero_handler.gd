@@ -54,7 +54,8 @@ func apply(state: AdventureState, order: AdventureOrder) -> Array[AdventureEvent
 		walked.append(path[i])
 		var met := _met(state, hero, previous)
 		if not met.is_empty():
-			hero.moves = 0
+			if met.keys().any(func(rule: ContactRule) -> bool: return not rule.clears_the_way()):
+				hero.moves = 0
 			_step_back(state, hero, from, walked)
 		var step_events: Array[AdventureEvent] = []
 		var may_visit := _visits != null

@@ -61,19 +61,20 @@ func _split(state: AdventureState, hero: AdventureHero, route: HeroRoute) -> boo
 				return false
 		moves -= cost
 		route.day_of_step.append(day)
+		if day == 0 and route.stops.is_empty():
+			route.today_steps = i + 1
 		for rule in _contacts:
 			var met := Array(rule.met(state, hero, at, route.path[i])).filter(
 					func(id: int) -> bool: return not gone.has(id))
 			if met.is_empty():
 				continue
-			moves = 0
 			route.stops[i] = rule
 			if rule.clears_the_way():
 				for id: int in met:
 					gone[id] = true
+			else:
+				moves = 0
 		at = route.path[i]
-		if day == 0:
-			route.today_steps = i + 1
 	while route.today_steps > 0 and state.is_occupied(route.path[route.today_steps - 1], hero):
 		route.today_steps -= 1
 	return true

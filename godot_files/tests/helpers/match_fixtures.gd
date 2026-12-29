@@ -65,6 +65,11 @@ static func three_homes_builder(rules: AdventureRules) -> AdventureMapBuilder:
 			.crossing("C", "D", Rect2i(24, 3, 3, 3), Vector2i(25, 4))
 
 
+## The same with a guard in the crossing from A to B: the only way there is through a fight.
+static func guarded_crossing(rules: AdventureRules) -> AdventureMapDef:
+	return three_homes_builder(rules).guard(Vector2i(7, 4), 100).build()
+
+
 ## A new match's state on three_homes: hero n belongs to player n.
 static func state(rules: AdventureRules) -> AdventureState:
 	return state_on(three_homes(rules), rules)

@@ -8,4 +8,4 @@ id = &"guard"
 title = "Battle"
 text = "{hero} meets a guard of strength {strength}. Battles on the map come later: until then every guard is beaten.
 
-The hero has no movement left today."
+The hero keeps its remaining movement."

@@ -84,6 +84,22 @@ func test_a_beaten_guard_does_not_stop_twice() -> void:
 	assert_eq(_plan(Vector2i(13, 1)).stops.size(), 0)
 
 
+## The way into B leads past one guard, and it ends beside another.
+func test_two_fights_in_one_day() -> void:
+	_state = MatchFixtures.state_on(MatchFixtures.guarded_crossing(_rules), _rules)
+	var route := _plan(Vector2i(12, 1))
+	assert_eq([route.stops.size(), route.days()], [2, 1])
+	assert_lte(_spent(route)[0], 60)
+
+
+## An order ends at the first fight, even if the hero can go on after it.
+func test_today_ends_at_the_first_fight() -> void:
+	_state = MatchFixtures.state_on(MatchFixtures.guarded_crossing(_rules), _rules)
+	var route := _plan(Vector2i(12, 1))
+	assert_eq(route.today_steps, (route.stops.keys()[0] as int) + 1)
+	assert_eq(route.day_of_step[route.today_steps], 0, "the rest is still today's")
+
+
 func test_no_way() -> void:
 	_state.add_hero(1, _rules.hero(&"leontius"), Vector2i(4, 4))
 	for target: Vector2i in [Vector2i(7, 1), Vector2i(2, 2), Vector2i(-1, 0), Vector2i(2, 4), Vector2i(4, 4), Vector2i(20, 7)]:
@@ -99,11 +115,16 @@ func test_today_never_ends_on_an_own_hero() -> void:
 	assert_eq(today, free.slice(0, -1))
 
 
-## What the route promises for today is what the rules let the hero do.
-func test_today_is_what_the_hero_really_walks() -> void:
+func _border_duel() -> AdventureState:
 	var map: AdventureMapDef = WorldGenerator.new(_rules).generate(
 			WorldGenRequest.create(WorldGenFixtures.shipped(&"border_duel", _rules), 1)).value.map
-	var morning := MatchFixtures.state_on(map, _rules)
+	return MatchFixtures.state_on(map, _rules)
+
+
+## What the route promises for today is what the rules let the hero do.
+func test_today_is_what_the_hero_really_walks() -> void:
+	var morning := _border_duel()
+	var map := morning.map
 	var handler := MoveHeroHandler.new(ContactRules.create_default(), null)
 	var tried := 0
 	var wrong := []
@@ -123,3 +144,42 @@ func test_today_is_what_the_hero_really_walks() -> void:
 			wrong.append([target, "stopped early"])
 	assert_gt(tried, 150)
 	assert_eq(wrong, [])
+
+
+## Fights and tired evenings included, the hero is there on the day the route names.
+func test_the_promised_days_come_true() -> void:
+	var morning := _border_duel()
+	var map := morning.map
+	var tried := 0
+	var fights := 0
+	var wrong := []
+	for tile in range(0, map.terrain.size(), map.terrain.size() / 150):
+		var target := Vector2i(tile % map.size.x, tile / map.size.x)
+		var route := _planner.plan(morning, morning.hero(1), target)
+		if route == null or map.guard_at(target) != null:
+			continue
+		tried += 1
+		fights += route.stops.size()
+		var days := _days_to(morning.copy(), target)
+		if days != route.days():
+			wrong.append([target, route.days(), days])
+	assert_gt(tried, 75)
+	assert_gt(fights, 20)
+	assert_eq(wrong, [])
+
+
+## How many days hero 1 really needs, going on every day; -1 = it never arrives.
+func _days_to(state: AdventureState, target: Vector2i) -> int:
+	var handler := MoveHeroHandler.new(ContactRules.create_default(), null)
+	var hero := state.hero(1)
+	var days := 1
+	for order in 100:
+		if hero.cell == target:
+			return days
+		var today := _planner.plan(state, hero, target).today()
+		if today.is_empty():
+			days += 1
+			hero.moves = hero.max_moves()
+		else:
+			handler.apply(state, MoveHeroOrder.new(1, 1, today))
+	return -1

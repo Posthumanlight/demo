@@ -6,9 +6,10 @@ extends RefCounted
 var path: Array[Vector2i] = []
 ## Per step the day it is walked on; 0 = today.
 var day_of_step := PackedInt32Array()
-## Step index -> who stops the hero there and ends its day.
+## Step index -> who stops the hero there. The next step is another order: the same day, or the next one if the meeting costs
+## the hero its movement (ContactRule.clears_the_way).
 var stops: Dictionary[int, ContactRule] = {}
-## How many steps the hero can be ordered to walk today.
+## How many steps the next order can take: today's, up to the first stop.
 var today_steps := 0
 
 

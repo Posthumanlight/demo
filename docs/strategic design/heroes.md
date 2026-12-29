@@ -42,7 +42,8 @@ Magi Synesis model.
 - Every hero has **60** movement points per day. **Proposed.** Measured on generated maps: a neighbouring control node costs
   35–55 on average, the nearest crossing 41–86, the enemy city 179–303. A node or a crossing takes about a day, the enemy three
   to five days.
-- They are full again every morning; what is left at day end is lost.
+- They are full again every morning; what is left at day end is lost. Beating a guard costs none; meeting another player's army
+  ends the hero's day ([map-turns-and-orders.md](map-turns-and-orders.md) §4.2).
 - What a step costs is in [adventure-map.md](adventure-map.md) §6, how a hero walks in
   [map-turns-and-orders.md](map-turns-and-orders.md) §4.
 - Talents, items and unit types will change the number and the terrain costs as stat modifiers.

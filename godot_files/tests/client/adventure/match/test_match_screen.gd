@@ -92,7 +92,21 @@ func test_a_guard_opens_the_battle_window() -> void:
 	assert_null(_play.window())
 	assert_eq(_play.objects().count(MapMarkerTheme.GUARD), 0)
 	assert_eq(_play.route().count(RouteView.Kind.TARGET), 0, "nobody wants to go to where the guard was")
-	assert_string_contains(_play.text(), "0 / 60")
+	assert_string_contains(_play.text(), "%d / 60" % _play.state().hero(1).moves)
+	assert_gt(_play.state().hero(1).moves, 0, "a won fight costs no movement")
+
+
+func test_one_tap_walks_on_after_a_guard() -> void:
+	_play.screen.free()
+	_play = MatchScreenDriver.new(self, MatchFixtures.guarded_crossing(_rules), _rules)
+	await _play.start_turn()
+	await _play.go(Vector2i(9, 5))
+	assert_eq(_play.state().living_guards().size(), 1, "one of two is beaten")
+	assert_eq(_play.state().index.guards_near(_play.state().hero(1).cell).size(), 1, "stopped beside the guard")
+	assert_eq(_play.route().count(RouteView.Kind.TARGET), 1, "the rest of the way is offered again")
+	await _play.tap(Vector2i(9, 5))
+	await _play.settle()
+	assert_eq(_play.state().hero(1).cell, Vector2i(9, 5))
 
 
 func test_a_window_tells_what_was_found() -> void:
