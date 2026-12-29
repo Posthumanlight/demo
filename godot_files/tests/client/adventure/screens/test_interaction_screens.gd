@@ -86,11 +86,23 @@ func test_meeting_names_the_other_hero() -> void:
 	assert_string_contains(text, "player 2")
 
 
-func test_no_words_are_left_open() -> void:
-	_context.object_id = MatchFixtures.MARKET
+## Everything a window can need, at the place it belongs to: a hero with a full army that knows a lot and may learn more.
+func _use_all_of_it(id: StringName) -> void:
+	_context.state = MatchFixtures.state_on(SiteFixtures.map_with_camp(_rules), _rules)
+	_context.object_id = {&"mercenary_camp": SiteFixtures.CAMP, &"chest": MatchFixtures.CHEST}.get(id, MatchFixtures.MARKET)
 	_context.guard_id = MatchFixtures.GUARD
 	_context.other_id = 2
+	var hero := _context.hero()
+	for talent: StringName in [&"logistics_1", &"logistics_2", &"commerce_1", &"diplomacy_1", &"diplomacy_2", &"learning_1"]:
+		hero.learn(talent)
+	hero.experience = _rules.hero_growth.thresholds[6]
+	for i in 7:
+		hero.army.stacks.append(ArmyStack.create(&"assassin", 99999))
+
+
+func test_no_words_are_left_open() -> void:
 	for id in _screens.ids():
+		_use_all_of_it(id)
 		var text := UiDriver.text_of(await _open(id))
 		assert_false(text.contains("{"), "%s: %s" % [id, text])
 
@@ -121,10 +133,11 @@ func test_a_real_scene_replaces_the_placeholder() -> void:
 func test_fits_the_smallest_canvas() -> void:
 	_fixture.options.set_ui_percent(150)
 	get_window().size = Vector2i(1280, 720)
-	_context.object_id = MatchFixtures.MARKET
-	_context.guard_id = MatchFixtures.GUARD
-	_context.other_id = 2
 	for id in _screens.ids():
+		_use_all_of_it(id)
 		var opened := await _open(id)
-		assert_true(get_viewport().get_visible_rect().encloses(opened.frame().get_global_rect()), id)
+		var frame := opened.frame().get_global_rect()
+		assert_true(get_viewport().get_visible_rect().encloses(frame), "%s: %s" % [id, frame])
+		for button: Button in UiDriver.buttons(opened):
+			assert_gte(minf(button.size.x, button.size.y), 52.0, "%s: %s" % [id, button.text])
 		opened.free()

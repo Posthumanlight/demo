@@ -60,9 +60,10 @@ func windows() -> Array:
 		return found is ModalPanel and found.visible and not found.is_queued_for_deletion())
 
 
+## Of the open window, if there is one: it covers everything else.
 func press(button_text: String) -> void:
 	await _test.wait_process_frames(2)
-	var button := UiDriver.button(screen, button_text)
+	var button := UiDriver.button(window() if window() != null else screen as Node, button_text)
 	_test.assert_not_null(button, "no button '%s'" % button_text)
 	if button != null:
 		UiDriver.press(button)
@@ -100,6 +101,19 @@ func tap(cell: Vector2i, height := 0.0) -> void:
 	await _test.wait_process_frames(2)
 	var camera := screen.get_node("Camera3D") as Camera3D
 	UiDriver.click(screen.get_viewport(), camera.unproject_position(BoardCoords.cell_center(cell) + Vector3.UP * height))
+	await _test.wait_process_frames(2)
+
+
+## Puts the selected hero at a thing's visit tile, without walking there, and taps it: its window opens.
+func visit(object_id: int) -> void:
+	var item := state().index.object(object_id)
+	state().hero(heroes().selected()).cell = state().index.object_def(object_id).entrance_cell(item.anchor)
+	await tap(item.anchor)
+
+
+## Shows the selected hero again after a test has changed it.
+func hero_changed() -> void:
+	hud().show_hero(state(), heroes().selected())
 	await _test.wait_process_frames(2)
 
 

@@ -108,5 +108,7 @@ static func _text(text: String) -> Label:
 
 
 ## In front of the close button.
-func _add_button(text: String, pressed: Callable) -> void:
-	_buttons.move_child(TouchButton.make(text, pressed, _buttons), 0)
+func _add_button(text: String, pressed: Callable) -> Button:
+	var button := TouchButton.make(text, pressed, _buttons)
+	_buttons.move_child(button, 0)
+	return button
