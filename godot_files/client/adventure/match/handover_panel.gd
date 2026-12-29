@@ -1,6 +1,6 @@
 class_name HandoverPanel
 extends CanvasLayer
-## The curtain between two players on one device (docs/ui/match-screen.md §5): it covers everything until the next player is
+## The curtain between two players on one device (docs/ui/match-screen.md §6): it covers everything until the next player is
 ## ready.
 
 signal started

@@ -1,6 +1,6 @@
 class_name VisitContext
 extends RefCounted
-## One hero visiting one object: what VisitEffects may use and do.
+## One hero visiting one object: what VisitEffects and the orders given there (SiteOrderHandler) may use and do.
 
 var state: AdventureState
 var hero: AdventureHero
@@ -24,6 +24,18 @@ func _init(p_state: AdventureState, p_hero: AdventureHero, p_object_id: int, p_w
 func gain(resource: StringName, amount: int) -> void:
 	state.player(hero.player).gain(resource, amount)
 	events.append(ResourceGainedEvent.new(hero.player, resource, amount, object_id))
+
+
+## The hero's player pays for something. Expects that it can.
+func pay(costs: Dictionary[StringName, int]) -> void:
+	state.player(hero.player).pay(costs)
+	events.append(ResourcesPaidEvent.new(hero.player, costs))
+
+
+## The object is gone from the map.
+func use_up() -> void:
+	state.take(object_id)
+	events.append(ObjectTakenEvent.new(hero.id, object_id))
 
 
 ## Opens a window, unless the hero only passes by.

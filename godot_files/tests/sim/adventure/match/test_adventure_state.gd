@@ -1,5 +1,5 @@
 extends GutTest
-## What is true on the map during a match (docs/strategic design/heroes.md §4, map-turns-and-orders.md §9).
+## What is true on the map during a match (docs/strategic design/heroes.md §6, map-turns-and-orders.md §9).
 
 var _rules := AdventureRules.load_default()
 

@@ -1,6 +1,6 @@
 class_name HotSeat
 extends Node
-## Several players on one device (docs/ui/match-screen.md §5): a curtain, the map as the next player last saw it, what the others
+## Several players on one device (docs/ui/match-screen.md §6): a curtain, the map as the next player last saw it, what the others
 ## did since, then its turn. A server will do the same with one player per device.
 
 ## A player's turn starts; the map shows what it knows. `rewound`: its last turn didn't count.

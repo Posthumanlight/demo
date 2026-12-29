@@ -39,7 +39,8 @@ func test_shipped_objects_match_the_spec() -> void:
 	assert_eq(_rules.object_def(&"storehouse").describe(), PackedStringArray([
 		"+25 % income from resource sites in this territory", "Claim: 500 gold, 5 manpower"]))
 	assert_eq(_rules.object_def(&"watchtower").describe()[0], "Vision radius 8")
-	assert_eq(_rules.object_def(&"market").describe(), PackedStringArray(["Opens the market screen"]))
+	assert_eq(_rules.object_def(&"market").describe(), PackedStringArray([
+			"Trades resources for 50 % of their value"]))
 	assert_eq(_rules.object_def(&"pile_food").describe(), PackedStringArray(["Visit: 20 food", "Disappears when taken"]))
 	assert_eq(_rules.object_def(&"city").size, Vector2i(5, 5))
 	assert_eq(_rules.object_def(&"city").entrance, Vector2i(2, 5))
@@ -102,6 +103,13 @@ func test_theme_percentages() -> void:
 func test_resources_have_an_order_for_the_player() -> void:
 	assert_eq(_rules.resources_in_order().map(func(def: GameResourceDef) -> StringName: return def.id),
 			[&"gold", &"metals", &"materials", &"food", &"manpower"])
+
+
+func test_resources_have_a_value_in_gold() -> void:
+	assert_eq(_rules.resource(&"gold").value, 1, "everything is counted in gold")
+	assert_false(_rules.resource(&"manpower").tradable)
+	assert_eq(SiteFixtures.resource(&"dust", 0).validate(), PackedStringArray(["resource 'dust': the value must be >= 1"]))
+	assert_eq(SiteFixtures.resource(&"dust", 1).validate(), PackedStringArray())
 
 
 func test_registry_reports_bad_references() -> void:

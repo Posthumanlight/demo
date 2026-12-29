@@ -1,6 +1,6 @@
 class_name AdventureMatchFactory
 extends RefCounted
-## Sets up a match on an adventure map (docs/strategic design/heroes.md §4).
+## Sets up a match on an adventure map (docs/strategic design/heroes.md §6).
 
 
 ## SimResult with the AdventureState of the first morning. Expects a map that passes AdventureMapValidator.

@@ -45,6 +45,12 @@ enum Code {
 	NOT_YOUR_TURN = 29,
 	## Another own hero stands on the last tile of the path.
 	TILE_TAKEN = 30,
+	## The hero doesn't stand at that place, or the place is gone or has nothing of the kind.
+	NOT_THERE = 31,
+	## The place or the hero's level-up doesn't offer this, or not that much of it.
+	NOT_ON_OFFER = 32,
+	## The hero's army has no place for the units.
+	ARMY_FULL = 33,
 }
 
 var code: Code = Code.OK

@@ -1,6 +1,6 @@
 class_name MatchStartDef
 extends Resource
-## What every player starts a match with (docs/strategic design/heroes.md §4), until players can choose:
+## What every player starts a match with (docs/strategic design/heroes.md §6), until players can choose:
 ## data/adventure/match_start.tres.
 
 ## Resource id -> amount in stock.

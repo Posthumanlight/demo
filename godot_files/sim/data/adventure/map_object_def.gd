@@ -52,6 +52,15 @@ func entrance_cell(anchor: Vector2i) -> Vector2i:
 	return anchor + entrance
 
 
+## Its first visit effect of a class, e.g. TradeEffect; null when it offers no such thing. The rules of orders given here and the
+## windows both look it up like this.
+func offer(type: Script) -> VisitEffect:
+	for effect in on_visit:
+		if is_instance_of(effect, type):
+			return effect
+	return null
+
+
 ## What it does, one line per fact.
 func describe() -> PackedStringArray:
 	var lines := PackedStringArray()

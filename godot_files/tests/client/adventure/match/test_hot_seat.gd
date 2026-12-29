@@ -1,5 +1,5 @@
 extends GutTest
-## Several players on one screen (docs/ui/match-screen.md §5).
+## Several players on one screen (docs/ui/match-screen.md §6).
 
 var _rules := AdventureRules.load_default()
 var _fixture: OptionsFixture

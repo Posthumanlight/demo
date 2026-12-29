@@ -1,6 +1,6 @@
 class_name StartPlaces
 extends RefCounted
-## Where the players of an adventure map start (docs/strategic design/heroes.md §4). Every list is in the order of the
+## Where the players of an adventure map start (docs/strategic design/heroes.md §6). Every list is in the order of the
 ## player slots.
 
 

@@ -23,6 +23,17 @@ func gain(resource: StringName, count: int) -> void:
 	_stock[resource] = amount(resource) + count
 
 
+## Whether all of this is in stock.
+func can_pay(costs: Dictionary[StringName, int]) -> bool:
+	return costs.keys().all(func(resource: StringName) -> bool: return amount(resource) >= costs[resource])
+
+
+## Expects that the player can pay it.
+func pay(costs: Dictionary[StringName, int]) -> void:
+	for resource in costs:
+		gain(resource, -costs[resource])
+
+
 func to_dict() -> Dictionary:
 	var names := _stock.keys().map(func(resource: StringName) -> String: return String(resource))
 	names.sort()

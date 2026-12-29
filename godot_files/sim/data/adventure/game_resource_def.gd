@@ -6,7 +6,13 @@ extends Resource
 @export var display_name: String
 ## Its place in lists for the player, lowest first.
 @export var order := 0
+## What one unit is worth in gold (docs/strategic design/resources-and-economy.md §2).
+@export var value := 1
+## Whether markets trade it.
+@export var tradable := true
 
 
 func validate() -> PackedStringArray:
-	return PackedStringArray(["resource has an empty id"]) if id == &"" else PackedStringArray()
+	if id == &"":
+		return PackedStringArray(["resource has an empty id"])
+	return PackedStringArray(["resource '%s': the value must be >= 1" % id]) if value < 1 else PackedStringArray()

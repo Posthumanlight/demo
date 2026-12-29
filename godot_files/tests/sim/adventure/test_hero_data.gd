@@ -1,5 +1,5 @@
 extends GutTest
-## Heroes and the start of a match as data (docs/strategic design/heroes.md §2, §4).
+## Heroes and the start of a match as data (docs/strategic design/heroes.md §2, §6).
 
 var _rules := AdventureRules.load_default()
 

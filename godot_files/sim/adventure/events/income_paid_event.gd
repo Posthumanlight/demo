@@ -15,10 +15,7 @@ func _init(p_player: int, p_amounts: Dictionary[StringName, int]) -> void:
 
 
 static func from_dict(d: Dictionary) -> IncomePaidEvent:
-	var read: Dictionary[StringName, int] = {}
-	for resource: String in d["amounts"]:
-		read[StringName(resource)] = int(d["amounts"][resource])
-	return new(int(d["player"]), read)
+	return new(int(d["player"]), ResourceAmounts.decode(d["amounts"]))
 
 
 func event_type() -> StringName:
@@ -30,7 +27,4 @@ func audience() -> int:
 
 
 func _payload() -> Dictionary:
-	var out := {}
-	for resource in amounts:
-		out[String(resource)] = amounts[resource]
-	return {"player": player, "amounts": out}
+	return {"player": player, "amounts": ResourceAmounts.encode(amounts)}

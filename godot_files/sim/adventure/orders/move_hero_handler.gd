@@ -17,11 +17,10 @@ func _init(contacts: Array[ContactRule], visits: VisitService) -> void:
 
 func validate(state: AdventureState, order: AdventureOrder) -> AdventureOrderResult:
 	var move := order as MoveHeroOrder
+	var check := check_hero(state, move.player, move.hero_id)
+	if not check.is_ok():
+		return check
 	var hero := state.hero(move.hero_id)
-	if hero == null:
-		return AdventureOrderResult.fail(Code.UNKNOWN_HERO, "no hero %d" % move.hero_id)
-	if hero.player != move.player:
-		return AdventureOrderResult.fail(Code.NOT_YOUR_HERO, "hero %d belongs to player %d" % [hero.id, hero.player])
 	if move.path.is_empty():
 		return AdventureOrderResult.fail(Code.EMPTY_PATH, "path has no steps")
 	var spent := 0

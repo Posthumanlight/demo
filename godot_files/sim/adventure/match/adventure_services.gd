@@ -16,6 +16,7 @@ static func create_default() -> AdventureServices:
 	out.planner = RoutePlanner.new(out.contacts)
 	out.engine = AdventureEngine.new() \
 			.register(MoveHeroOrder.TYPE, MoveHeroHandler.new(out.contacts, out.visits)) \
+			.register(TradeOrder.TYPE, TradeHandler.new()) \
 			.add_day_end_step(IncomeStep.new()) \
 			.add_day_end_step(RefillMovementStep.new())
 	return out

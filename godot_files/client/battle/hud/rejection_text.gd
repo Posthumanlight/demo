@@ -29,6 +29,9 @@ const _TEXTS := {
 	OrderResult.Code.NOT_YOUR_HERO: "Not your hero",
 	OrderResult.Code.NOT_YOUR_TURN: "Not your turn",
 	OrderResult.Code.TILE_TAKEN: "Another hero stands there",
+	OrderResult.Code.NOT_THERE: "The hero isn't there",
+	OrderResult.Code.NOT_ON_OFFER: "Not on offer",
+	OrderResult.Code.ARMY_FULL: "No room in the army",
 }
 
 
