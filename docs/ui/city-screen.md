@@ -99,6 +99,9 @@ Starting values, in metres. `x` runs to the right, `z` toward the camera; `groun
 | Turned 25° to either side | 93 % | 66 units |
 | Turned 35° to either side | 82 % | 66 units |
 
+The table counts what other buildings hide. When the view is turned, a front building also reaches the lower edge of the
+screen and is partly cut off there; that is acceptable, or the overview steps back while turning.
+
 A touch target needs 52 units. The boxes stood alone: terrace walls, scenery and HUD were not part of the check, nor were
 empty plots, which are flat and therefore smaller. An empty plot carries a sign at least 52 units high that can be tapped.
 
