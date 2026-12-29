@@ -59,7 +59,7 @@ func test_every_guard_stands_in_a_ring() -> void:
 
 ## Heroes and guards can be the same unit: the ring tells them apart.
 func test_the_ring_is_no_players_colour() -> void:
-	var color := ((_rings(_guards(_world())).mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color
+	var color := GroundMark.color_of(_rings(_guards(_world())).mesh)
 	for player: Color in MatchScreen.PALETTE.colors:
 		var gap := Vector3(player.r - color.r, player.g - color.g, player.b - color.b).length()
 		assert_gt(gap, 0.5, "too close to %s" % player)

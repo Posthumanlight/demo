@@ -56,7 +56,7 @@ func test_a_lunge_moves_only_the_figure() -> void:
 	_view.set_lunge(Vector3(0.3, 0.0, 0.0), _view.begin_lunge())
 	assert_eq(_figure.position, Vector3(0.3, 0.0, 0.0))
 	assert_eq(_view.position, Vector3.ZERO)
-	assert_eq(_view._ring.position, Vector3(0.0, UnitView.RING_LIFT, 0.0))
+	assert_eq(_view._ring.position, Vector3(0.0, GroundMark.LIFT, 0.0))
 	assert_eq(_label_position(), label)
 
 

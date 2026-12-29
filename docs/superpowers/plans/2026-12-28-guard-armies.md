@@ -155,10 +155,7 @@ Read strictly with `JsonReader`, like the map templates. Checked when the rules 
 - [ ] Implement, then measure `four_corners` (near, mid, far, strategic, start of a turn, build time). Over budget: lower the distance first, then drop the weapons' shadows. Report the numbers either way.
 - [ ] **Stop: show you pictures** of all four units as guards, beside a hero. Commit.
 
-### Task 6: Finish
-
-- [ ] `docs/art/strategic-map-graphics.md` (measurements), CLAUDE.md (guards, contact rule, `unit()`, the power file and its tool: a new unit needs a power, `data/units` without demo).
-- [ ] New test files alone (leaks), `--headless --verbose --quit-after 120` boot, one fresh review of the whole branch, fixes, whole suite. Commit.
+(Task 6 is replaced by Tasks 6 to 8 of the second part below.)
 
 ## Verification by hand
 
@@ -171,3 +168,100 @@ Read strictly with `JsonReader`, like the map templates. Checked when the rules 
 ## How I would build it
 
 In this session, task by task, with one fresh reviewer at the end, as in milestone 19: Tasks 3 to 5 build on each other's interfaces.
+
+---
+
+# Guard armies, continued: ground marks by shader, the guards' final look
+
+
+**Goal:** Draw every ring on the ground with one small shader instead of ring-shaped meshes, give guards a light grey ring, and show far-away guards as a flat icon instead of a red block. Then finish the branch.
+
+**Architecture:** One class, `GroundMark`, makes all round marks on the ground: a flat square (2 triangles) whose shader works out ring, outline and icon per pixel. Units, heroes, guards, battle sites and the hero's selection disc all use it.
+
+**Tech stack:** Godot 4.7.2, GDScript (static typing), GUT 9.7.1, Compatibility renderer.
+
+**Spec:** the design below; Tasks 1–5 are in `docs/superpowers/plans/2026-12-28-guard-armies.md`. Tasks 6–8 are appended there.
+
+## Context
+
+Tasks 1–5 are done and committed on branch `guard-armies` (all 2108 tests pass): movement after a fight, demo units gone, unit powers in JSON, guard armies, texts, guards as unit models. After seeing the pictures you asked for three changes:
+
+- **Rings by shader.** Today a ring is a flattened doughnut mesh: 384 triangles, 160 for guards. A shader needs 2, is perfectly round at any zoom, and makes glow or dashes easy later.
+- **Guards' ring light grey** instead of black.
+- **A flat icon** instead of the red block when guards are far away; a placeholder picture for now.
+
+Correction to my last message: the objective site rings in battle don't have 4,096 triangles but 144. They move to the shader only so that all rings are made in one place.
+
+## Decisions (tell me if any is wrong)
+
+- **The light grey ring gets a thin dark outline.** In my colour test a plain light grey ring almost disappeared on snow, sand and roads. With the outline it can be seen on every ground. Only guards have it.
+- **The icon lies flat on the guard's tile:** a light grey disc with the same dark outline and dark crossed swords. The picture is one PNG; replacing the file is enough to change it.
+- **Tapping follows the look:** far away you tap the flat icon, up close the figure.
+- **Route marks stay as they are.** They are hexagons and diamonds, not rings, and cheap.
+- **Player 8 is grey too**, a darker one. No shipped template has more than 4 players, so I leave the palette alone.
+
+**Resources needed from you:** none. A better guard icon is welcome any time: square PNG with transparency, 128 px.
+
+## Design
+
+### `GroundMark` (`client/marks/ground_mark.gd` + `ground_mark.gdshader`)
+
+| Function | Makes |
+|---|---|
+| `ring(inner, outer, color, outline := 0.0) -> Mesh` | A ring, radii in metres |
+| `disc(radius, color, outline := 0.0, icon: Texture2D = null) -> Mesh` | A filled circle, with a picture on it if given |
+| `node(mesh, priority := RenderOrder.MARK) -> MeshInstance3D` | One mark at the right height, without shadow |
+| `color_of(mesh)`, `set_color(mesh, color)` | For site owners and tests |
+
+- The mesh is a `PlaneMesh` with a `ShaderMaterial` (`unshaded, blend_mix, depth_draw_never, shadows_disabled`, like `overlay.gdshader`). Edges are smoothed over one screen pixel, and a ring never gets thinner than 1.5 pixels, as with the highlight outlines.
+- **Many at once** go through the existing `MapTokenMeshes.layer` (one draw call).
+
+### Draw order
+
+Marks have soft edges, so they become see-through objects and need a fixed place in `RenderOrder`:
+`OVERLAY` (−3) < `MARK_UNDER` (−2, the hero's selection disc) < `MARK` (−1, rings and icons) < `SEE_THROUGH` (0, forest and effects) < labels. So forests still tint rings, and rings lie over highlights, as today.
+
+### Flat icons on the world map
+
+- `MapMarkerStyle.flat`: this kind lies on the ground as a disc with its `icon` instead of standing as a block. The guard's style gets `flat`, light grey and the icon.
+- `MapBlockMeshes.boxes` gives a flat box for such a style, so tapping (`WorldPicker`) fits what is seen. While guards are shown as models, `WorldMapView` gives the picker the hero's box instead: `set_kind(key, areas, style := null)`.
+
+## Global Constraints
+
+- Budget (UHD 630, 1280×720, `four_corners`, without the HUD): 3D look ≤ 16.6 ms, 200 draw calls, 250k triangles; strategic ≤ 8 ms, 60 draw calls.
+- Compatibility renderer: only what GLSL ES 3.0 can do.
+- Headless tests never compile the shader for real. Every visual step is also checked with a windowed picture and its log.
+- Branch `guard-armies`, commits `guards: <summary>` or `marks: <summary>`. No merge or push without your word.
+- Every task: failing test → code → green → whole suite on a snapshot, four parts side by side (about 2 minutes) → commit.
+
+---
+
+### Task 6: One shader for all rings
+
+**Files:** create `client/marks/ground_mark.gd`, `ground_mark.gdshader`; modify `client/battle/render_order.gd`, `client/units/unit_view.gd`, `client/battle/sites_view.gd`, `client/adventure/heroes/heroes_view.gd` (selection disc), `client/adventure/world/objects/guards_view.gd`; docs `combat-ui.md` §1 (draw order). Tests: `tests/client/marks/test_ground_mark.gd`, `test_render_order.gd`, `test_unit_view.gd`, `test_heroes_view.gd`, `test_guards_view.gd`.
+
+- [ ] `test_ground_mark.gd`: `test_a_mark_is_two_triangles`; `test_the_square_holds_the_outline` (its size covers outer radius + outline); `test_colour_can_change`; `test_a_node_casts_no_shadow_and_has_its_place_in_the_order`.
+- [ ] `test_render_order.gd`: `OVERLAY < MARK_UNDER < MARK < SEE_THROUGH`.
+- [ ] Replace the torus and cylinder meshes in the four views; the constants `RING_PLACE`, `RING_SIDES` and `RING_TUBE_SIDES` go. `ring_color()` and `marker_color()` keep working.
+- [ ] Pictures of a battle (highlights, forest, a site) with `combat_ui_capture.gd`, and of the world map with `match_capture.gd`, before and after: same order, smoother edges, no shader errors in the log. Commit.
+
+### Task 7: Light grey rings and flat icons for guards
+
+**Files:** create `raw_assets/ui/build_icons.py` (draws the placeholder), `assets/ui/icons/guard.png`; modify `map_marker_style.gd`, `map_marker_theme.tres`, `map_object_view.gd`, `map_block_meshes.gd`, `world_picker.gd`, `world_map_view.gd`, `guards_view.gd`; docs `world-map-view.md` §1, §1.1, §3. Tests: `test_guards_view.gd`, `test_map_objects.gd`, `test_world_picker.gd`.
+
+- [ ] Tests: `test_the_ring_is_no_players_colour` (light grey, with an outline); `test_a_flat_kind_is_one_disc_with_its_icon` (one node, no block, no letter); `test_flat_icons_are_tapped_on_the_ground` (the tile behind is not hidden); `test_a_guard_is_tapped_where_it_stands` (up close still by its head, also after zooming out and in).
+- [ ] Implement. Import settings of the icon: mipmaps on, so that it stays clean when small.
+- [ ] Measure `four_corners` again (start, most guards at 26 and 39.5, farthest 3D view, strategic). Pictures: guards up close on snow, sand and grass; icons from distance 45 and 60. Commit.
+
+### Task 8: Finish
+
+- [ ] `docs/art/strategic-map-graphics.md` (measurements, how to add a mark or icon). CLAUDE.md: guards and `GuardArmies`, `clears_the_way`, `AdventureRules.unit` / `unit_power`, the power file and its tool (a new unit needs a power), `GroundMark` and the new draw order, `freeze()`.
+- [ ] New test files alone (leaks), `--headless --verbose --quit-after 120` boot, one fresh independent review of the whole branch, fixes, whole suite. Commit.
+- [ ] Final message: your pictures, the review's findings, my rulings, and how to merge.
+
+## Verification by hand
+
+`godot --path godot_files`
+1. Battle sandbox: rings under units are round and smooth, lie over the highlights and under forests; capturing a site recolours its ring.
+2. *World map* → Border Duel, seed 1 → *Play*: guards stand in light grey rings, the selected hero has its light disc.
+3. Zoom out slowly: the figures turn into flat icons with crossed swords, then the strategic view comes. Tap an icon and the tile just behind it: each gives the right tip.

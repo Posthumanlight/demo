@@ -10,8 +10,6 @@ const COLOR := Color(0.08, 0.08, 0.1)
 const MAX_WIDTH := 1.4
 ## How soon a mesh may get coarser with distance; 1 = as soon as nobody can see it.
 const LOD_BIAS := 0.25
-## The rings of the whole map are drawn, also those off screen.
-const RING_SIDES := 20
 
 var _map: AdventureMapDef
 var _rules: AdventureRules
@@ -73,6 +71,6 @@ func _draw_rings() -> void:
 		remove_child(_rings)
 	var places: Array[Transform3D] = []
 	for id in _figures:
-		places.append(Transform3D(Basis(), _figures[id].position) * UnitView.RING_PLACE)
-	_rings = MapTokenMeshes.layer("Rings", UnitView.ring_mesh(1, COLOR, RING_SIDES), places, false)
+		places.append(GroundMark.place(_figures[id].position))
+	_rings = MapTokenMeshes.layer("Rings", UnitView.ring_mesh(1, COLOR), places, false)
 	add_child(_rings)

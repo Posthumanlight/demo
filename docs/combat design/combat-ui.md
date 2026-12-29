@@ -76,7 +76,7 @@ The shader turns the fragment's world X/Z into a cell: inside the board it reads
 
 ### 1.4 Draw order of see-through things
 
-The overlay, the see-through blocks, world labels and effects are all blended over what is already drawn, so their
+The overlay, marks on the ground, the see-through blocks, world labels and effects are all blended over what is already drawn, so their
 order decides what tints what. Godot orders them by **render priority** first, and only then back to front by each
 object's distance; the overlay is one quad over the whole board and each see-through terrain is one batch of blocks,
 so their distance is the board's (or the forest's) centre, which says nothing about what is really in front. The
@@ -84,11 +84,17 @@ order is therefore fixed by priority (`RenderOrder`):
 
 | Priority | What | Why |
 |----------|------|-----|
-| −1 | The overlay | First: everything else stands above the ground |
-| 0 | See-through blocks (forest), effects (VFX) | Always after the overlay, so the forest tints the highlights under it; effects and blocks sort by distance between themselves |
+| −3 | The overlay | First: everything else stands above the ground |
+| −2 | Marks under other marks: the disc of the selected hero (world map) | Under its ring |
+| −1 | Marks on the ground: base rings, site rings, flat icons | Over the highlights, under everything that stands |
+| 0 | See-through blocks (forest), effects (VFX) | After the overlay and the marks, so the forest tints what lies under it; effects and blocks sort by distance between themselves |
 | 1, 2 | World labels: outline, then text (unit and site labels, damage popups) | Last: no block or highlight ever tints them. They ignore depth anyway (they show over walls and figures), so they simply stay on top |
 
 A new transparent visual picks one of these levels; a new world label uses `RenderOrder.world_label`.
+
+**Marks on the ground** are round: a ring or a disc, with an outline or a picture if wanted. `GroundMark` makes them all: a flat
+square of two triangles, on which a shader draws the circle. So they are smooth at any zoom, and a ring never gets thinner than
+1.5 pixels. A site's ring is a little smaller than a unit's, so that both can be seen on one tile.
 
 ## 2. Highlights
 

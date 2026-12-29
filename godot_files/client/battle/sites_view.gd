@@ -4,11 +4,16 @@ extends Node3D
 ## Built from the state at start; recoloured by the site_captured event afterwards.
 
 const NEUTRAL_COLOR := Color(0.6, 0.6, 0.6)
+## Radii in tiles, a little inside a unit's ring (UnitView), so that both can be seen.
+const RING_INNER := 0.27
+const RING_OUTER := 0.36
 const POLE_HEIGHT := 0.9
 
 var _palette: SidePalette
 var _markers: Dictionary[StringName, Node3D] = {}
+## Of a site's pole and flag.
 var _materials: Dictionary[StringName, StandardMaterial3D] = {}
+var _rings: Dictionary[StringName, Mesh] = {}
 
 
 func build(state: BattleState, palette: SidePalette) -> void:
@@ -17,6 +22,7 @@ func build(state: BattleState, palette: SidePalette) -> void:
 		child.queue_free()
 	_markers.clear()
 	_materials.clear()
+	_rings.clear()
 	if not state.objectives.has_vp_play():
 		return
 	for site in state.objectives.sorted_sites():
@@ -43,6 +49,7 @@ func set_site_owner(site_id: StringName, side: int) -> void:
 	if material == null:
 		return
 	material.albedo_color = _palette.color_for(side) if side > 0 else NEUTRAL_COLOR
+	GroundMark.set_color(_rings[site_id], material.albedo_color)
 
 
 func play_capture(event: SiteCapturedEvent) -> void:
@@ -62,16 +69,8 @@ func _add_marker(site_id: StringName, cell: Vector2i, display_name: String) -> v
 	var material := StandardMaterial3D.new()
 	material.albedo_color = NEUTRAL_COLOR
 
-	var ring := MeshInstance3D.new()
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = BoardCoords.CELL_SIZE * 0.34
-	ring_mesh.outer_radius = BoardCoords.CELL_SIZE * 0.44
-	ring_mesh.rings = 12
-	ring_mesh.ring_segments = 6
-	ring_mesh.material = material
-	ring.mesh = ring_mesh
-	ring.position = Vector3(0.0, 0.06, 0.0)
-	root.add_child(ring)
+	var ring := GroundMark.ring(BoardCoords.CELL_SIZE * RING_INNER, BoardCoords.CELL_SIZE * RING_OUTER, NEUTRAL_COLOR)
+	root.add_child(GroundMark.node(ring))
 
 	var pole := MeshInstance3D.new()
 	var pole_mesh := BoxMesh.new()
@@ -102,3 +101,4 @@ func _add_marker(site_id: StringName, cell: Vector2i, display_name: String) -> v
 	root.position = BoardCoords.cell_center(cell)
 	_markers[site_id] = root
 	_materials[site_id] = material
+	_rings[site_id] = ring

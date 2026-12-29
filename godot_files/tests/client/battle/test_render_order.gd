@@ -4,7 +4,9 @@ extends GutTest
 
 func test_priorities_go_overlay_then_see_through_then_labels() -> void:
 	assert_lt(RenderOrder.OVERLAY, 0, "before every default-priority transparent thing (VFX pieces)")
-	assert_lt(RenderOrder.OVERLAY, RenderOrder.SEE_THROUGH, "see-through blocks always tint the highlights")
+	assert_lt(RenderOrder.OVERLAY, RenderOrder.MARK_UNDER, "marks on the ground lie over the highlights")
+	assert_lt(RenderOrder.MARK_UNDER, RenderOrder.MARK, "a ring lies over the disc that marks the selected one")
+	assert_lt(RenderOrder.MARK, RenderOrder.SEE_THROUGH, "see-through blocks always tint highlights and marks")
 	assert_eq(RenderOrder.SEE_THROUGH, 0, "depth-sorted with VFX pieces (default priority)")
 	assert_lt(RenderOrder.SEE_THROUGH, RenderOrder.LABEL_OUTLINE, "no block tints a label's outline")
 	assert_lt(RenderOrder.LABEL_OUTLINE, RenderOrder.LABEL, "the text over its own outline")

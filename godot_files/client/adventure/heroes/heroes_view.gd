@@ -12,8 +12,6 @@ signal walked(hero_id: int)
 const STEP_SECONDS := 0.1
 const SELECTION_COLOR := Color(1.0, 0.95, 0.6, 0.55)
 const SELECTION_RADIUS := 0.62
-## Above the grid overlay, below the ring.
-const SELECTION_LIFT := 0.015
 ## Width of a token in shares of the map's longer side, like a control node's (MapGraphView).
 const TOKEN_WIDTH := 0.034
 const TOKEN_RIM := 0.22
@@ -115,22 +113,8 @@ func _notification(what: int) -> void:
 
 
 static func _make_selection() -> MeshInstance3D:
-	var disc := CylinderMesh.new()
-	disc.top_radius = SELECTION_RADIUS
-	disc.bottom_radius = SELECTION_RADIUS
-	disc.height = 0.005
-	disc.radial_segments = 32
-	disc.rings = 1
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = SELECTION_COLOR
-	disc.material = material
-	var out := MeshInstance3D.new()
+	var out := GroundMark.node(GroundMark.disc(SELECTION_RADIUS, SELECTION_COLOR), RenderOrder.MARK_UNDER)
 	out.name = "Selection"
-	out.mesh = disc
-	out.position.y = SELECTION_LIFT
-	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out
 
 

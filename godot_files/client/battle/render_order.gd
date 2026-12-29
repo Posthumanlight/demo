@@ -5,15 +5,19 @@ extends RefCounted
 ## the overlay is one quad over the whole board and each see-through terrain is one MultiMesh, so distance sorting
 ## alone would order them against labels and effects by the board's centre, not by what is really in front.
 ##
-##   OVERLAY (-1)        the highlight overlay: before every other transparent thing, which all stands above it
-##   SEE_THROUGH (0)     see-through blocks (forest): always after the overlay, so they tint the highlights under
-##                       them; depth-sorted with the other default-priority transparent things (VFX pieces)
+##   OVERLAY (-3)        the highlight overlay: before every other transparent thing, which all stands above it
+##   MARK_UNDER (-2)     marks on the ground (GroundMark) that lie under others: the disc of the selected hero
+##   MARK (-1)           the other marks on the ground: rings and flat icons, over the highlights
+##   SEE_THROUGH (0)     see-through blocks (forest): always after the overlay, so they tint the highlights and marks
+##                       under them; depth-sorted with the other default-priority transparent things (VFX pieces)
 ##   LABEL_OUTLINE (1)   world labels' outlines
 ##   LABEL (2)           world labels (unit and site labels, damage popups): last, so no block or highlight tints
 ##                       them. They already ignore depth (they show over walls and figures), so this matches.
 ##   TOKEN (3, 4)        hero tokens in the adventure map's strategic look and the letter on them: over the names
 
-const OVERLAY := -1
+const OVERLAY := -3
+const MARK_UNDER := -2
+const MARK := -1
 const SEE_THROUGH := 0
 const LABEL_OUTLINE := 1
 const LABEL := 2
