@@ -1,7 +1,7 @@
 # World map view
 
 **Status:** Implemented (`client/adventure/world/`, shown by the map preview and the match screen). Objects are placeholder
-blocks until there are models; heroes are animated models.
+blocks until there are models; heroes are animated models, and guards the units they are.
 
 How the adventure map ([adventure-map.md](adventure-map.md)) looks and is touched: the size of everything on it, the
 camera, the two looks, the terrain's shape and decoration, and which tile a tap means. Presentation only: nothing here
@@ -21,7 +21,7 @@ changes a rule or is stored in a map. How the graphics are made, and what they c
 | Gold mine, ironworks, quarry | 2×1 | 1.2 | Village | 2×1 | 0.9 |
 | Market | 2×2 | 1.2 | Training ground | 2×1 | 0.8 |
 | Watchtower | 1×1 | 1.6 | Farm | 2×1 | 0.7 |
-| Guard | 1×1 | 1.1 | Chest / piles | 1×1 | 0.4 / 0.35 |
+| Guard | 1×1 | 1.3 | Chest / piles | 1×1 | 0.4 / 0.35 |
 
 - Footprints and entrances are rules ([items-and-map-sites.md](items-and-map-sites.md) §6); heights are looks.
 - **Height rule: nothing hides more than 1 tile of ground behind it at the closest zoom**, seen in the middle of the
@@ -31,7 +31,14 @@ changes a rule or is stored in a map. How the graphics are made, and what they c
 - Until there are models, every object is a block of its real size with a letter. In the map preview a stand-in hero stands at
   each start city's entrance, for scale only.
 
-### 1.1 During a match
+### 1.1 Guards
+
+- Up close a guard is its army's leading unit ([neutrals.md](neutrals.md) §3), standing still in a **black ring**: no player has
+  that colour, and a guard can be the same unit as a hero. Units of 2×2 and more are shrunk to 1.4 tiles.
+- From camera distance 40 on it is a red block with "!", back to the unit below 37: a wide view can hold dozens of guards.
+- Tips, the battle window and the map preview name the whole army.
+
+### 1.2 During a match
 
 - **Heroes** are animated models with a ring in their player's colour and their name. They turn into every step and run about
   ten tiles a second. The selected one stands on a light disc.

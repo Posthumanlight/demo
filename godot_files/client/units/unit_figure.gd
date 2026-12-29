@@ -22,6 +22,11 @@ func set_moving(_moving: bool) -> void:
 	pass
 
 
+## Stands still from now on, for figures that only mark a place: nothing of it is worked out again.
+func freeze() -> void:
+	pass
+
+
 ## Height of the figure's top above the ground (the label goes above it).
 func top_height() -> float:
 	push_error("UnitFigure.top_height not overridden")

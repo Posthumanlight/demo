@@ -45,7 +45,7 @@ func test_blocks_have_their_real_height() -> void:
 	var expected := {&"city": 3.4, &"control_node": 2.0, &"gold_mine": 1.2, &"ironworks": 1.2, &"quarry": 1.2,
 			&"market": 1.2, &"watchtower": 1.6, &"storehouse": 1.1, &"mercenary_camp": 1.0, &"village": 0.9,
 			&"training_ground": 0.8, &"farm": 0.7, &"treasure_chest": 0.4, &"pile_gold": 0.35, &"pile_metals": 0.35,
-			&"pile_materials": 0.35, &"pile_food": 0.35, &"pile_manpower": 0.35, MapMarkerTheme.GUARD: 1.1,
+			&"pile_materials": 0.35, &"pile_food": 0.35, &"pile_manpower": 0.35, MapMarkerTheme.GUARD: WorldScale.HERO_HEIGHT,
 			MapMarkerTheme.HERO: WorldScale.HERO_HEIGHT}
 	for key in _keys():
 		var box := MapBlockMeshes.block(THEME.style_for(key), _footprint(key)).get_aabb()
@@ -87,6 +87,17 @@ func test_counts_match_the_map() -> void:
 	assert_eq([view.count(&"city"), view.count(&"control_node"), view.count(&"gold_mine"),
 			view.count(MapMarkerTheme.GUARD), view.count(&"farm")], [1, 3, 1, 1, 0])
 	assert_eq(view.get_child_count(), 5 * 2, "one draw call for the blocks and one for the letters of each kind")
+
+
+func test_a_kind_can_be_hidden() -> void:
+	var view := _objects(AdventureMapBuilder.doc_example(_rules))
+	var shown := func() -> int: return view.get_children().filter(func(part: Node3D) -> bool: return part.visible).size()
+	view.set_shown(MapMarkerTheme.GUARD, false)
+	assert_eq([shown.call(), view.is_shown(MapMarkerTheme.GUARD), view.is_shown(&"city")], [4 * 2, false, true])
+	view.update(MapMarkerTheme.GUARD)
+	assert_eq(shown.call(), 4 * 2, "also after it was drawn anew")
+	view.set_shown(MapMarkerTheme.GUARD, true)
+	assert_eq(shown.call(), 5 * 2)
 
 
 func test_a_hero_stands_at_every_start_city() -> void:

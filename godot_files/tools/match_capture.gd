@@ -5,6 +5,7 @@ extends SceneTree
 ## Saves `<dir>/match_<state>_<window width>_<ui>.png` and prints what each picture costs (render_cost.gd). States:
 ##   curtain     between two players
 ##   start       the beginning of a turn
+##   guards      where most guards stand close together, from `--distance=<n>` (default: as far away as a turn starts)
 ##   route       a way of more than a day, with a fight on it if there is one
 ##   walk        the hero on that way
 ##   window      the market's placeholder window
@@ -15,9 +16,11 @@ extends SceneTree
 const ToolArgs := preload("res://tools/tool_args.gd")
 const RenderCost := preload("res://tools/render_cost.gd")
 const SCENE := "res://client/adventure/match/match_screen.tscn"
-const STATES: Array[String] = ["curtain", "start", "route", "walk", "window", "vote", "strategic", "clash"]
+const STATES: Array[String] = ["curtain", "start", "guards", "route", "walk", "window", "vote", "strategic", "clash"]
 ## Time for the camera and the layout to settle.
 const SETTLE_SECONDS := 0.8
+## Half the land seen at the beginning of a turn, about.
+const AROUND := Vector2i(14, 8)
 
 var _screen: MatchScreen
 
@@ -71,6 +74,11 @@ func _prepare(state: String) -> void:
 	match state:
 		"start":
 			_lift_curtain()
+		"guards":
+			_lift_curtain()
+			(_screen.get_node("CameraRig") as CameraRig).glide_to(
+					BoardCoords.cell_center(_most_guards(_screen.map)),
+					float(ToolArgs.parse().get("distance", MatchScreen.TURN_DISTANCE)))
 		"route":
 			_lift_curtain()
 			_point_far_away()
@@ -113,6 +121,19 @@ func _prepare(state: String) -> void:
 			var clash := TurnClash.create(1, 2, TurnClash.Kind.USED, truth.map.guards[0].id)
 			HandoverPanel.open_over(_screen, "Player 1 · Day 1", MatchText.news([TurnsClashedEvent.new(clash)], 1, truth),
 					MatchScreen.PALETTE.color_for(1))
+
+
+## The guard with most others around it.
+static func _most_guards(map: AdventureMapDef) -> Vector2i:
+	var best := CellPicker.NO_CELL
+	var most := 0
+	for guard in map.guards:
+		var seen := Rect2i(guard.cell - AROUND, AROUND * 2 + Vector2i.ONE)
+		var count := map.guards.filter(func(other: AdventureGuard) -> bool: return seen.has_point(other.cell)).size()
+		if count > most:
+			most = count
+			best = guard.cell
+	return best
 
 
 func _point_far_away() -> void:

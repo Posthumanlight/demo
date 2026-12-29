@@ -28,6 +28,7 @@ var _followed: Node3D
 func _ready() -> void:
 	if _rules == null:
 		_rules = AdventureRules.load_default()
+	_world.unit_visuals = UnitVisualCatalog.load_default()
 	_camera_rig = CameraRig.new()
 	_camera_rig.name = "CameraRig"
 	_camera_rig.profile = CAMERA_PROFILE

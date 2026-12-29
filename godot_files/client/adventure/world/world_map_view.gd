@@ -22,6 +22,9 @@ var show_grid: bool:
 	set(value):
 		_overlay.show_grid = value
 
+## Up close guards are shown as the units they are; null = always as blocks. Set it before `build`.
+var unit_visuals: UnitVisualCatalog
+
 var _map: AdventureMapDef
 var _places: MapPlaces
 var _picker: WorldPicker
@@ -30,6 +33,7 @@ var _distance := 0.0
 var _terrain := TerrainView.new()
 var _overlay := MapOverlayView.new()
 var _objects := MapObjectView.new()
+var _guards := GuardsView.new()
 var _decor := DecorView.new()
 var _graph := MapGraphView.new()
 var _sun: DirectionalLight3D
@@ -39,8 +43,8 @@ func _init() -> void:
 	var lighting := LIGHTING.instantiate()
 	_sun = lighting.get_node("Sun")
 	add_child(lighting)
-	for part: Array in [[_terrain, "Terrain"], [_overlay, "Overlay"], [_objects, "Objects"], [_decor, "Decor"],
-			[_graph, "Graph"]]:
+	for part: Array in [[_terrain, "Terrain"], [_overlay, "Overlay"], [_objects, "Objects"], [_guards, "Guards"],
+			[_decor, "Decor"], [_graph, "Graph"]]:
 		(part[0] as Node).name = part[1]
 		add_child(part[0])
 	_apply_look()
@@ -66,6 +70,8 @@ func build(map: AdventureMapDef, rules: AdventureRules, places: MapPlaces = null
 	_terrain.build(map, rules, STYLE, relief)
 	_overlay.build(map, THEME)
 	_objects.build(_places, THEME)
+	_guards.setup(map, rules, unit_visuals)
+	_place_guards()
 	_decor.build(scatter, map.size)
 	_graph.build(MapGraphModel.from_map(map, rules), THEME)
 
@@ -76,6 +82,8 @@ func remove_place(id: int) -> void:
 	if key != &"":
 		_objects.update(key)
 		_picker.set_kind(key, _places.areas(key))
+	if key == MapMarkerTheme.GUARD:
+		_place_guards()
 
 
 ## Everything that stands on the map is new, the land is the same.
@@ -86,6 +94,7 @@ func set_places(places: MapPlaces) -> void:
 	_objects.build(places, THEME)
 	for key in places.keys():
 		_picker.set_kind(key, places.areas(key))
+	_place_guards()
 
 
 ## Heroes that somebody else draws stand on these tiles: they can be tapped there.
@@ -106,6 +115,7 @@ func set_view_distance(distance: float) -> void:
 		return
 	_distance = distance
 	var changed := _look.update(distance)
+	_apply_guard_look()
 	_overlay.region_fill = _look.region_fill()
 	_sun.directional_shadow_max_distance = distance * SHADOW_REACH
 	if changed:
@@ -126,6 +136,18 @@ func pick(camera: Camera3D, screen_pos: Vector2) -> Vector2i:
 static func _set_shadow_pixels(size: int) -> void:
 	RenderingServer.directional_shadow_atlas_set_size(size,
 			ProjectSettings.get_setting_with_override(SHADOW_SETTING + "16_bits"))
+
+
+func _place_guards() -> void:
+	if unit_visuals != null:
+		_guards.show_guards(_places.ids(MapMarkerTheme.GUARD))
+	_apply_guard_look()
+
+
+## A guard is either its model or a block. (The strategic look hides the blocks with all objects.)
+func _apply_guard_look() -> void:
+	_guards.visible = unit_visuals != null and _look.shows_guard_models()
+	_objects.set_shown(MapMarkerTheme.GUARD, not _guards.visible)
 
 
 func _apply_look() -> void:

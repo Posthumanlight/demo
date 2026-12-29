@@ -9,6 +9,8 @@ var _theme: MapMarkerTheme
 var _tops: Dictionary[StringName, Mesh] = {}
 ## Key -> the nodes that draw this kind (Array[Node]).
 var _nodes: Dictionary[StringName, Array] = {}
+## Kinds that somebody else draws now.
+var _hidden: Dictionary[StringName, bool] = {}
 
 
 ## The list is kept, not copied: whoever changes it calls `update`.
@@ -35,6 +37,17 @@ func update(key: StringName) -> void:
 		_show_models(key, style)
 	else:
 		_show_blocks(key, style)
+
+
+## Draws a kind or leaves it out; it stays that way whatever comes or goes.
+func set_shown(key: StringName, on: bool) -> void:
+	_hidden[key] = not on
+	for node: Node3D in _nodes.get(key, []):
+		node.visible = on
+
+
+func is_shown(key: StringName) -> bool:
+	return not _hidden.get(key, false)
 
 
 ## How many of one kind there are.
@@ -74,6 +87,7 @@ func _show_models(key: StringName, style: MapMarkerStyle) -> void:
 		_add(key, model)
 
 
-func _add(key: StringName, node: Node) -> void:
+func _add(key: StringName, node: Node3D) -> void:
+	node.visible = is_shown(key)
 	add_child(node, true)
 	_nodes[key].append(node)

@@ -7,6 +7,10 @@ extends Node3D
 const RING_INNER := 0.38
 const RING_OUTER := 0.46
 const RING_LIFT := 0.02
+## The tube is flattened into a disc's rim, so its own roundness is never seen (the engine's default is 4096 triangles a ring).
+const RING_PLACE := Transform3D(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.15, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, RING_LIFT, 0.0))
+const RING_SIDES := 48
+const RING_TUBE_SIDES := 4
 const LABEL_GAP := 0.35
 const TURN_SECONDS := 0.12
 ## How far a hit pushes a 1x1 figure away, in board metres (bigger units less), and how fast it goes and returns.
@@ -129,18 +133,24 @@ static func _flat(direction: Vector3) -> Vector3:
 static func _make_ring(size: int, color: Color) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	ring.name = "BaseRing"
+	ring.mesh = ring_mesh(size, color)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # a flat marker, not an object
+	ring.transform = RING_PLACE
+	return ring
+
+
+## The ring under a footprint of `size` tiles; RING_PLACE puts it on the ground. Fewer `sides` for whoever draws many at once.
+static func ring_mesh(size: int, color: Color, sides := RING_SIDES) -> Mesh:
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = size * BoardCoords.CELL_SIZE * RING_INNER
 	mesh.outer_radius = size * BoardCoords.CELL_SIZE * RING_OUTER
+	mesh.rings = sides
+	mesh.ring_segments = RING_TUBE_SIDES
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = color
 	mesh.material = material
-	ring.mesh = mesh
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # a flat marker, not an object
-	ring.scale = Vector3(1.0, 0.15, 1.0)  # flatten the tube into a disc rim
-	ring.position = Vector3(0.0, RING_LIFT, 0.0)
-	return ring
+	return mesh
 
 
 static func _make_label() -> Label3D:

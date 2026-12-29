@@ -261,3 +261,15 @@ func test_a_model_without_clips_still_builds() -> void:
 	_spawn(def)
 	await wait_process_frames(1)
 	assert_true(_figure.play(UnitAction.ATTACK).is_none())
+
+
+## For figures that only stand there: a map full of them costs nothing per frame.
+func test_a_frozen_figure_holds_the_idle_pose() -> void:
+	_spawn(_standard_def())
+	_figure.freeze()
+	var player := FakeModel.player_of(_figure)
+	var at := player.current_animation_position
+	await wait_process_frames(5)
+	assert_eq(_shown(), &"Idle")
+	assert_eq(player.current_animation_position, at)
+	assert_false(player.can_process())

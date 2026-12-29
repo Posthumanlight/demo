@@ -26,6 +26,13 @@ func test_no_flicker_at_the_threshold() -> void:
 	assert_eq(changes, 1)
 
 
+func test_guards_are_models_only_up_close() -> void:
+	var look := WorldLook.new()
+	for step: Array in [[26.0, true], [39.9, true], [40.0, false], [38.0, false], [36.9, true], [100.0, false], [18.0, true]]:
+		look.update(step[0])
+		assert_eq(look.shows_guard_models(), step[1], "distance %s" % step[0])
+
+
 func test_tint_grows_with_distance() -> void:
 	var look := WorldLook.new()
 	for step: Array in [[18.0, 0.0], [45.0, 0.0], [53.5, 0.4], [62.0, 0.8], [230.0, 0.8]]:

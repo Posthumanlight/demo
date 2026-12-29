@@ -108,6 +108,14 @@ func set_moving(moving: bool) -> void:
 	play(UnitAction.MOVE if moving else UnitAction.IDLE)
 
 
+## In the first idle pose. Call it when the figure is in the tree.
+func freeze() -> void:
+	play(UnitAction.IDLE)
+	if _player != null:
+		_player.advance(0.0)
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func top_height() -> float:
 	return _def.height
 
