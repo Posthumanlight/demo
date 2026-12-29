@@ -1,7 +1,7 @@
 class_name AdventureRules
 extends RefCounted
 ## All adventure-map content, checked and indexed by id: terrain, resources, map objects, region themes, content
-## profiles, heroes, units with their powers and prices, how guards are made up, the start of a match and the generator's tuning. Created
+## profiles, heroes with their stats, levels and talents, units with their powers and prices, how guards are made up, the start of a match and the generator's tuning. Created
 ## once by a composition root and passed in (no autoload); read-only, so worker threads may share it.
 
 const ROOT := "res://data/adventure/"
@@ -13,6 +13,9 @@ const GOLD := &"gold"
 var tuning: WorldGenTuning
 var match_start: MatchStartDef
 var guard_armies: GuardArmyDef
+var hero_growth: HeroGrowthDef
+## The map stats of heroes (HeroStatIds).
+var hero_stats: StatRegistry
 
 var _terrains: Dictionary[StringName, Resource] = {}
 var _resources: Dictionary[StringName, Resource] = {}
@@ -20,6 +23,7 @@ var _objects: Dictionary[StringName, Resource] = {}
 var _themes: Dictionary[StringName, Resource] = {}
 var _contents: Dictionary[StringName, Resource] = {}
 var _heroes: Dictionary[StringName, Resource] = {}
+var _talents: Dictionary[StringName, Resource] = {}
 var _units: Dictionary[StringName, UnitType] = {}
 var _unit_power := UnitPowerTable.new()
 var _unit_prices := UnitPriceTable.new()
@@ -37,6 +41,12 @@ static func create(content: AdventureContent) -> SimResult:
 	rules._themes = _index(content.themes, "themes", errors)
 	rules._contents = _index(content.contents, "content profiles", errors)
 	rules._heroes = _index(content.heroes, "heroes", errors)
+	rules._talents = _index(content.talents, "talents", errors)
+	rules.hero_growth = content.hero_growth
+	var stats := StatRegistry.create(content.hero_stat_catalog, HeroStatIds.REQUIRED)
+	rules.hero_stats = stats.value
+	for problem in stats.errors:
+		errors.append("hero stats: %s" % problem)
 	rules.guard_armies = content.guard_armies
 	errors.append_array(rules._take_units(content))
 	errors.append_array(rules._validate())
@@ -75,6 +85,10 @@ func content(id: StringName) -> RegionContentDef:
 
 func hero(id: StringName) -> HeroDef:
 	return _heroes.get(id)
+
+
+func talent(id: StringName) -> TalentDef:
+	return _talents.get(id)
 
 
 func unit(id: StringName) -> UnitType:
@@ -125,6 +139,11 @@ func resources_in_order() -> Array[GameResourceDef]:
 ## Every hero id, sorted.
 func hero_ids() -> Array[StringName]:
 	return _sorted_ids(_heroes)
+
+
+## Every talent id, sorted.
+func talent_ids() -> Array[StringName]:
+	return _sorted_ids(_talents)
 
 
 ## Every unit type's id, sorted.
@@ -186,6 +205,7 @@ func _validate() -> PackedStringArray:
 		errors.append_array(_validate_content(content(id)))
 	for id in hero_ids():
 		errors.append_array(hero(id).validate())
+	errors.append_array(_validate_talents())
 	if guard_armies == null:
 		errors.append("no guard armies")
 	else:
@@ -194,6 +214,31 @@ func _validate() -> PackedStringArray:
 		errors.append("no match start")
 	else:
 		errors.append_array(match_start.validate(hero_ids(), resource_ids()))
+	return errors
+
+
+func _validate_talents() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if hero_growth == null:
+		errors.append("no hero growth")
+	else:
+		errors.append_array(hero_growth.validate())
+	if hero_stats == null:
+		return errors
+	for id in talent_ids():
+		errors.append_array(talent(id).validate(hero_stats, talent_ids()))
+	# What a hero with every other talent still can't learn needs itself in the end, or something that doesn't exist.
+	var learnable: Array[StringName] = []
+	var found := true
+	while found:
+		found = false
+		for id in talent_ids():
+			if not learnable.has(id) and talent(id).requires.all(learnable.has):
+				learnable.append(id)
+				found = true
+	for id in talent_ids():
+		if not learnable.has(id):
+			errors.append("talent '%s' can never be learned" % id)
 	return errors
 
 

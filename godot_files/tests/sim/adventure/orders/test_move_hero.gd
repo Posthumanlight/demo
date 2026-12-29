@@ -64,7 +64,7 @@ func test_guard_stops_and_is_beaten() -> void:
 	var events := _walk([Vector2i(2, 4), Vector2i(8, 4), Vector2i(11, 1), Vector2i(13, 1)])
 	assert_eq(_state.hero(1).cell, Vector2i(12, 1), "the first tile next to the guard")
 	assert_eq(_state.hero(1).moves, 60 - 46, "a won fight costs no movement")
-	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE])
+	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE, ExperienceGainedEvent.TYPE])
 	assert_eq((events[0] as HeroMovedEvent).path.back(), Vector2i(12, 1))
 	assert_eq([(events[1] as GuardMetEvent).guard_id, (events[1] as GuardMetEvent).strength], [MatchFixtures.GUARD, 300])
 	assert_true(_state.is_beaten(MatchFixtures.GUARD))
@@ -81,7 +81,8 @@ func test_a_hero_met_beside_a_guard_ends_the_day() -> void:
 	_state = MatchFixtures.state_on(MatchFixtures.three_homes_builder(_rules).guard(Vector2i(9, 3), 100).build(), _rules)
 	_state.hero(2).cell = MatchFixtures.MINE_ENTRANCE
 	var events := _walk([Vector2i(2, 4), Vector2i(10, 4)])
-	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE, HeroesMetEvent.TYPE])
+	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE, ExperienceGainedEvent.TYPE,
+			HeroesMetEvent.TYPE])
 	assert_eq([_state.hero(1).cell, _state.hero(1).moves], [Vector2i(8, 4), 0])
 
 

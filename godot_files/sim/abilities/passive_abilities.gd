@@ -11,8 +11,12 @@ static func install(abilities: Array[AbilityDef], stats: StatBlock, tags: ActorT
 	for ability in abilities:
 		if ability.kind != AbilityDef.Kind.PASSIVE:
 			continue
-		var source := ability.source_id()
-		for def in ability.modifiers:
-			stats.add_modifier(def.to_runtime(stats.registry(), source, 0))
+		install_modifiers(ability.modifiers, ability.source_id(), stats)
 		if not ability.granted_tags.is_empty():
-			tags.grant(source, ability.granted_tags)
+			tags.grant(ability.source_id(), ability.granted_tags)
+
+
+## Also what talents do to a hero's map stats (AdventureHero).
+static func install_modifiers(modifiers: Array[StatModifierDef], source: StringName, stats: StatBlock) -> void:
+	for def in modifiers:
+		stats.add_modifier(def.to_runtime(stats.registry(), source, 0))

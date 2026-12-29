@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/talent_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://sim/data/stat_modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="trade_pct"]
+script = ExtResource("2_mod")
+stat = &"trade_pct"
+value = 10
+
+[resource]
+script = ExtResource("1_def")
+id = &"commerce_2"
+display_name = "Commerce II"
+description = "Markets give 10 points more of the value. In all: 20."
+requires = Array[StringName]([&"commerce_1"])
+modifiers = Array[ExtResource("2_mod")]([SubResource("trade_pct")])

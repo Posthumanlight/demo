@@ -2,7 +2,7 @@ extends GutTest
 ## The windows that open when a hero arrives somewhere (docs/ui/match-screen.md §4).
 
 ## Opened by the game itself, not by an object's data.
-const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom", &"training_ground"]
+const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom"]
 
 var _rules := AdventureRules.load_default()
 var _screens := InteractionScreens.load_default()

@@ -30,7 +30,7 @@ func _carry_out(visit: VisitContext, offer: VisitEffect, order: SiteOrder) -> vo
 
 static func _rate(visit: VisitContext, offer: VisitEffect, trade: TradeOrder) -> TradeRate:
 	var rules := visit.state.rules
-	return TradeRate.of(rules.resource(trade.give), rules.resource(trade.want), (offer as TradeEffect).return_pct)
+	return TradeRate.of(rules.resource(trade.give), rules.resource(trade.want), (offer as TradeEffect).percent_for(visit.hero))
 
 
 static func _price(rate: TradeRate, trade: TradeOrder) -> Dictionary[StringName, int]:

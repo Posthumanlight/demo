@@ -32,6 +32,7 @@ func test_orders_round_trip() -> void:
 	_assert_round_trip(VoteOrder.new(3, false), _orders)
 	_assert_round_trip(TradeOrder.new(1, 2, 10, &"gold", &"metals", 5), _orders)
 	_assert_round_trip(HireOrder.new(1, 2, 12, &"assassin", 3), _orders)
+	_assert_round_trip(LearnTalentOrder.new(1, 2, &"logistics_1"), _orders)
 
 
 func test_events_round_trip() -> void:
@@ -51,6 +52,9 @@ func test_events_round_trip() -> void:
 		VoteCastEvent.new(2, true),
 		ResourcesPaidEvent.new(1, {&"gold": 200, &"food": 3}),
 		UnitsHiredEvent.new(1, 2, 12, &"assassin", 3),
+		ExperienceGainedEvent.new(1, 2, 550, 8),
+		HeroLevelledEvent.new(1, 2, 4),
+		TalentLearnedEvent.new(1, 2, &"logistics_1"),
 	]:
 		_assert_round_trip(event, _events)
 

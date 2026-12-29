@@ -20,4 +20,7 @@ static func create_default() -> SimTypeCodec:
 		.register(TurnsClashedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return TurnsClashedEvent.from_dict(d)) \
 		.register(VoteCastEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return VoteCastEvent.from_dict(d)) \
 		.register(ResourcesPaidEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return ResourcesPaidEvent.from_dict(d)) \
-		.register(UnitsHiredEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return UnitsHiredEvent.from_dict(d))
+		.register(UnitsHiredEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return UnitsHiredEvent.from_dict(d)) \
+		.register(ExperienceGainedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return ExperienceGainedEvent.from_dict(d)) \
+		.register(HeroLevelledEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return HeroLevelledEvent.from_dict(d)) \
+		.register(TalentLearnedEvent.TYPE, func(d: Dictionary) -> AdventureEvent: return TalentLearnedEvent.from_dict(d))

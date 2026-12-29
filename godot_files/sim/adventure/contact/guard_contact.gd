@@ -1,6 +1,6 @@
 class_name GuardContact
 extends ContactRule
-## Neutral guards stop whoever steps next to them.
+## Neutral guards stop whoever steps next to them. Beating one gives experience.
 
 var _battle: NeutralBattle
 
@@ -23,6 +23,9 @@ func resolve(state: AdventureState, hero: AdventureHero, ids: PackedInt32Array) 
 		var guard := state.index.guard(id)
 		events.append(GuardMetEvent.new(hero.id, id, guard.strength))
 		events.append_array(_battle.fight(state, hero, guard))
+		if state.is_beaten(id):
+			events.append_array(HeroGrowth.gain(hero, guard.strength * state.rules.hero_growth.guard_experience_pct / 100,
+					id))
 	return events
 
 

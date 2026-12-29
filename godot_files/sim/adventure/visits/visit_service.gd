@@ -14,8 +14,13 @@ func arrive(state: AdventureState, hero: AdventureHero, walk_ended: bool) -> Arr
 		if visit.def.is_claimable() and state.owner_of(id) != hero.player:
 			visit.events.append(SiteClaimedEvent.new(hero.id, id, hero.player, state.owner_of(id)))
 			state.set_owner(id, hero.player)
+		var once := visit.def.visit_limit == MapObjectDef.VisitLimit.ONCE_PER_HERO
 		for effect in visit.def.on_visit:
-			effect.apply(visit)
+			# Nothing works twice for the same hero, but its window can always be seen.
+			if not once or not hero.has_visited(id) or effect.window(visit.def) != &"":
+				effect.apply(visit)
+		if once:
+			hero.note_visit(id)
 		if visit.def.visit_limit == MapObjectDef.VisitLimit.CONSUMED:
 			visit.use_up()
 		events.append_array(visit.events)

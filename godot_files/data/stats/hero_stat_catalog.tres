@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="StatCatalog" format=3]
+
+[ext_resource type="Script" path="res://sim/data/stat_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://sim/data/stat_def.gd" id="2_stat"]
+
+[sub_resource type="Resource" id="stat_movement"]
+script = ExtResource("2_stat")
+id = &"movement"
+display_name = "Movement"
+description = "Movement points per day. The base is the hero's own."
+default_value = 60
+min_value = 1
+max_value = 1000000
+
+[sub_resource type="Resource" id="stat_experience_pct"]
+script = ExtResource("2_stat")
+id = &"experience_pct"
+display_name = "Experience bonus"
+description = "Percent more experience."
+default_value = 0
+min_value = 0
+max_value = 1000
+
+[sub_resource type="Resource" id="stat_trade_pct"]
+script = ExtResource("2_stat")
+id = &"trade_pct"
+display_name = "Trade bonus"
+description = "Points added to the share a market gives."
+default_value = 0
+min_value = 0
+max_value = 50
+
+[sub_resource type="Resource" id="stat_hire_discount_pct"]
+script = ExtResource("2_stat")
+id = &"hire_discount_pct"
+display_name = "Hiring discount"
+description = "Percent off the price of mercenaries."
+default_value = 0
+min_value = 0
+max_value = 90
+
+[resource]
+script = ExtResource("1_catalog")
+stats = Array[ExtResource("2_stat")]([SubResource("stat_movement"), SubResource("stat_experience_pct"), SubResource("stat_trade_pct"), SubResource("stat_hire_discount_pct")])

@@ -90,7 +90,7 @@ func step_cost(walker: AdventureHero, from: Vector2i, to: Vector2i) -> int:
 
 ## A fresh hero with a whole day's movement, and the next free id.
 func add_hero(player_id: int, def: HeroDef, cell: Vector2i) -> AdventureHero:
-	var added := AdventureHero.new()
+	var added := AdventureHero.new(rules)
 	added.id = 1
 	while _heroes.has(added.id):
 		added.id += 1

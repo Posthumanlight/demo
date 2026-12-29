@@ -10,4 +10,5 @@ static func create_default() -> SimTypeCodec:
 		.register(EndDayOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return EndDayOrder.from_dict(d)) \
 		.register(VoteOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return VoteOrder.from_dict(d)) \
 		.register(TradeOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return TradeOrder.from_dict(d)) \
-		.register(HireOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return HireOrder.from_dict(d))
+		.register(HireOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return HireOrder.from_dict(d)) \
+		.register(LearnTalentOrder.TYPE, func(d: Dictionary) -> AdventureOrder: return LearnTalentOrder.from_dict(d))

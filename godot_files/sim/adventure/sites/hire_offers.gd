@@ -28,6 +28,6 @@ static func left(state: AdventureState, object_id: int, unit_id: StringName) -> 
 	return 0
 
 
-## Gold for one creature, for this hero.
-static func price(rules: AdventureRules, _hero: AdventureHero, unit_id: StringName) -> int:
-	return rules.unit_price(unit_id)
+## Gold for one creature, for this hero: rounded up, at least 1.
+static func price(rules: AdventureRules, hero: AdventureHero, unit_id: StringName) -> int:
+	return maxi(1, (rules.unit_price(unit_id) * (100 - hero.stat(HeroStatIds.HIRE_DISCOUNT_PCT)) + 99) / 100)

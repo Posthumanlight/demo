@@ -22,7 +22,7 @@ static func rules(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureRules:
 	return made.value
 
 
-## `powers`: the unit types there are, as in ArmyFixtures.
+## `powers`: the unit types there are, as in ArmyFixtures. The talents are those of TalentFixtures.
 static func content(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureContent:
 	var out := ArmyFixtures.content(powers)
 	var order := 0
@@ -36,6 +36,7 @@ static func content(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureConten
 	out.match_start = start
 	offer(out, &"market", [trade(RETURN_PCT)])
 	offer(out, &"mercenary_camp", [hire(2, 150)])
+	TalentFixtures.apply(out)
 	return out
 
 

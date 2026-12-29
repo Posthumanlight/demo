@@ -26,6 +26,10 @@ func gain(resource: StringName, amount: int) -> void:
 	events.append(ResourceGainedEvent.new(hero.player, resource, amount, object_id))
 
 
+func gain_experience(amount: int) -> void:
+	events.append_array(HeroGrowth.gain(hero, amount, object_id))
+
+
 ## The hero's player pays for something. Expects that it can.
 func pay(costs: Dictionary[StringName, int]) -> void:
 	state.player(hero.player).pay(costs)

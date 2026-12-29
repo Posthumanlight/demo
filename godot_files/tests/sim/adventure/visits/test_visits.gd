@@ -89,16 +89,23 @@ func test_chest_in_passing_opens_no_window() -> void:
 	assert_eq(_state.player(1).amount(&"gold"), 3000)
 
 
-## Its real effect comes with hero levels, so nothing is used up.
-func test_training_ground_opens_a_placeholder() -> void:
+func test_a_training_ground_teaches_every_hero_once() -> void:
 	_use(MatchFixtures.three_homes_builder(_rules).object(&"training_ground", Vector2i(5, 6)).build())
-	for i in 2:
-		assert_eq(_screens(_walk([Vector2i(5, 8), Vector2i(6, 7)])), [&"training_ground"])
+	var events := _walk([Vector2i(5, 8), Vector2i(6, 7)])
+	assert_eq(_types(events), [HeroMovedEvent.TYPE, ExperienceGainedEvent.TYPE, ScreenOpenedEvent.TYPE])
+	assert_eq([_screens(events), _state.hero(1).experience], [[&"training_ground"], 500])
+	assert_eq(_types(_walk([Vector2i(5, 8), Vector2i(6, 7)])), [HeroMovedEvent.TYPE, ScreenOpenedEvent.TYPE], "only its window")
+	assert_eq(_state.hero(1).experience, 500)
+	_state.hero(1).cell = Vector2i(2, 4)
+	assert_eq(_types(_walk([Vector2i(5, 8), Vector2i(6, 7), Vector2i(6, 8)], 2)),
+			[HeroMovedEvent.TYPE, ExperienceGainedEvent.TYPE, HeroMovedEvent.TYPE], "another hero, in passing")
+	assert_eq(_state.hero(2).experience, 500)
 
 
 func test_visit_after_beating_a_guard() -> void:
 	var events := _walk([Vector2i(15, 2), Vector2i(14, 1)])
-	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE, ResourceGainedEvent.TYPE,
+	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE,
+			ExperienceGainedEvent.TYPE, ResourceGainedEvent.TYPE,
 			ScreenOpenedEvent.TYPE, ObjectTakenEvent.TYPE])
 
 

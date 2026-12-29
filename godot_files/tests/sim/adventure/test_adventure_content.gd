@@ -168,6 +168,26 @@ func test_unit_problems_are_reported() -> void:
 	assert_eq(AdventureRules.create(content).errors, PackedStringArray(["no units"]))
 
 
+func test_talent_problems_are_reported() -> void:
+	var content := SiteFixtures.content()
+	content.talents = [
+		TalentFixtures.talent(&"odd", [&"ghost"], &"courage", 5),
+		TalentFixtures.talent(&"left", [&"right"], HeroStatIds.MOVEMENT, 5),
+		TalentFixtures.talent(&"right", [&"left"], HeroStatIds.MOVEMENT, 5),
+	]
+	content.talents[1].weight = 0
+	content.talents[2].modifiers[0].condition = TagCondition.new()
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray([
+		"talent 'left': the weight must be >= 1",
+		"talent 'odd': unknown requirement 'ghost'", "talent 'odd': modifier targets unknown stat 'courage'",
+		"talent 'right': conditions only work in battle",
+		"talent 'left' can never be learned", "talent 'odd' can never be learned", "talent 'right' can never be learned"]))
+	content = SiteFixtures.content()
+	content.hero_growth = null
+	content.hero_stat_catalog = null
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray(["hero stats: no stat catalog", "no hero growth"]))
+
+
 func test_guard_army_problems_are_reported() -> void:
 	var content := ArmyFixtures.content(ArmyFixtures.POWERS, [[1, 1, 100], [8, 1, 0], [2, 0, 0]])
 	content.guard_armies.min_count = 0

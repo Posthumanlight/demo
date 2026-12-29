@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeroGrowthDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/hero_growth_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+thresholds = PackedInt32Array(1000, 2000, 3200, 4600, 6200, 8000, 10000, 12200, 14700, 17500, 20600, 24300, 28700, 34000)
+guard_experience_pct = 100
+offers_deeper = 2
+offers_new = 2
