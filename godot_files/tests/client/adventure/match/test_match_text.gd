@@ -16,6 +16,17 @@ func test_a_guard_is_called_by_its_units() -> void:
 	assert_eq(MatchText.place(_state, Vector2i(13, 1)), "Grass", "it is gone")
 
 
+## On the way to a guard there can be another one, on the same day.
+func test_a_fight_before_the_target_is_mentioned() -> void:
+	_state = MatchFixtures.state_on(MatchFixtures.guarded_crossing(_rules), _rules)
+	var planner := RoutePlanner.new(ContactRules.create_default())
+	for expected: Array in [[Vector2i(13, 1), true, "past the crossing's guard to the chest's"],
+			[Vector2i(7, 4), false, "the crossing's guard itself"], [Vector2i(9, 5), true, "through the crossing"]]:
+		var way := planner.plan(_state, _state.hero(1), expected[0])
+		var text := MatchText.route(way, _state, expected[0], AdventureMatch.Mode.SIMULTANEOUS)
+		assert_eq(text.contains("There is a fight on the way."), expected[1], expected[2])
+
+
 func test_every_kind_of_clash_has_its_words() -> void:
 	for expected: Array in [
 		[TurnClash.Kind.USED, MatchFixtures.MINE, "Gold mine"],

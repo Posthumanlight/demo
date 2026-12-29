@@ -1,10 +1,11 @@
 extends SceneTree
-## Brings data/units/unit_power.json up to date: new units get a starting value from their stats, units that are gone are
-## dropped, everything else stays as it is.
+## Brings data/units/unit_power.json up to date: new units get a starting value from their stats, everything else stays as it is.
+## Writes nothing if the file can't be read or lists a unit that doesn't exist: its id may just be mistyped.
 ## Run from the repo root:
 ##   godot --headless --path godot_files -s res://tools/unit_power.gd
 ## Arguments (after `--`):
 ##   --all        calculates every value anew. Overwrites what was balanced by hand!
+##   --drop       takes out units that don't exist any more
 ##   --dry-run    only prints what would change
 
 const ToolArgs := preload("res://tools/tool_args.gd")
@@ -32,7 +33,10 @@ func _run(args: Dictionary) -> PackedStringArray:
 		if not compiled.is_ok():
 			return compiled.errors
 		units.append(compiled.value)
-	var powers := UnitPowerFormula.filled(old, units, rules.stats, args.has("all"))
+	var updated := UnitPowerFormula.updated(old, units, rules.stats, args.has("all"), args.has("drop"))
+	if not updated.is_ok():
+		return updated.errors
+	var powers: Dictionary[StringName, int] = updated.value
 	for type in units:
 		var before := old.power_of(type.id)
 		print("%-24s %5d%s" % [type.id, powers[type.id], "" if before == powers[type.id] else "  (was %s)" % (before if before > 0 else "missing")])

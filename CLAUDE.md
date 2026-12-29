@@ -623,7 +623,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
-- Give new units a starting power (keeps hand-made values; `--all` overwrites them, `--dry-run` only prints): `godot --headless --path godot_files -s res://tools/unit_power.gd`
+- Give new units a starting power (keeps hand-made values; `--all` overwrites them, `--drop` takes out units that are gone, `--dry-run` only prints): `godot --headless --path godot_files -s res://tools/unit_power.gd`
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
 - Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0] [--ui=150]`

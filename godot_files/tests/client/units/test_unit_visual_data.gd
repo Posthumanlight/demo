@@ -9,7 +9,6 @@ const TRIANGLES_PER_CELL := 6000
 const MAX_TEXTURE_SIZE := 1024
 ## Hit shapes are read on every melee attack.
 const MAX_HURT_CAPSULES := 16
-## Units that ship with a 3D model (docs/art/unit-models.md).
 
 
 func _models() -> PackedStringArray:

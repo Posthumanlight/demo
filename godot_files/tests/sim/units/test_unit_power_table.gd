@@ -27,6 +27,12 @@ func test_mistakes_name_the_unit() -> void:
 				PackedStringArray(["unit power: assassin: expected an integer from 1 to 100000"]), value)
 
 
+## JSON itself would quietly keep the last one.
+func test_a_unit_listed_twice_is_reported() -> void:
+	assert_eq(_errors("{\"version\": 1, \"power\": {\"a\": 99, \"b\": 3, \"a\" : 50}}"),
+			PackedStringArray(["unit power: 'a' is listed twice"]))
+
+
 func test_a_broken_file_is_reported() -> void:
 	assert_string_contains(_errors("{\"version\": 1, \"power\": {\"a\": 3,, }}")[0], "unit power: not valid JSON, line 1")
 	assert_eq(_errors("{\"version\": 2, \"power\": {}}"), PackedStringArray(["unit power: version: expected an integer from 1 to 1"]))

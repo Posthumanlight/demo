@@ -130,7 +130,7 @@ directly neighbouring tiles** (8 neighbours). Contact starts a battle (§5).
 ### 4.5 Far targets
 
 A player may point at a place that takes several days. The hero walks today's part. The rest is only a reminder on the
-player's screen, offered again the next day; it is no order, so it never moves a hero by itself.
+player's screen, offered again after a won fight and the next day; it is no order, so it never moves a hero by itself.
 
 ---
 

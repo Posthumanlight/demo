@@ -17,7 +17,9 @@ static func route(way: HeroRoute, state: AdventureState, target: Vector2i, mode:
 					else "Another army defends the land on the way: going there ends simultaneous turns.")
 			break
 	for step in way.stops:
-		if way.stops[step] is GuardContact and state.map.guard_at(target) == null:
+		# The last one is no surprise if the player asked for that guard.
+		var asked_for := step == way.path.size() - 1 and state.map.guard_at(target) != null
+		if way.stops[step] is GuardContact and not asked_for:
 			lines.append("There is a fight on the way.")
 			break
 	lines.append(AGAIN if way.today_steps > 0 else TIRED)

@@ -35,9 +35,11 @@ meets one in [map-turns-and-orders.md](map-turns-and-orders.md) §4.3.
 }
 ```
 
-- Whole numbers from 1. The file must list every shipped unit and nothing else; the game says which one is missing.
+- Whole numbers from 1. The file must list every shipped unit once and nothing else; the game says which one is missing, unknown or
+  listed twice.
 - **New units** get a starting value from `tools/unit_power.gd`. It never changes a number that is there, unless it is told to
-  calculate all of them anew (`--all`).
+  calculate all of them anew (`--all`). If the file lists a unit that doesn't exist, it writes nothing: the id may just be mistyped.
+  `--drop` takes out units that are really gone.
 - The starting value is √(toughness × damage), where toughness is `hp × (100 + defence) / 100` and damage is `attack`, raised by the
   average of its critical hits. Two armies of equal power are then about equally strong. Range, speed and abilities don't
   count: correct those by hand.

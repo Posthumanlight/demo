@@ -25,6 +25,7 @@ static func parse(text: String) -> SimResult:
 		table._power[StringName(id)] = units.int_field(id, 1, MAX_POWER)
 	var errors := reader.errors()
 	errors.append_array(units.errors())
+	errors.append_array(_repeated(text))
 	return SimResult.ok(table) if errors.is_empty() else SimResult.fail(_labelled(errors))
 
 
@@ -50,6 +51,18 @@ func validate(unit_ids: Array[StringName]) -> PackedStringArray:
 		if not unit_ids.has(id):
 			errors.append("unknown unit '%s'" % id)
 	return _labelled(errors)
+
+
+## JSON quietly keeps the last of two equal keys, and the other number would be lost.
+static func _repeated(text: String) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var seen: Dictionary[String, int] = {}
+	for found in RegEx.create_from_string("\"([^\"]*)\"\\s*:").search_all(text):
+		var key := found.get_string(1)
+		seen[key] = seen.get(key, 0) + 1
+		if seen[key] == 2:
+			errors.append("'%s' is listed twice" % key)
+	return errors
 
 
 static func _labelled(errors: PackedStringArray) -> PackedStringArray:
