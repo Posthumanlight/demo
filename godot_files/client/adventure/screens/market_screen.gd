@@ -38,8 +38,8 @@ func _refresh() -> void:
 	var stock := context.state.player(context.player)
 	for id in _give_buttons:
 		_give_buttons[id].text = "%s  %d" % [context.state.rules.resource(id).display_name, stock.amount(id)]
-		TouchButton.solid(_give_buttons[id], TouchButton.ACCENT if id == _give else TouchButton.PLAIN)
-		TouchButton.solid(_want_buttons[id], TouchButton.ACCENT if id == _want else TouchButton.PLAIN)
+		TouchButton.solid(_give_buttons[id], TouchButton.ACCENT if id == _give else TouchButton.IN_WINDOW)
+		TouchButton.solid(_want_buttons[id], TouchButton.ACCENT if id == _want else TouchButton.IN_WINDOW)
 	var rate := _current_rate()
 	_rate.text = "%s for %s" % [_words(_give, rate.give_lot), _words(_want, rate.get_lot)]
 	_picker.setup(stock.amount(_give) / rate.give_lot)

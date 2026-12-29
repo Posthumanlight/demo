@@ -12,6 +12,6 @@ value = 10
 script = ExtResource("1_def")
 id = &"diplomacy_2"
 display_name = "Diplomacy II"
-description = "Mercenaries cost 10 % less. In all: 20."
+description = "Mercenaries cost 10 % less, 20 % in all."
 requires = Array[StringName]([&"diplomacy_1"])
 modifiers = Array[ExtResource("2_mod")]([SubResource("hire_discount_pct")])

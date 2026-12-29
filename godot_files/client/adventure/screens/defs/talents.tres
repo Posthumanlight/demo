@@ -1,9 +1,12 @@
 [gd_resource type="Resource" script_class="InteractionScreenDef" format=3]
 
 [ext_resource type="Script" path="res://client/adventure/screens/interaction_screen_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://client/adventure/screens/talent_screen.tscn" id="2_scene"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"talents"
 title = "{hero}, level {level}"
 text = "Known: {talents}"
+close_text = "Later"
+scene = ExtResource("2_scene")

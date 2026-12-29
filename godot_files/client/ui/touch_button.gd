@@ -5,6 +5,8 @@ extends RefCounted
 ## Fill of solid buttons, and of the one that matters most on a screen.
 const PLAIN := Color(0.2, 0.22, 0.26)
 const ACCENT := Color(0.13, 0.4, 0.68)
+## Fill of solid buttons in a window (ModalPanel), which itself is as light as PLAIN.
+const IN_WINDOW := Color(0.1, 0.11, 0.135)
 const PADDING := 6
 
 

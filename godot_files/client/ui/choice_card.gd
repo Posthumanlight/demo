@@ -2,11 +2,12 @@ class_name ChoiceCard
 extends PanelContainer
 ## One of several things to choose from: a picture (an IconTile of TILE) and a title, what it does, and the button that takes it.
 
-const WIDTH := 172
+## Four side by side fit UiScale.MIN_CANVAS_WIDTH.
+const WIDTH := 164
 const PADDING := 10
 const TILE := 44
 const TEXT_FONT_SIZE := 14
-const COLOR := Color(0.13, 0.145, 0.175)
+const COLOR := TouchButton.IN_WINDOW
 
 
 static func create(picture: Control, title: String, text: String, button_text: String, pressed: Callable) -> ChoiceCard:

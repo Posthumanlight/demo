@@ -5,12 +5,14 @@ extends GutTest
 const BY_CODE: Array[StringName] = [&"guard", &"heroes_met", &"kingdom", &"talents"]
 
 var _rules := AdventureRules.load_default()
-var _screens := InteractionScreens.load_default()
+var _screens: InteractionScreens
 var _fixture: OptionsFixture
 var _context: InteractionContext
 
 
 func before_each() -> void:
+	# Anew for every test: some put other windows in.
+	_screens = InteractionScreens.load_default()
 	_fixture = OptionsFixture.new()
 	_fixture.install(get_tree())
 	_context = InteractionContext.new()
@@ -141,3 +143,4 @@ func test_fits_the_smallest_canvas() -> void:
 		for button: Button in UiDriver.buttons(opened):
 			assert_gte(minf(button.size.x, button.size.y), 52.0, "%s: %s" % [id, button.text])
 		opened.free()
+	assert_gt(_screens.ids().size(), 8)

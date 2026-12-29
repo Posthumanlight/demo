@@ -8,7 +8,7 @@ extends SceneTree
 ##   guards      where most guards stand close together, from `--distance=<n>` (default: as far away as a turn starts)
 ##   route       a way of more than a day, with a fight on it if there is one
 ##   walk        the hero on that way
-##   window      the market's placeholder window
+##   market, hire, chest, talents   the windows, with something chosen
 ##   vote        turns one after another
 ##   strategic   the whole map
 ##   clash       the curtain after two players got in each other's way
@@ -16,7 +16,8 @@ extends SceneTree
 const ToolArgs := preload("res://tools/tool_args.gd")
 const RenderCost := preload("res://tools/render_cost.gd")
 const SCENE := "res://client/adventure/match/match_screen.tscn"
-const STATES: Array[String] = ["curtain", "start", "guards", "route", "walk", "window", "vote", "strategic", "clash"]
+const STATES: Array[String] = ["curtain", "start", "guards", "route", "walk", "market", "hire", "chest", "talents", "vote",
+		"strategic", "clash"]
 ## Time for the camera and the layout to settle.
 const SETTLE_SECONDS := 0.8
 ## Half the land seen at the beginning of a turn, about.
@@ -89,21 +90,28 @@ func _prepare(state: String) -> void:
 			await create_timer(SETTLE_SECONDS).timeout
 			hud.move_pressed.emit()
 			await create_timer(1.0).timeout
-		"window":
-			_lift_curtain()
-			while _screen.is_busy():
-				for window in _screen.find_children("*", "CanvasLayer", true, false):
-					if window is ModalPanel:
-						window.close()
+		"market":
+			await _open_window_of(&"market")
+			for picker in _screen.find_children("*", "AmountPicker", true, false):
+				picker.value = 5
+		"hire":
+			await _open_window_of(&"mercenary_camp")
+			# Two of the first type are in the army already, and some more are chosen.
+			for value: int in [2, 3]:
+				(_screen.find_children("*", "AmountPicker", true, false)[0] as AmountPicker).value = value
+				if value == 2:
+					(_screen.find_children("*", "HireScreen", true, false)[0] as HireScreen).order_chosen()
 				await process_frame
-			var context := InteractionContext.new()
-			context.state = _screen.services.engine.view_of(_screen.adventure, 1)
-			context.player = 1
-			context.hero_id = 1
-			for item in context.state.map.objects:
-				if item.def_id == &"market":
-					context.object_id = item.id
-			InteractionScreens.load_default().open(_screen, &"market", context)
+		"chest":
+			await _open_window_of(&"treasure_chest")
+		"talents":
+			await _settle()
+			var hero := _view().hero(1)
+			for talent: StringName in [&"logistics_1", &"commerce_1"]:
+				hero.learn(talent)
+			hero.experience = _view().rules.hero_growth.thresholds[2]
+			hud.show_hero(_view(), 1)
+			hud.level_pressed.emit()
 		"vote":
 			_lift_curtain()
 			_close_windows()
@@ -121,6 +129,29 @@ func _prepare(state: String) -> void:
 			var clash := TurnClash.create(1, 2, TurnClash.Kind.USED, truth.map.guards[0].id)
 			HandoverPanel.open_over(_screen, "Player 1 · Day 1", MatchText.news([TurnsClashedEvent.new(clash)], 1, truth),
 					MatchScreen.PALETTE.color_for(1))
+
+
+## Waits for the hero, closing every window on its way.
+func _settle() -> void:
+	_lift_curtain()
+	while _screen.is_busy():
+		_close_windows()
+		await process_frame
+
+
+## Puts the hero at the first object of a kind and opens its window.
+func _open_window_of(def_id: StringName) -> void:
+	await _settle()
+	for item in _view().map.objects:
+		if item.def_id == def_id and not _view().is_taken(item.id):
+			_view().hero(1).cell = _view().index.object_def(item.id).entrance_cell(item.anchor)
+			_screen.tapped.emit(item.anchor, Vector2.ZERO)
+			return
+	printerr("no %s on this map" % def_id)
+
+
+func _view() -> AdventureState:
+	return _screen.services.engine.view_of(_screen.adventure, 1)
 
 
 ## The guard with most others around it.

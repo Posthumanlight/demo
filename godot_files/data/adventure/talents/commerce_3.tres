@@ -12,6 +12,6 @@ value = 10
 script = ExtResource("1_def")
 id = &"commerce_3"
 display_name = "Commerce III"
-description = "Markets give 10 points more of the value. In all: 30."
+description = "Markets give back 10 % more of the value, 30 % in all."
 requires = Array[StringName]([&"commerce_2"])
 modifiers = Array[ExtResource("2_mod")]([SubResource("trade_pct")])

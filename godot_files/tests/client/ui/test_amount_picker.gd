@@ -60,3 +60,10 @@ func test_nothing_to_choose() -> void:
 func test_fingers_can_hit_it() -> void:
 	for part: Control in UiDriver.buttons(_picker) + _picker.find_children("*", "HSlider", true, false):
 		assert_gte(part.size.y, 52.0, part.get_class())
+
+
+## Windows have the colour of plain buttons, so what one can press there is darker.
+func test_buttons_stand_out_from_a_window() -> void:
+	for button in UiDriver.buttons(_picker):
+		var fill := (button.get_theme_stylebox(&"normal") as StyleBoxFlat).bg_color
+		assert_gt(absf(fill.get_luminance() - ModalPanel.PANEL_COLOR.get_luminance()), 0.04, button.text)

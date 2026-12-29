@@ -13,6 +13,6 @@ value = 10
 script = ExtResource("1_def")
 id = &"logistics_3"
 display_name = "Logistics III"
-description = "10 % more movement per day. In all: 30."
+description = "10 % more movement per day, 30 % in all."
 requires = Array[StringName]([&"logistics_2"])
 modifiers = Array[ExtResource("2_mod")]([SubResource("movement")])

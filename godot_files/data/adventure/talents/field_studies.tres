@@ -17,6 +17,6 @@ value = 3
 script = ExtResource("1_def")
 id = &"field_studies"
 display_name = "Field Studies"
-description = "5 % more experience, and 3 more movement points per day."
+description = "5 % more experience. 3 more movement points per day."
 requires = Array[StringName]([&"learning_1"])
 modifiers = Array[ExtResource("2_mod")]([SubResource("experience_pct"), SubResource("movement")])
