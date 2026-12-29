@@ -53,13 +53,13 @@ func test_dict_round_trip_through_json() -> void:
 		map.generator_version = 1
 		map.attempt = 3
 		var stack := GuardStack.new()
-		stack.unit_id = &"trooper"
+		stack.unit_id = &"magi_noviate"
 		stack.count = 12
 		map.guards[0].stacks = [stack]
 		var result := AdventureMapDef.from_dict(_through_json(map))
 		assert_eq(result.errors, PackedStringArray())
 		assert_eq(result.value.to_dict(), map.to_dict())
-		assert_eq(result.value.guards[0].stacks[0].unit_id, &"trooper")
+		assert_eq(result.value.guards[0].stacks[0].unit_id, &"magi_noviate")
 		assert_eq(result.value.links[0].cells, map.links[0].cells)
 		assert_eq(result.value.seed, -7)
 

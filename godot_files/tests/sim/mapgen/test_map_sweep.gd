@@ -22,12 +22,6 @@ const FOOTPRINTS: Array[int] = [1, 2, 3]
 const SIZES: Array[int] = [MapSizeClass.SMALL, MapSizeClass.LARGE]
 const SEED_COUNT := 15
 const MAX_FALLBACK_PERCENT := 5
-## A unit of each footprint edge.
-const UNIT_BY_FOOTPRINT := {
-	1: &"trooper",
-	2: &"walker",
-	3: &"titan",
-}
 
 var _rules: RulesData = RulesData.load_default()
 var _generator := MapGenerator.new(_rules, Pathfinder.new(MovementRulesFactory.new()))
@@ -271,7 +265,7 @@ func _in_range(value: int, allowed: Vector2i, label: String) -> void:
 
 ## One stack of `footprint` per alliance, auto-deployed into its zone with DeployPacker (front columns first).
 func _check_battle_builds(result: GeneratedBattleMap, footprint: int, label: String) -> void:
-	var unit := TestContent.unit_def(UNIT_BY_FOOTPRINT[footprint])
+	var unit := TestContent.unit_of_size(footprint)
 	var map := result.map
 	var passable := func(cell: Vector2i) -> bool: return map.terrain_at(cell).passable
 	var placements: Array[UnitPlacement] = []

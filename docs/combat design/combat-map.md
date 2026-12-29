@@ -375,11 +375,8 @@ y 0  ............^^^.
   **B** at (9, 6) (centre, below the wall gap), **C** at (14, 10) (east). Side 1 and side 3 play "Take and hold",
   side 2 "Destroy the enemy"; VP cap 60, round limit 8, 2 secondaries per side.
 
-| Unit | Side | Size | Move | Mode | Tags | Start |
-|------|------|------|------|------|------|-------|
-Every side fields the Empire's two modelled units: a Magi Noviate stack (ranged, 6 creatures) and an Assassin stack
-(melee, 4 creatures). The demo-only units (trooper, walker, gunship, titan) stay in `data/units/demo/` for tests and
-the deployment panel's type picker.
+Every side fields two of the Empire's units: a Magi Noviate stack (ranged, 6 creatures) and an Assassin stack
+(melee, 4 creatures). The deployment panel's type picker offers every shipped unit.
 
 | Unit | Side | Size | Move | Mode | Count | Start |
 |------|------|------|------|------|-------|-------|

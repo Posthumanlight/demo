@@ -304,12 +304,12 @@ Until units have portraits, each icon is a placeholder:
 | Part | Meaning |
 |------|---------|
 | Dark square, **side-colour frame** | The actor's side (the same palette as the units' base rings) |
-| Two letters | Initials: the first letter of each of the first two words of the name, upper-case ("Magi Noviate" -> MN); a one-word name gives its first two letters ("Trooper" -> TR) |
+| Two letters | Initials: the first letter of each of the first two words of the name, upper-case ("Magi Noviate" -> MN); a one-word name gives its first two letters ("Assassin" -> AS) |
 | Count badge, bottom right | Creatures in the stack (units only) |
 | "Cmd" badge, top left | A commander |
 | Size | 64 px; the active actor's icon is 80 px with a wider frame |
 
-On desktop, hovering an icon shows the actor's name, count and id as a tooltip ("Trooper x10  #3"); nothing
+On desktop, hovering an icon shows the actor's name, count and id as a tooltip ("Assassin x10  #3"); nothing
 depends on it.
 
 ### 5.3 Tapping an icon

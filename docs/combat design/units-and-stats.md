@@ -170,7 +170,7 @@ unit type.
 
 ### 4.1 Variants
 
-A variant names a `parent` and lists only what differs. Chains (`Elite` → `Veteran` → `Trooper`) are allowed;
+A variant names a `parent` and lists only what differs. Chains (`Elite` → `Veteran` → `Recruit`) are allowed;
 a cycle is a data error.
 
 | Field | Combined how |
@@ -180,9 +180,9 @@ a cycle is a data error.
 | `display_name`, `movement_mode` | Inherited when left empty. |
 
 ```
-trooper:          stats {hp: 10, attack: 3, defence: 2, speed: 6, movement: 5}   tags [infantry, human]
-veteran_trooper:  parent trooper, stats {hp: 14, attack: 4}                       tags [veteran]
-→ compiled:       hp 14, attack 4, defence 2, speed 6, movement 5               tags [human, infantry, veteran]
+recruit:      stats {hp: 10, attack: 3, defence: 2, speed: 6, movement: 5}   tags [infantry, human]
+veteran:      parent recruit, stats {hp: 14, attack: 4}                       tags [veteran]
+→ compiled:   hp 14, attack 4, defence 2, speed 6, movement 5               tags [human, infantry, veteran]
 ```
 
 ### 4.2 Compilation
@@ -201,11 +201,12 @@ grouped by faction:
 data/units/<faction>/<family>/<id>.tres
 data/units/f0_empire/t2_magi_noviate/magi_noviate.tres        base (no parent)
 data/units/f0_empire/t2_magi_noviate/<upgrade id>.tres        parent: magi_noviate (or another upgrade)
-data/units/demo/trooper/{trooper, veteran_trooper}.tres       demo content
 ```
 
-- Real factions are `f<N>_<name>`. Family folders are `t<tier>_<base id>`; the tier prefix is optional
-  (demo families have none). The unit id drops the tier (`magi_noviate`), and the file name is the id.
+- Factions are `f<N>_<name>`. Family folders are `t<tier>_<base id>`; the tier prefix is optional. The unit id drops the
+  tier (`magi_noviate`), and the file name is the id.
+- Every shipped unit has a look of its own or its base's: anything here can stand on a battlefield. Units that only tests need
+  are made in the tests (`TestContent.unit_of_size`).
 - The folder name without its tier prefix is the base's id; the base has no `parent`, and every other unit in
   the folder descends from it. `test_data_integrity.gd` checks this.
 - Client visuals and models mirror the same tree (`client/units/visuals/…`, `assets/units/…`), keyed by id.

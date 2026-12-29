@@ -281,7 +281,7 @@ carves the other half.
 
 A lane narrower than `max_footprint` is allowed only if the preset says so (`narrow_lanes_ok`) and at least one
 other route stays wide enough for the largest unit (§6.2). *Chokepoints* uses this: 1x1 infantry slips through
-narrow gaps while walkers and titans take the long way round.
+narrow gaps while 2x2 and 3x3 units take the long way round.
 
 Lane objective slots (`on_lane`, §5.2) are placed once all lanes are carved, on each lane's path cells.
 

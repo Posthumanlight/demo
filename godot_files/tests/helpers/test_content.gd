@@ -10,3 +10,13 @@ static func unit_def(id: StringName) -> UnitDef:
 	var paths: Dictionary = r.value
 	assert(paths.has(id), "no unit '%s' under %s" % [id, ContentIndex.UNITS_ROOT])
 	return load(paths[id])
+
+
+## A unit with a footprint of `size` x `size` tiles. There is no shipped one of 3x3, so that is a made-up one.
+static func unit_of_size(size: int) -> UnitDef:
+	match size:
+		1:
+			return unit_def(&"magi_noviate")
+		2:
+			return unit_def(&"katafractes")
+	return UnitDef.create(&"colossus", {StatIds.HP: 200, StatIds.MOVEMENT: 3, StatIds.SIZE: size})

@@ -1,6 +1,6 @@
 class_name ActorTypeRegistry
 extends RefCounted
-## Compiles each ActorDef once and shares the result (20 stacks of Troopers share one UnitType).
+## Compiles each ActorDef once and shares the result (20 stacks of Assassins share one UnitType).
 ## One registry per kind of actor: `compile` is that kind's compiler, called as
 ## `compile.call(def: ActorDef, stats: StatRegistry, tags: TagRegistry) -> SimResult`.
 

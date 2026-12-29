@@ -178,7 +178,7 @@ func test_crit_chance_is_clamped() -> void:
 	assert_eq(DamageCalculator.preview(_request(state)).crit_chance, 20)
 
 
-# --- Anti-Infantry (abilities.md §7.1, shipped on the gunship) ---
+# --- Anti-Infantry (abilities.md §7.1) ---
 
 const ANTI_INFANTRY := preload("res://data/abilities/anti_infantry.tres")
 

@@ -469,7 +469,7 @@ func _turn_status_text(state: BattleState) -> String:
 		"ready" if turns.can_move() else "used", maxi(turns.actions_allowed - turns.actions_used, 0), turns.actions_allowed]
 
 
-## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander (the turn feed's wording, kept in
+## "Assassin x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander (the turn feed's wording, kept in
 ## TurnFeedModel). Static so tests can check it.
 static func describe_actor(actor: BattleActor) -> String:
 	return TurnFeedModel.describe_actor(actor)

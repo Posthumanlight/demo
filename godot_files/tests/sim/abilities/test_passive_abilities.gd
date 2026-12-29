@@ -1,9 +1,10 @@
 extends GutTest
 ## Passive abilities installed at unit construction (docs/design/abilities.md §7.1), including the shipped
-## Anti-Infantry on the gunship.
+## Anti-Infantry.
 
 const K := StatModifier.Kind
 const ANTI_INFANTRY := preload("res://data/abilities/anti_infantry.tres")
+const LINE_SHOT := preload("res://data/abilities/line_shot.tres")
 
 
 func _rules() -> RulesData:
@@ -20,26 +21,32 @@ func _ctx(holder: BattleUnit, target: Object) -> ConditionContext:
 	return ConditionContext.new(holder, holder, target)
 
 
-func test_gunship_has_anti_infantry() -> void:
-	var gunship := _unit(TestContent.unit_def(&"gunship"))
-	assert_eq(gunship.type.abilities.size(), 2, "anti_infantry and line_shot")
-	assert_eq(gunship.type.abilities[0].id, &"anti_infantry")
-	assert_eq(gunship.stats.modifiers_of(StatIds.ATTACK)[0].source, &"ability:anti_infantry")
+## No shipped unit has these two abilities now.
+func _gunner() -> BattleUnit:
+	var def := UnitDef.create(&"gunner", {StatIds.ATTACK: 9, &"max_energy": 20})
+	def.abilities = [ANTI_INFANTRY, LINE_SHOT]
+	return _unit(def)
+
+
+func test_a_unit_gets_its_types_abilities() -> void:
+	var gunner := _gunner()
+	assert_eq(gunner.type.abilities, [ANTI_INFANTRY, LINE_SHOT] as Array[AbilityDef])
+	assert_eq(gunner.stats.modifiers_of(StatIds.ATTACK)[0].source, &"ability:anti_infantry")
 
 
 func test_anti_infantry_is_conditional_on_the_target() -> void:
-	var gunship := _unit(TestContent.unit_def(&"gunship"))
-	var trooper := _unit(TestContent.unit_def(&"trooper"), 1, 2)
-	var walker := _unit(TestContent.unit_def(&"walker"), 1, 3)
-	assert_eq(gunship.stats.value(StatIds.ATTACK), 9, "no target: the conditional bonus doesn't count")
-	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, trooper)), 18, "+100 % vs [Infantry]")
-	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, walker)), 9, "no bonus vs a walker")
+	var gunner := _gunner()
+	var infantry := _unit(TestContent.unit_def(&"magi_noviate"), 1, 2)
+	var cavalry := _unit(TestContent.unit_def(&"katafractes"), 1, 3)
+	assert_eq(gunner.stats.value(StatIds.ATTACK), 9, "no target: the conditional bonus doesn't count")
+	assert_eq(gunner.stats.value_in(StatIds.ATTACK, _ctx(gunner, infantry)), 18, "+100 % vs [Infantry]")
+	assert_eq(gunner.stats.value_in(StatIds.ATTACK, _ctx(gunner, cavalry)), 9, "no bonus vs cavalry")
 
 
 func test_inherited_infantry_tag_counts() -> void:
-	var gunship := _unit(TestContent.unit_def(&"gunship"))
-	var veteran := _unit(TestContent.unit_def(&"veteran_trooper"), 1, 2)
-	assert_eq(gunship.stats.value_in(StatIds.ATTACK, _ctx(gunship, veteran)), 18)
+	var gunner := _gunner()
+	var upgraded := _unit(TestContent.unit_def(&"magi_synesis"), 1, 2)
+	assert_eq(gunner.stats.value_in(StatIds.ATTACK, _ctx(gunner, upgraded)), 18)
 
 
 func test_unconditional_passive_sets_starting_hp() -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 
 var actor_id: int
 var side: int
-## "Trooper x10  #3" or "[Cmd] Field Commander  #7" (TurnFeedModel.describe_actor).
+## "Assassin x10  #3" or "[Cmd] Field Commander  #7" (TurnFeedModel.describe_actor).
 var label: String
 ## Two letters for the placeholder portrait (TurnFeedModel.initials_of).
 var initials: String

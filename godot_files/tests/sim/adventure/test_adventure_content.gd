@@ -72,7 +72,7 @@ func test_unknown_ids_give_null() -> void:
 	assert_null(_rules.object_def(&"old_mine"))
 	assert_null(_rules.theme(&"moon"))
 	assert_null(_rules.content(&"none"))
-	assert_true(_rules.has_unit(&"trooper"))
+	assert_true(_rules.has_unit(&"magi_noviate"))
 	assert_false(_rules.has_unit(&"nobody"))
 
 

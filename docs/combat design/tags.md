@@ -113,7 +113,7 @@ ability, an effect or the terrain under a unit ([conditions-and-events.md](condi
 
 - Prefer a tag over a unit-type check. "Bonus vs [Dragon]" works for every future dragon.
   The one exception: an **objective** may name an exact unit type as content identity ("Destroy an enemy
-  Titan", [objectives-and-victory.md](objectives-and-victory.md) §3.3). Rules (bonuses, targeting, movement)
+  Katafractes", [objectives-and-victory.md](objectives-and-victory.md) §3.3). Rules (bonuses, targeting, movement)
   never do.
 - Use `grants` for families: faction tags grant shared faction tags, specific creature tags grant their
   type and race.

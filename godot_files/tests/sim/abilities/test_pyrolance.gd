@@ -98,7 +98,7 @@ func test_a_measured_line_starts_at_the_footprint_of_a_bigger_user() -> void:
 	assert_eq([covered.front(), covered.back()], [Vector2i(2, 0), Vector2i(11, 0)])
 
 
-## Other lines (the gunship's Line Shot) still count cells.
+## Other lines (Line Shot) still count cells.
 func test_a_line_counts_cells_unless_told_otherwise() -> void:
 	var state := BattleBuilder.new().map(_open_rows(12, 12)).unit(1, Vector2i(0, 0)).unit(2, Vector2i(11, 0)).build()
 	assert_eq(AbilityFixtures.line(6).cells(state, state.unit(1), Vector2i(1, 1)).size(), 6)

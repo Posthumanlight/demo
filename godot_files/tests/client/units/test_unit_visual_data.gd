@@ -10,7 +10,6 @@ const MAX_TEXTURE_SIZE := 1024
 ## Hit shapes are read on every melee attack.
 const MAX_HURT_CAPSULES := 16
 ## Units that ship with a 3D model (docs/art/unit-models.md).
-const MODELLED_UNITS: Array[StringName] = [&"magi_noviate", &"magi_synesis", &"assassin", &"katafractes"]
 
 
 func _models() -> PackedStringArray:
@@ -89,10 +88,11 @@ func _visual_paths() -> PackedStringArray:
 	return ContentIndex.files(UnitVisualCatalog.VISUALS_ROOT)
 
 
-func test_the_shipped_catalog_has_every_modelled_unit() -> void:
-	var ids := UnitVisualCatalog.load_default().ids()
-	for id in MODELLED_UNITS:
-		assert_true(ids.has(id), String(id))
+## Its own or its base's. Any shipped unit can stand on a battlefield or guard something on the world map.
+func test_every_shipped_unit_has_a_visual() -> void:
+	var catalog := UnitVisualCatalog.load_default()
+	for path in ContentIndex.files(ContentIndex.UNITS_ROOT):
+		assert_not_null(catalog.visual_for(load(path)), path)
 
 
 ## A visual mirrors its unit's file: visuals/<faction>/<family>/<id>.tres <-> data/units/<faction>/<family>/<id>.tres.

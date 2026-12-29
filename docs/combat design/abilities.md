@@ -91,7 +91,7 @@ The server validates the same way, so a client can never use an ability the rule
 | `strike` | commanders | hostile unit | TP 5 | **free** | `deal_damage` 15 + 3 × `magic` |
 | `bombard` | commanders | cell, `square 2`, hostile only | TP 8 | action | `deal_damage` 10 + 2 × `magic` to each |
 | `resurrect` | commanders | unit or corpse of the caster's own side | TP 10 | action, ends turn | `resurrect` 20 + 10 × `magic` HP |
-| `line_shot` | gunship | cell, `line` 6 × 1, hostile only | energy 15, cooldown 2 (unusable on the owner's next 2 turns) | action, ends turn | `deal_damage` 75 % of the basic attack (`attack × count`) |
+| `line_shot` | nobody yet | cell, `line` 6 × 1, hostile only | energy 15, cooldown 2 (unusable on the owner's next 2 turns) | action, ends turn | `deal_damage` 75 % of the basic attack (`attack × count`) |
 | `pyrolance` | Magi Synesis | cell, `line` 10 × 1 measured as a range (§5.1), hostile only | cooldown 4 (unusable on the owner's next 4 turns) | action, ends turn | `deal_damage` 150 % of the basic attack (`attack × count`) |
 
 `field_commander` lists the four commander skills; `tactician` inherits them. TP is the side's Tactics Points
@@ -255,8 +255,8 @@ permanent bonuses without being effects (they can't be dispelled).
 - A conditional modifier only counts in interactions where its condition holds.
 - Restrictions, immunities and requirements are *Future*.
 
-Example: **Anti-Infantry** (`data/abilities/anti_infantry.tres`, on the gunship): `+100 %` attack with the
-condition `tags(target, {all: [infantry]})`, so the gunship deals double base damage to [Infantry] stacks.
+Example: **Anti-Infantry** (`data/abilities/anti_infantry.tres`, no unit has it yet): `+100 %` attack with the
+condition `tags(target, {all: [infantry]})`, so its owner deals double base damage to [Infantry] stacks.
 The bonus appears in the damage trace as `ability:anti_infantry`.
 
 ### 7.2 Auras

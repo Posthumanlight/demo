@@ -148,11 +148,11 @@ varies per map; they are named `A`, `B`, `C`… in row-major order.
 | Secondary | Completed when |
 |-----------|----------------|
 | **Secure {site}** (`secure_site`) | The side captures that site (§3.1). |
-| **Destroy an enemy {unit_type}** (`hunt_type`) | The side destroys a hostile stack whose unit type is **exactly** that type: a variant doesn't count (a Veteran Trooper is not a Trooper). |
+| **Destroy an enemy {unit_type}** (`hunt_type`) | The side destroys a hostile stack whose unit type is **exactly** that type: a variant doesn't count (a Magi Synesis is not a Magi Noviate). |
 | **Destroy an enemy [{tag}]** (`hunt_tag`) | The side destroys a hostile stack with that tag ([tags.md](tags.md)). |
 
 **Unit types in objectives.** "Destroy an enemy {unit_type}" is the one place where a rule names a unit type instead
-of a tag ([tags.md](tags.md) §5): an objective may name a type as content identity ("destroy their Titan").
+of a tag ([tags.md](tags.md) §5): an objective may name a type as content identity ("destroy their Katafractes").
 Everything else (bonuses, targeting, movement) still asks tags.
 
 ### 3.4 Shipped objectives (demo)

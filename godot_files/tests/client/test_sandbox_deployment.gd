@@ -226,7 +226,7 @@ func _press(button: Button) -> void:
 
 func test_demo_pickers_list_unit_types_and_deploying_sides() -> void:
 	var panel := _panel()
-	assert_true(panel._unit_ids.has(&"trooper"), str(panel._unit_ids))
+	assert_true(panel._unit_ids.has(&"magi_noviate"), str(panel._unit_ids))
 	assert_eq(panel._sides, PackedInt32Array([1, 2]))
 	for button: Button in [panel._type_prev, panel._type_next, panel._side_prev, panel._side_next, panel._add_button,
 			panel._remove_button]:
@@ -241,11 +241,11 @@ func test_add_button_adds_unit_in_turn_0() -> void:
 	await _tap(Vector2i(0, 3))
 	await _tap(Vector2i(2, 3))
 	var panel := _panel()
-	panel.select_unit_id(&"trooper")
+	panel.select_unit_id(&"magi_noviate")
 	await _press(panel._add_button)
 	assert_eq(sandbox.state.sorted_units().size(), 4)
 	var added := sandbox.state.unit(4)
-	assert_eq(added.type.id, &"trooper")
+	assert_eq(added.type.id, &"magi_noviate")
 	assert_eq(added.side, 1)
 	assert_true(sandbox.state.deployment.zone_for(1).contains_footprint(added.anchor, added.size()))
 	assert_eq(sandbox.state.unit(2).anchor, Vector2i(2, 3), "turn-0 moves are kept")

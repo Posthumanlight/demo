@@ -32,7 +32,7 @@ static func _entry(actor: BattleActor, active: bool) -> TurnFeedEntry:
 	return entry
 
 
-## "Trooper x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander.
+## "Assassin x10  #3" for a unit, "[Cmd] Field Commander  #7" for a commander.
 static func describe_actor(actor: BattleActor) -> String:
 	var unit := actor as BattleUnit
 	if unit != null:
@@ -41,7 +41,7 @@ static func describe_actor(actor: BattleActor) -> String:
 
 
 ## The first letter of each of the first two words, upper-case ("Magi Noviate" -> "MN"); a one-word name gives its
-## first two letters ("Trooper" -> "TR"); an empty name "?".
+## first two letters ("Assassin" -> "AS"); an empty name "?".
 static func initials_of(display_name: String) -> String:
 	var words := display_name.split(" ", false)
 	if words.is_empty():

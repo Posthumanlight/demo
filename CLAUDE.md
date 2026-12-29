@@ -64,7 +64,7 @@ Target layout under `godot_files/`:
 - `data/`: rules data as `.tres` Resources (terrain types, unit types, maps, scenarios). The definition classes
   live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
   Units are nested by **faction and family**: `data/units/<faction>/<family>/<id>.tres` (a family = a base unit
-  and its upgrades via `parent`; folders `f<N>_<faction>/t<tier>_<base id>`; demo units in `demo/<family>/`;
+  and its upgrades via `parent`; folders `f<N>_<faction>/t<tier>_<base id>`;
   units-and-stats.md §4.3). Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
   one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
   `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
@@ -76,7 +76,7 @@ Target layout under `godot_files/`:
   (`meshy_unit_import.gd`, a thin `EditorScenePostImport` over the testable `MeshyImportRules`).
 - `tests/`: GUT tests mirroring `sim/` and `client/` paths. `tests/helpers/battle_builder.gd` (`BattleBuilder`)
   builds battle states from ASCII maps; use it instead of hand-assembling states. `TestContent.unit_def(id)`
-  loads shipped units by id; `FakeModel.build(clips)` makes a stand-in animated model, `FakeFigure` /
+  loads shipped units by id, `unit_of_size(n)` gives one of any footprint; `FakeModel.build(clips)` makes a stand-in animated model, `FakeFigure` /
   `FakeFigureFactory` record what figures were asked to play. Exclude `tests/` and `tools/` from exports.
 
 ### Battle sim: how it fits together

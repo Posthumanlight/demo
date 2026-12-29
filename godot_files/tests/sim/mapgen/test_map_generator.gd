@@ -247,8 +247,8 @@ func test_result_builds_a_battle_state_through_battle_services() -> void:
 	assert_eq(result.deploy_zones[0]["sides"], PackedInt32Array([1]))
 	assert_eq(result.deploy_zones[1]["sides"], PackedInt32Array([2]))
 	assert_eq(result.sites.size(), 3, "centre plus a flank pair")
-	var trooper: UnitDef = TestContent.unit_def(&"trooper")
-	var built := BattleFactory.from_scenario(_scenario(result, trooper), _rules, 1)
+	var small := TestContent.unit_of_size(1)
+	var built := BattleFactory.from_scenario(_scenario(result, small), _rules, 1)
 	assert_true(built.is_ok(), str(built.errors))
 
 
@@ -261,8 +261,8 @@ func test_max_footprint_3_small_reaches_zones_and_sites_or_falls_back() -> void:
 			assert_true(result.metrics.connected[3], "seed %d: 3x3 crosses" % seed_value)
 			for i in result.sites.size():
 				assert_true(result.metrics.site_reachable[i], "seed %d: site %d reachable" % [seed_value, i])
-		var titan: UnitDef = TestContent.unit_def(&"titan")
-		var built := BattleFactory.from_scenario(_scenario(result, titan), _rules, 1)
+		var giant := TestContent.unit_of_size(3)
+		var built := BattleFactory.from_scenario(_scenario(result, giant), _rules, 1)
 		assert_true(built.is_ok(), "seed %d: %s" % [seed_value, built.errors])
 
 

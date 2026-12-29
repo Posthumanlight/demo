@@ -149,19 +149,19 @@ func test_placements_keep_the_template_order() -> void:
 			"placement %d is the template's" % i)
 
 
-## `n` titans (3x3) per side: deploy area 9n per alliance (72 for 8, so the request asks for LARGE).
-func _titan_template(n: int) -> BattleScenarioDef:
-	var titan: UnitDef = TestContent.unit_def(&"titan")
+## `n` giants (3x3) per side: deploy area 9n per alliance (72 for 8, so the request asks for LARGE).
+func _giant_template(n: int) -> BattleScenarioDef:
+	var giant := TestContent.unit_of_size(3)
 	var b := BattleBuilder.new().map(["...", "..."])
 	for side in [1, 2]:
 		for i in n:
-			b.typed_unit(titan, side, Vector2i(0, 0))
+			b.typed_unit(giant, side, Vector2i(0, 0))
 	return b.scenario()
 
 
-## Generates for the titan template and checks the zones hold 150 % of the army and the scenario builds.
-func _check_titans_deploy(n: int, id: String) -> void:
-	var template := _titan_template(n)
+## Generates for the giant template and checks the zones hold 150 % of the army and the scenario builds.
+func _check_giants_deploy(n: int, id: String) -> void:
+	var template := _giant_template(n)
 	var area := 9 * n
 	var request := GeneratedScenarioBuilder.request_for(template, _preset(id), _biome, 1, _rules)
 	assert_eq(request.deploy_area, [area, area] as Array[int])
@@ -181,20 +181,20 @@ func _check_titans_deploy(n: int, id: String) -> void:
 		assert_true(BattleFactory.from_scenario(built.value, _rules, 1).is_ok(), id)
 
 
-func test_eight_titans_a_side_get_zones_deep_enough_to_deploy() -> void:
+func test_eight_giants_a_side_get_zones_deep_enough_to_deploy() -> void:
 	for id in ["open", "chokepoints", "flanks"]:
-		_check_titans_deploy(8, id)
+		_check_giants_deploy(8, id)
 
 
-## Nine titans need 8 columns: more Deepen rounds than chokepoints allows, so before the frame sized the zones
+## Nine giants need 8 columns: more Deepen rounds than chokepoints allows, so before the frame sized the zones
 ## every attempt failed capacity and the 3-deep fallback could not hold the army.
-func test_nine_titans_a_side_deploy_on_chokepoints() -> void:
-	_check_titans_deploy(9, "chokepoints")
+func test_nine_giants_a_side_deploy_on_chokepoints() -> void:
+	_check_giants_deploy(9, "chokepoints")
 
 
 func test_auto_deploy_under_point_symmetry_mirrors_slot_0_through_the_centre() -> void:
-	var defs: Array[UnitDef] = [TestContent.unit_def(&"titan"), TestContent.unit_def(&"trooper"),
-			TestContent.unit_def(&"walker"), TestContent.unit_def(&"trooper")]
+	var defs: Array[UnitDef] = [TestContent.unit_of_size(3), TestContent.unit_of_size(1), TestContent.unit_of_size(2),
+			TestContent.unit_of_size(1)]
 	var b := BattleBuilder.new().map(["...", "..."])
 	for side in [1, 2]:
 		for def in defs:
