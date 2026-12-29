@@ -5,7 +5,6 @@ extends PanelContainer
 
 signal move_pressed
 
-const ARMY_PLACES := 7
 const PLACE_SIZE := 44
 const PLACE_COLOR := Color(0.16, 0.17, 0.2)
 const NAME_FONT_SIZE := 18
@@ -46,7 +45,7 @@ func _init() -> void:
 	_move.custom_minimum_size.x = 72
 	var army := HBoxContainer.new()
 	box.add_child(army)
-	for i in ARMY_PLACES:
+	for i in ArmyStack.MAX_STACKS:
 		var place := Panel.new()
 		place.custom_minimum_size = Vector2(PLACE_SIZE, PLACE_SIZE)
 		place.add_theme_stylebox_override("panel", HudColumn.flat_box(PLACE_COLOR, 0))

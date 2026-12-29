@@ -27,7 +27,7 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | [heroes.md](heroes.md) | The hero file, movement points, the start of a match (implemented); slots (1/2/3), hiring, experience and levels, defeat, equipment (Planned) | Draft |
 | hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
 | [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (pickups, claiming by a hero and income implemented); artifacts (Planned) | Draft |
-| neutrals.md | Neutral guards and their battles, auto-resolve | Planned |
+| [neutrals.md](neutrals.md) | Neutral guards, their armies and battles, auto-resolve | Draft |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings | Planned |
 | battle-integration.md | Map contact → battle scenario; battle results → map | Planned |

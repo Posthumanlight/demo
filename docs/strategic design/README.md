@@ -43,7 +43,7 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 
 | Doc | Feature | Status |
 |-----|---------|--------|
-| neutrals.md | Neutral guards, their battles, auto-resolve | Planned |
+| [neutrals.md](neutrals.md) | Neutral guards: unit power, how strength becomes an army (implemented); their battles, auto-resolve (Planned) | Draft |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings and deadlines | Planned |
 | battle-integration.md | Map contact or assault → battle scenario; battle results → map | Planned |

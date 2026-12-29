@@ -72,8 +72,8 @@ func test_unknown_ids_give_null() -> void:
 	assert_null(_rules.object_def(&"old_mine"))
 	assert_null(_rules.theme(&"moon"))
 	assert_null(_rules.content(&"none"))
-	assert_true(_rules.has_unit(&"magi_noviate"))
-	assert_false(_rules.has_unit(&"nobody"))
+	assert_null(_rules.unit(&"nobody"))
+	assert_eq(_rules.unit_power(&"nobody"), 0)
 
 
 func test_shipped_barriers_match_the_spec() -> void:
@@ -121,6 +121,41 @@ func test_registry_reports_bad_references() -> void:
 		"content 'test': unknown object 'old_mine'",
 		"content 'test': no city profile",
 	]))
+
+
+func test_units_and_their_power() -> void:
+	var rules := ArmyFixtures.rules({"weak": 8, "mighty": 41})
+	assert_eq(rules.unit_ids(), [&"mighty", &"weak"] as Array[StringName])
+	assert_eq([rules.unit(&"weak").display_name, rules.unit_power(&"weak"), rules.unit_power(&"mighty")], ["Weak", 8, 41])
+
+
+func test_unit_problems_are_reported() -> void:
+	var content := ArmyFixtures.content({"weak": 8})
+	content.units.append(UnitDef.create(&"odd", {&"courage": 3}))
+	content.units.append(content.units[0])
+	content.units.append(UnitDef.create(&"newcomer", {StatIds.HP: 10}))
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray([
+		"unit 'odd': unknown stat 'courage'", "two units with id 'weak'",
+		"unit power: 'newcomer' has no power (run tools/unit_power.gd)"]))
+	content = ArmyFixtures.content({"weak": 8})
+	content.unit_power_json = "{\"version\": 1, \"power\": {\"weak\": 0}}"
+	assert_eq(AdventureRules.create(content).errors,
+			PackedStringArray(["unit power: weak: expected an integer from 1 to 100000"]))
+	content.units.clear()
+	content.unit_power_json = "{\"version\": 1, \"power\": {}}"
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray(["no units"]))
+
+
+func test_guard_army_problems_are_reported() -> void:
+	var content := ArmyFixtures.content(ArmyFixtures.POWERS, [[1, 1, 100], [8, 1, 0], [2, 0, 0]])
+	content.guard_armies.min_count = 0
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray([
+		"guard armies: counts must be 1 <= min <= max, got 0 and 40",
+		"guard armies: an army has 1 to 7 unit types, not 8",
+		"guard armies: the weight of 2 types must be >= 1",
+		"guard armies: no row for one unit type at any strength"]))
+	content.guard_armies = null
+	assert_eq(AdventureRules.create(content).errors, PackedStringArray(["no guard armies"]))
 
 
 func test_tuning_matches_the_spec() -> void:

@@ -154,6 +154,8 @@ never cut a territory in two. Nothing but its guard stands inside a crossing.
 
 ### 4.4 Guard strength
 
+The generator sets a number; which units it makes is worked out from it ([neutrals.md](neutrals.md) §3).
+
 - Crossing: 200 × the connection's `guard` level.
 - Object: region `guard` level × (100 + value ÷ 10). A gold mine (value 1500) at level 1 has a guard of strength 250.
 - Guards of objects stand at least 2 tiles from roads and node entrances: the roads inside a region are always free.

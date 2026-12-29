@@ -1,8 +1,8 @@
 class_name AdventureRules
 extends RefCounted
 ## All adventure-map content, checked and indexed by id: terrain, resources, map objects, region themes, content
-## profiles, heroes, the start of a match and the generator's tuning. Created once by a composition root and passed in (no autoload); read-only, so
-## worker threads may share it.
+## profiles, heroes, units and their powers, how guards are made up, the start of a match and the generator's tuning. Created
+## once by a composition root and passed in (no autoload); read-only, so worker threads may share it.
 
 const ROOT := "res://data/adventure/"
 ## Terrain that roads are painted with.
@@ -10,6 +10,7 @@ const ROAD := &"road"
 
 var tuning: WorldGenTuning
 var match_start: MatchStartDef
+var guard_armies: GuardArmyDef
 
 var _terrains: Dictionary[StringName, Resource] = {}
 var _resources: Dictionary[StringName, Resource] = {}
@@ -17,7 +18,8 @@ var _objects: Dictionary[StringName, Resource] = {}
 var _themes: Dictionary[StringName, Resource] = {}
 var _contents: Dictionary[StringName, Resource] = {}
 var _heroes: Dictionary[StringName, Resource] = {}
-var _units: Dictionary[StringName, bool] = {}
+var _units: Dictionary[StringName, UnitType] = {}
+var _unit_power := UnitPowerTable.new()
 
 
 ## SimResult with the rules, or every problem found in the content.
@@ -32,8 +34,8 @@ static func create(content: AdventureContent) -> SimResult:
 	rules._themes = _index(content.themes, "themes", errors)
 	rules._contents = _index(content.contents, "content profiles", errors)
 	rules._heroes = _index(content.heroes, "heroes", errors)
-	for unit_id in content.unit_ids:
-		rules._units[unit_id] = true
+	rules.guard_armies = content.guard_armies
+	errors.append_array(rules._take_units(content))
 	errors.append_array(rules._validate())
 	return SimResult.ok(rules) if errors.is_empty() else SimResult.fail(errors)
 
@@ -72,8 +74,13 @@ func hero(id: StringName) -> HeroDef:
 	return _heroes.get(id)
 
 
-func has_unit(id: StringName) -> bool:
-	return _units.has(id)
+func unit(id: StringName) -> UnitType:
+	return _units.get(id)
+
+
+## What one creature is worth; 0 for an unknown unit.
+func unit_power(id: StringName) -> int:
+	return _unit_power.power_of(id)
 
 
 ## Every terrain id, sorted.
@@ -106,6 +113,11 @@ func hero_ids() -> Array[StringName]:
 	return _sorted_ids(_heroes)
 
 
+## Every unit type's id, sorted.
+func unit_ids() -> Array[StringName]:
+	return _sorted_ids(_units)
+
+
 ## The objects of a category, sorted by id.
 func objects_in(category: MapObjectDef.Category) -> Array[MapObjectDef]:
 	var out: Array[MapObjectDef] = []
@@ -113,6 +125,28 @@ func objects_in(category: MapObjectDef.Category) -> Array[MapObjectDef]:
 		if object_def(id).category == category:
 			out.append(object_def(id))
 	return out
+
+
+## Compiles every unit type now, so that nothing is written later.
+func _take_units(content: AdventureContent) -> PackedStringArray:
+	var errors := PackedStringArray()
+	for def in content.units:
+		var compiled := content.battle_rules.unit_types.get_type(def)
+		if not compiled.is_ok():
+			errors.append_array(compiled.errors)
+		elif _units.has(def.id):
+			errors.append("two units with id '%s'" % def.id)
+		else:
+			_units[def.id] = compiled.value
+	if content.units.is_empty():
+		errors.append("no units")
+	var table := UnitPowerTable.parse(content.unit_power_json)
+	if not table.is_ok():
+		errors.append_array(table.errors)
+		return errors
+	_unit_power = table.value
+	errors.append_array(_unit_power.validate(unit_ids()))
+	return errors
 
 
 func _validate() -> PackedStringArray:
@@ -138,6 +172,10 @@ func _validate() -> PackedStringArray:
 		errors.append_array(_validate_content(content(id)))
 	for id in hero_ids():
 		errors.append_array(hero(id).validate())
+	if guard_armies == null:
+		errors.append("no guard armies")
+	else:
+		errors.append_array(guard_armies.validate())
 	if match_start == null:
 		errors.append("no match start")
 	else:
@@ -192,7 +230,8 @@ static func _index(defs: Array, what: String, errors: PackedStringArray) -> Dict
 	return out
 
 
-static func _sorted_ids(index: Dictionary[StringName, Resource]) -> Array[StringName]:
-	var ids := index.keys()
+static func _sorted_ids(index: Dictionary) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(index.keys())
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	return ids

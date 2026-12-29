@@ -31,10 +31,7 @@ func test_a_guard() -> void:
 
 func test_a_guard_with_a_fixed_army() -> void:
 	var map := _map()
-	var stack := GuardStack.new()
-	stack.unit_id = &"assassin"
-	stack.count = 12
-	map.guards[0].stacks = [stack] as Array[GuardStack]
+	ArmyFixtures.set_army(map.guards[0], [[&"assassin", 12]])
 	assert_has(_describe(Vector2i(18, 3), map), "Army: 12 assassin")
 
 

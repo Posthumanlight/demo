@@ -96,8 +96,8 @@ A passive effect can't be put in the visit slot or the other way round.
 | Field | Meaning |
 |-------|---------|
 | Tile | Where it stands. Contact is on adjacent tiles only ([map-turns-and-orders.md](map-turns-and-orders.md) §4.3). |
-| Strength | A number. The neutrals milestone turns it into unit stacks when a match starts ([neutrals.md](neutrals.md)). |
-| Stacks | Optional: an exact list of unit types and counts, for hand-made maps. It overrides the strength. |
+| Strength | A number. Which units it makes is in [neutrals.md](neutrals.md) §3. |
+| Stacks | Optional: an exact army of up to 7 stacks (unit type and count), for hand-made maps. It overrides the strength. |
 | Guards | The object it protects, or the crossing it stands in. |
 
 ---

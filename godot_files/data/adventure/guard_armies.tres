@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="GuardArmyDef" format=3]
+
+[ext_resource type="Script" path="res://sim/data/adventure/guard_army_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://sim/data/adventure/guard_mix.gd" id="2_mix"]
+
+[sub_resource type="Resource" id="one"]
+script = ExtResource("2_mix")
+types = 1
+weight = 90
+
+[sub_resource type="Resource" id="two"]
+script = ExtResource("2_mix")
+types = 2
+weight = 7
+min_strength = 500
+
+[sub_resource type="Resource" id="three"]
+script = ExtResource("2_mix")
+types = 3
+weight = 3
+min_strength = 800
+
+[resource]
+script = ExtResource("1_def")
+min_count = 5
+max_count = 40
+mixes = Array[ExtResource("2_mix")]([SubResource("one"), SubResource("two"), SubResource("three")])

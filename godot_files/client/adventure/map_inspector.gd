@@ -33,7 +33,7 @@ static func _guard_lines(map: AdventureMapDef, rules: AdventureRules, guard: Adv
 	var lines := PackedStringArray(["Guard", "Strength %d" % guard.strength])
 	if not guard.stacks.is_empty():
 		lines.append("Army: %s" % ", ".join(guard.stacks.map(
-				func(stack: GuardStack) -> String: return "%d %s" % [stack.count, stack.unit_id])))
+				func(stack: ArmyStack) -> String: return "%d %s" % [stack.count, stack.unit_id])))
 	if guard.object_id != 0:
 		lines.append("Guards: %s" % rules.object_def(map.object(guard.object_id).def_id).display_name)
 	return lines

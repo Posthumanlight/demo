@@ -177,12 +177,28 @@ func test_unknown_content_ids_are_reported() -> void:
 	_map.objects[4].def_id = &"old_mine"
 	_map.regions[0].theme = &"moon"
 	_map.regions[0].content = &"cheese"
-	var stack := GuardStack.new()
-	stack.unit_id = &"nobody"
-	_map.guards[0].stacks = [stack]
+	ArmyFixtures.set_army(_map.guards[0], [[&"nobody", 1]])
 	_assert_problems([
 		"unknown terrain 'lava'", "region 'r2': unknown theme 'moon'", "region 'r2': unknown content profile 'cheese'",
 		"object 5: unknown object 'old_mine'", "guard 6: unknown unit 'nobody'"])
+
+
+## A file from before the demo units were deleted.
+func test_a_map_with_a_deleted_unit_is_refused() -> void:
+	ArmyFixtures.set_army(_map.guards[0], [[&"trooper", 10]])
+	_map = AdventureMapCodec.decode(AdventureMapCodec.encode(_map)).value
+	_assert_problems(["guard 6: unknown unit 'trooper'"])
+
+
+func test_an_army_has_seven_places() -> void:
+	var stacks := []
+	for i in 7:
+		stacks.append([&"assassin", 1])
+	ArmyFixtures.set_army(_map.guards[0], stacks)
+	_assert_problems([])
+	stacks.append([&"assassin", 1])
+	ArmyFixtures.set_army(_map.guards[0], stacks)
+	_assert_problems(["guard 6: 8 stacks, at most 7"])
 
 
 func test_overlapping_and_misplaced_objects() -> void:

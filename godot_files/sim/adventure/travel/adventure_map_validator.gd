@@ -54,8 +54,10 @@ static func _content_errors(map: AdventureMapDef, rules: AdventureRules) -> Pack
 			errors.append("object %d: unknown object '%s'" % [item.id, item.def_id])
 	for guard in map.guards:
 		for stack in guard.stacks:
-			if not rules.has_unit(stack.unit_id):
+			if rules.unit(stack.unit_id) == null:
 				errors.append("guard %d: unknown unit '%s'" % [guard.id, stack.unit_id])
+		if guard.stacks.size() > ArmyStack.MAX_STACKS:
+			errors.append("guard %d: %d stacks, at most %d" % [guard.id, guard.stacks.size(), ArmyStack.MAX_STACKS])
 	return errors
 
 
