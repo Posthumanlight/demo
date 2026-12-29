@@ -6,7 +6,8 @@ extends RefCounted
 const POWERS := {"weak": 8, "fair": 10, "strong": 26, "mighty": 41}
 
 
-## The shipped adventure rules with these units (id -> power) in place of the shipped ones, and these rows
+## The shipped adventure rules with these units (id -> power; a creature costs ten times that) in place of the shipped ones, and
+## these rows
 ## ([types, weight, min_strength]) in place of the shipped mixes.
 static func rules(powers: Dictionary = POWERS, rows: Array = []) -> AdventureRules:
 	var made := AdventureRules.create(content(powers, rows))
@@ -20,6 +21,10 @@ static func content(powers: Dictionary = POWERS, rows: Array = []) -> AdventureC
 	for id: String in powers:
 		out.units.append(UnitDef.create(StringName(id), {StatIds.HP: 10}))
 	out.unit_power_json = JSON.stringify({"version": 1, "power": powers})
+	var prices := {}
+	for id: String in powers:
+		prices[id] = powers[id] * 10
+	out.unit_price_json = JSON.stringify({"version": 1, "gold": prices})
 	if not rows.is_empty():
 		out.guard_armies = GuardArmyDef.new()
 		for row: Array in rows:

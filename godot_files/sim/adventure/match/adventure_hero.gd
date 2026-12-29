@@ -1,6 +1,6 @@
 class_name AdventureHero
 extends RefCounted
-## A hero on the adventure map: whose it is, where it stands and how far it can still go today
+## A hero on the adventure map: whose it is, where it stands, how far it can still go today and whom it leads
 ## (docs/strategic design/heroes.md).
 
 var id := 0
@@ -9,6 +9,7 @@ var def: HeroDef
 var cell := Vector2i.ZERO
 ## Movement points left today.
 var moves := 0
+var army := HeroArmy.new()
 
 
 ## Movement points of a whole day. The one place to ask: talents and items will change it.
@@ -17,7 +18,8 @@ func max_moves() -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "player": player, "def": String(def.id), "at": SimCodec.encode_cell(cell), "moves": moves}
+	return {"id": id, "player": player, "def": String(def.id), "at": SimCodec.encode_cell(cell), "moves": moves,
+			"army": army.to_list()}
 
 
 static func read(reader: JsonReader, map: AdventureMapDef, rules: AdventureRules) -> AdventureHero:
@@ -30,5 +32,6 @@ static func read(reader: JsonReader, map: AdventureMapDef, rules: AdventureRules
 		reader.fail("def", "unknown hero '%s'" % def_id)
 	out.cell = reader.cell_field("at", map.size)
 	out.moves = reader.int_field("moves", 0, 1 << 30)
+	out.army = HeroArmy.read(reader, "army", rules)
 	reader.finish()
 	return out

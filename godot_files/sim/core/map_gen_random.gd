@@ -1,6 +1,7 @@
 class_name MapGenRandom
 extends RefCounted
-## The map generator's own seeded random generator (procedural-battle-maps.md §10). It is seeded from
+## The map generator's own seeded random generator (procedural-battle-maps.md §10), also used wherever something is worked out
+## from a seed (guards' armies, AdventureState.random_for). It is seeded from
 ## `seed_for(seed, attempt)` and is separate from the battle's `state.random`: generating a map never changes
 ## battle rolls. All hashing is integer-only (SplitMix64 over wrapping int64).
 
@@ -56,3 +57,25 @@ func roll(min_value: int, max_value: int) -> int:
 ## True with the given percent probability (0 never, 100 always).
 func chance(percent: int) -> bool:
 	return roll(1, 100) <= percent
+
+
+## Index of one of these weights, drawn in proportion to them. One roll; at least one weight must be positive.
+func pick(weights: PackedInt32Array) -> int:
+	var total := 0
+	for weight in weights:
+		total += weight
+	var left := roll(1, total)
+	for i in weights.size():
+		left -= weights[i]
+		if left <= 0:
+			return i
+	return weights.size() - 1
+
+
+## Up to `count` different entries of a list, all equally likely, in the order drawn. The list itself stays as it is.
+func draw(from: Array, count: int) -> Array:
+	var pool := from.duplicate()
+	var out := []
+	while out.size() < count and not pool.is_empty():
+		out.append(pool.pop_at(roll(0, pool.size() - 1)))
+	return out

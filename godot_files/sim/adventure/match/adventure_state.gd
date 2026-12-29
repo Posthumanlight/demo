@@ -7,7 +7,8 @@ extends RefCounted
 ## Only order handlers, visits and day-end steps change it.
 
 ## Bump when the serialized shape changes.
-const VERSION := 1
+const VERSION := 2
+const DAYS_PER_WEEK := 7
 
 var index: AdventureMapIndex
 var map: AdventureMapDef:
@@ -17,6 +18,8 @@ var rules: AdventureRules:
 	get:
 		return index.rules
 var day := 1
+## Of the match, not of the map: what camps offer and heroes may learn follows from it (random_for).
+var seed := 0
 
 var _players: Dictionary[int, AdventurePlayer] = {}
 var _heroes: Dictionary[int, AdventureHero] = {}
@@ -24,6 +27,8 @@ var _heroes: Dictionary[int, AdventureHero] = {}
 var _owners: Dictionary[int, int] = {}
 var _taken: Dictionary[int, bool] = {}
 var _beaten: Dictionary[int, bool] = {}
+## Object id -> unit id -> how many were hired there this week.
+var _hired: Dictionary[int, Dictionary] = {}
 
 
 func _init(p_index: AdventureMapIndex) -> void:
@@ -133,6 +138,36 @@ func living_guards() -> Array[AdventureGuard]:
 	return map.guards.filter(func(guard: AdventureGuard) -> bool: return not is_beaten(guard.id))
 
 
+## Weeks since the match began: 0 on days 1 to 7.
+func week() -> int:
+	return (day - 1) / DAYS_PER_WEEK
+
+
+## 1 on the last day of a week.
+func days_to_new_week() -> int:
+	return DAYS_PER_WEEK - (day - 1) % DAYS_PER_WEEK
+
+
+## The generator for one question: `salt` says what is asked, `id` about whom and `nth` which time. The same question always gets
+## the same answer, on every player's copy and after a rewind, so nothing of it is stored. For chances within a player's day (battles,
+## later) this is not the right thing: docs/strategic design/map-turns-and-orders.md §5.
+func random_for(salt: int, id: int, nth: int) -> MapGenRandom:
+	return MapGenRandom.new(MapGenRandom.seed_for(seed ^ salt, id), nth)
+
+
+## How many of a unit were hired at a camp this week.
+func hired(object_id: int, unit_id: StringName) -> int:
+	return _hired.get(object_id, {}).get(unit_id, 0)
+
+
+func note_hired(object_id: int, unit_id: StringName, count: int) -> void:
+	_hired.get_or_add(object_id, {})[unit_id] = hired(object_id, unit_id) + count
+
+
+func clear_hired() -> void:
+	_hired.clear()
+
+
 ## An independent state on the same map. Goes through the serialized form, so a field that is forgotten there shows at once.
 func copy() -> AdventureState:
 	return from_dict(to_dict(), index).value
@@ -140,11 +175,11 @@ func copy() -> AdventureState:
 
 func to_dict() -> Dictionary:
 	return {
-		"v": VERSION, "day": day,
+		"v": VERSION, "day": day, "seed": str(seed),
 		"players": Array(player_ids()).map(func(id: int) -> Dictionary: return _players[id].to_dict()),
 		"heroes": sorted_heroes().map(func(found: AdventureHero) -> Dictionary: return found.to_dict()),
 		"owners": Array(owned_objects()).map(func(id: int) -> Dictionary: return {"object": id, "player": _owners[id]}),
-		"taken": Array(_sorted(_taken)), "beaten": Array(_sorted(_beaten)),
+		"taken": Array(_sorted(_taken)), "beaten": Array(_sorted(_beaten)), "hired": _hired_list(),
 	}
 
 
@@ -157,6 +192,7 @@ static func from_dict(data: Dictionary, p_index: AdventureMapIndex) -> SimResult
 			"match state version %d is not supported (expected %d)" % [version, VERSION]]))
 	var out := new(p_index)
 	out.day = reader.int_field("day", 1, 1 << 30)
+	out.seed = reader.int64_field("seed")
 	for part in reader.objects("players"):
 		out.add_player(AdventurePlayer.read(part, p_index.rules))
 	for part in reader.objects("heroes"):
@@ -179,8 +215,28 @@ static func from_dict(data: Dictionary, p_index: AdventureMapIndex) -> SimResult
 		if p_index.guard(id) == null:
 			reader.fail("beaten", "no guard %d" % id)
 		out._beaten[id] = true
+	for part in reader.objects("hired"):
+		var id := part.int_field("object", 1, AdventureObject.MAX_ID)
+		if p_index.object(id) == null:
+			part.fail("object", "no object %d" % id)
+		var unit := StringName(part.string_field("unit"))
+		if unit != &"" and p_index.rules.unit(unit) == null:
+			part.fail("unit", "unknown unit '%s'" % unit)
+		out.note_hired(id, unit, part.int_field("count", 1, ArmyStack.MAX_COUNT))
+		part.finish()
 	reader.finish()
 	return SimResult.ok(out) if reader.errors().is_empty() else SimResult.fail(reader.errors())
+
+
+## Sorted by object, then by unit.
+func _hired_list() -> Array:
+	var out := []
+	for id in _sorted(_hired):
+		var units := _hired[id].keys().map(func(unit: StringName) -> String: return String(unit))
+		units.sort()
+		for unit: String in units:
+			out.append({"object": id, "unit": unit, "count": hired(id, StringName(unit))})
+	return out
 
 
 static func _check_player(state: AdventureState, reader: JsonReader, player_id: int) -> void:

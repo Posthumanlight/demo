@@ -75,8 +75,8 @@ static func state(rules: AdventureRules) -> AdventureState:
 	return state_on(three_homes(rules), rules)
 
 
-static func state_on(map: AdventureMapDef, rules: AdventureRules) -> AdventureState:
-	return AdventureMatchFactory.new_state(map, rules).value
+static func state_on(map: AdventureMapDef, rules: AdventureRules, match_seed := 0) -> AdventureState:
+	return AdventureMatchFactory.new_state(map, rules, match_seed).value
 
 
 ## The same state with no hero but one.

@@ -135,6 +135,15 @@ func test_units_and_their_power() -> void:
 	var rules := ArmyFixtures.rules({"weak": 8, "mighty": 41})
 	assert_eq(rules.unit_ids(), [&"mighty", &"weak"] as Array[StringName])
 	assert_eq([rules.unit(&"weak").display_name, rules.unit_power(&"weak"), rules.unit_power(&"mighty")], ["Weak", 8, 41])
+	assert_eq(rules.unit_price(&"weak"), 80)
+	assert_eq([rules.units_for(&"weak", 150), rules.units_for(&"mighty", 150), rules.units_for(&"mighty", 1)], [19, 4, 1],
+			"rounded, at least one")
+
+
+func test_everything_is_counted_in_gold() -> void:
+	var content := SiteFixtures.content()
+	content.resources = content.resources.filter(func(def: GameResourceDef) -> bool: return def.id != &"gold")
+	assert_has(Array(AdventureRules.create(content).errors), "no resource 'gold'")
 
 
 func test_unit_problems_are_reported() -> void:
@@ -144,11 +153,16 @@ func test_unit_problems_are_reported() -> void:
 	content.units.append(UnitDef.create(&"newcomer", {StatIds.HP: 10}))
 	assert_eq(AdventureRules.create(content).errors, PackedStringArray([
 		"unit 'odd': unknown stat 'courage'", "two units with id 'weak'",
-		"unit power: 'newcomer' has no power (run tools/unit_power.gd)"]))
+		"unit power: 'newcomer' has no power (run tools/unit_power.gd)",
+		"unit prices: 'newcomer' has no price (run tools/unit_power.gd)"]))
 	content = ArmyFixtures.content({"weak": 8})
 	content.unit_power_json = "{\"version\": 1, \"power\": {\"weak\": 0}}"
 	assert_eq(AdventureRules.create(content).errors,
 			PackedStringArray(["unit power: weak: expected an integer from 1 to 100000"]))
+	content = ArmyFixtures.content({"weak": 8})
+	content.unit_price_json = "{\"version\": 1, \"gold\": {}}"
+	assert_eq(AdventureRules.create(content).errors,
+			PackedStringArray(["unit prices: 'weak' has no price (run tools/unit_power.gd)"]))
 	content.units.clear()
 	content.unit_power_json = "{\"version\": 1, \"power\": {}}"
 	assert_eq(AdventureRules.create(content).errors, PackedStringArray(["no units"]))

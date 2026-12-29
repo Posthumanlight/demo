@@ -31,6 +31,7 @@ func test_orders_round_trip() -> void:
 	_assert_round_trip(EndDayOrder.new(3), _orders)
 	_assert_round_trip(VoteOrder.new(3, false), _orders)
 	_assert_round_trip(TradeOrder.new(1, 2, 10, &"gold", &"metals", 5), _orders)
+	_assert_round_trip(HireOrder.new(1, 2, 12, &"assassin", 3), _orders)
 
 
 func test_events_round_trip() -> void:
@@ -49,6 +50,7 @@ func test_events_round_trip() -> void:
 		TurnsClashedEvent.new(TurnClash.create(1, 3, TurnClash.Kind.USED, 7)),
 		VoteCastEvent.new(2, true),
 		ResourcesPaidEvent.new(1, {&"gold": 200, &"food": 3}),
+		UnitsHiredEvent.new(1, 2, 12, &"assassin", 3),
 	]:
 		_assert_round_trip(event, _events)
 
@@ -57,6 +59,7 @@ func test_only_exclusive_things_are_used() -> void:
 	assert_eq(GuardBeatenEvent.new(1, 11).used_id(), 11)
 	assert_eq(ObjectTakenEvent.new(1, 5).used_id(), 5)
 	assert_eq(SiteClaimedEvent.new(1, 7, 1, 2).used_id(), 7)
+	assert_eq(UnitsHiredEvent.new(1, 2, 12, &"assassin", 3).used_id(), 12)
 	assert_eq(ScreenOpenedEvent.new(1, 2, 10, &"market").used_id(), 0)
 	assert_eq(GuardMetEvent.new(1, 11, 300).used_id(), 0)
 	assert_eq(HeroMovedEvent.new(1, Vector2i.ZERO, [Vector2i.ONE]).used_id(), 0)

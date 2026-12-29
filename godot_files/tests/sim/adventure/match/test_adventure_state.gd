@@ -59,6 +59,29 @@ func test_things_change_once() -> void:
 	assert_eq(state.owned_objects(), PackedInt32Array([1, 3, 4, 7]))
 
 
+func test_weeks() -> void:
+	var state := MatchFixtures.state(_rules)
+	var seen := []
+	for day: int in [1, 7, 8, 14, 15]:
+		state.day = day
+		seen.append([state.week(), state.days_to_new_week()])
+	assert_eq(seen, [[0, 7], [0, 1], [1, 7], [1, 1], [2, 7]])
+
+
+## Asked twice, a question has the same answer; another question, or another match, another one.
+func test_random_answers_follow_from_the_seed() -> void:
+	var state := MatchFixtures.state(_rules)
+	var rolls := func(salt: int, id: int, nth: int) -> Array:
+		var random := state.random_for(salt, id, nth)
+		return range(4).map(func(_i: int) -> int: return random.roll(0, 1000000))
+	var first: Array = rolls.call(1, 2, 3)
+	assert_eq(rolls.call(1, 2, 3), first)
+	for other: Array in [[2, 2, 3], [1, 3, 3], [1, 2, 4], [1, 3, 2]]:
+		assert_ne(rolls.callv(other), first, str(other))
+	state.seed = 1
+	assert_ne(rolls.call(1, 2, 3), first)
+
+
 func test_copy_is_independent() -> void:
 	var state := MatchFixtures.state(_rules)
 	var before := state.to_dict()
@@ -72,6 +95,10 @@ func test_copy_is_independent() -> void:
 	copy.set_owner(MatchFixtures.MINE, 1)
 	copy.take(MatchFixtures.PILE_A)
 	copy.beat(MatchFixtures.GUARD)
+	copy.seed = 9
+	copy.note_hired(MatchFixtures.MARKET, &"assassin", 2)
+	copy.hero(1).army.add(&"assassin", 2)
+	assert_eq(state.hero(1).army.stacks.size(), 0)
 	for key: String in before:
 		if key != "v":
 			assert_ne(copy.to_dict()[key], before[key], "'%s' was changed in the copy" % key)
@@ -85,9 +112,15 @@ func test_state_survives_json() -> void:
 	state.set_owner(MatchFixtures.MINE, 1)
 	state.take(MatchFixtures.PILE_A)
 	state.beat(MatchFixtures.GUARD)
+	state.seed = -(1 << 62) - 7
+	state.note_hired(MatchFixtures.MARKET, &"assassin", 2)
+	state.note_hired(MatchFixtures.MARKET, &"assassin", 1)
+	state.hero(2).army.add(&"assassin", 3)
 	var read := AdventureState.from_dict(_json(state.to_dict()), state.index)
 	assert_true(read.is_ok(), str(read.errors))
 	assert_eq((read.value as AdventureState).to_dict(), state.to_dict())
+	assert_eq((read.value as AdventureState).seed, -(1 << 62) - 7)
+	assert_eq((read.value as AdventureState).hired(MatchFixtures.MARKET, &"assassin"), 3)
 
 
 func test_broken_state_is_reported() -> void:
@@ -95,18 +128,23 @@ func test_broken_state_is_reported() -> void:
 	var data := _json(state.to_dict())
 	data["heroes"][0]["def"] = "ghost"
 	data["heroes"][1]["player"] = 8
+	data["heroes"][2]["army"] = [{"unit": "ghost", "count": 1}]
+	data["hired"] = [{"object": 99, "unit": "ghost", "count": 1}]
 	data["owners"] = [{"object": 99, "player": 1}]
 	data["taken"] = [MatchFixtures.GUARD]
 	assert_eq(AdventureState.from_dict(data, state.index).errors, PackedStringArray([
 		"heroes[0].def: unknown hero 'ghost'",
 		"heroes[1].player: no player 8",
+		"heroes[2].army[0].unit: unknown unit 'ghost'",
 		"owners[0].object: no object 99",
 		"taken: no object 11",
+		"hired[0].object: no object 99",
+		"hired[0].unit: unknown unit 'ghost'",
 	]))
 	data = _json(state.to_dict())
 	data["v"] = 99
 	assert_eq(AdventureState.from_dict(data, state.index).errors, PackedStringArray([
-		"match state version 99 is not supported (expected 1)"]))
+		"match state version 99 is not supported (expected 2)"]))
 
 
 func test_index_finds_visit_tiles_and_guards() -> void:

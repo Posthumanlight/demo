@@ -11,17 +11,20 @@ const STOCK: Dictionary[StringName, int] = {&"gold": 2000, &"metals": 10, &"mate
 const RETURN_PCT := 50
 ## At the door of the market of MatchFixtures.
 const MARKET_DOOR := Vector2i(3, 8)
+## The camp that `map_with_camp` adds to MatchFixtures' map, in the territory of player 1's start.
+const CAMP := 12
+const CAMP_DOOR := Vector2i(5, 7)
 
 
-static func rules() -> AdventureRules:
-	var made := AdventureRules.create(content())
+static func rules(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureRules:
+	var made := AdventureRules.create(content(powers))
 	assert(made.is_ok(), str(made.errors))
 	return made.value
 
 
-## With the units of ArmyFixtures.
-static func content() -> AdventureContent:
-	var out := ArmyFixtures.content()
+## `powers`: the unit types there are, as in ArmyFixtures.
+static func content(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureContent:
+	var out := ArmyFixtures.content(powers)
 	var order := 0
 	out.resources.clear()
 	for id: StringName in RESOURCES:
@@ -32,6 +35,7 @@ static func content() -> AdventureContent:
 	start.heroes = out.match_start.heroes
 	out.match_start = start
 	offer(out, &"market", [trade(RETURN_PCT)])
+	offer(out, &"mercenary_camp", [hire(2, 150)])
 	return out
 
 
@@ -50,6 +54,22 @@ static func trade(return_pct: int) -> TradeEffect:
 	out.screen = &"market"
 	out.return_pct = return_pct
 	return out
+
+
+static func hire(types: int, worth: int) -> HireEffect:
+	var out := HireEffect.new()
+	out.screen = &"mercenary_camp"
+	out.types = types
+	out.worth = worth
+	return out
+
+
+static func map_with_camp(with_rules: AdventureRules) -> AdventureMapDef:
+	return MatchFixtures.three_homes_builder(with_rules).object(&"mercenary_camp", CAMP_DOOR + Vector2i.UP).build()
+
+
+static func state_with_camp(with_rules: AdventureRules) -> AdventureState:
+	return MatchFixtures.state_on(map_with_camp(with_rules), with_rules)
 
 
 ## Gives a map object other visit effects than the shipped ones.

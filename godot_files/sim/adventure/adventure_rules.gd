@@ -1,12 +1,14 @@
 class_name AdventureRules
 extends RefCounted
 ## All adventure-map content, checked and indexed by id: terrain, resources, map objects, region themes, content
-## profiles, heroes, units and their powers, how guards are made up, the start of a match and the generator's tuning. Created
+## profiles, heroes, units with their powers and prices, how guards are made up, the start of a match and the generator's tuning. Created
 ## once by a composition root and passed in (no autoload); read-only, so worker threads may share it.
 
 const ROOT := "res://data/adventure/"
 ## Terrain that roads are painted with.
 const ROAD := &"road"
+## The resource everything is counted in.
+const GOLD := &"gold"
 
 var tuning: WorldGenTuning
 var match_start: MatchStartDef
@@ -20,6 +22,7 @@ var _contents: Dictionary[StringName, Resource] = {}
 var _heroes: Dictionary[StringName, Resource] = {}
 var _units: Dictionary[StringName, UnitType] = {}
 var _unit_power := UnitPowerTable.new()
+var _unit_prices := UnitPriceTable.new()
 
 
 ## SimResult with the rules, or every problem found in the content.
@@ -83,6 +86,17 @@ func unit_power(id: StringName) -> int:
 	return _unit_power.power_of(id)
 
 
+## Gold for one creature as a mercenary, before any discount; 0 for an unknown unit.
+func unit_price(id: StringName) -> int:
+	return _unit_prices.number_of(id)
+
+
+## How many creatures of a known unit make up a strength: rounded to the nearest, at least one.
+func units_for(id: StringName, strength: int) -> int:
+	var power := unit_power(id)
+	return clampi((strength + power / 2) / power, 1, ArmyStack.MAX_COUNT)
+
+
 ## Every terrain id, sorted.
 func terrain_ids() -> Array[StringName]:
 	return _sorted_ids(_terrains)
@@ -140,12 +154,10 @@ func _take_units(content: AdventureContent) -> PackedStringArray:
 			_units[def.id] = compiled.value
 	if content.units.is_empty():
 		errors.append("no units")
-	var table := UnitPowerTable.parse(content.unit_power_json)
-	if not table.is_ok():
-		errors.append_array(table.errors)
-		return errors
-	_unit_power = table.value
-	errors.append_array(_unit_power.validate(unit_ids()))
+	for pair: Array in [[_unit_power, content.unit_power_json], [_unit_prices, content.unit_price_json]]:
+		var table: UnitNumberTable = pair[0]
+		var read := table.read(pair[1])
+		errors.append_array(read.errors if not read.is_ok() else table.validate(unit_ids()))
 	return errors
 
 
@@ -159,6 +171,8 @@ func _validate() -> PackedStringArray:
 		errors.append_array(terrain(id).validate())
 	if not _terrains.has(ROAD):
 		errors.append("no terrain '%s'" % ROAD)
+	if not _resources.has(GOLD):
+		errors.append("no resource '%s'" % GOLD)
 	for id in resource_ids():
 		errors.append_array(resource(id).validate())
 	for id in object_ids():
