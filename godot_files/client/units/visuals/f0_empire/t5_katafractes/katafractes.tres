@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_visual"]
 [ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="4_body"]
 [ext_resource type="Script" path="res://client/units/contact/strike_mark.gd" id="5_strike"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/katafractes.png" id="portrait"]
 
 [sub_resource type="Resource" id="clip_idle"]
 script = ExtResource("1_clip")
@@ -118,6 +119,7 @@ radii = PackedFloat32Array(0.081, 0.107, 0.423, 0.349, 0.432, 0.32, 0.752, 0.114
 [resource]
 script = ExtResource("3_visual")
 unit_id = &"katafractes"
+portrait = ExtResource("portrait")
 scene = ExtResource("2_model")
 height = 1.78
 clips = Dictionary[StringName, ExtResource("1_clip")]({

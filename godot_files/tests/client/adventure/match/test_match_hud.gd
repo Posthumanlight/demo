@@ -52,6 +52,9 @@ func test_nothing_overlaps() -> void:
 	_to_sequential_turns()
 	_play.view(1).player(1).gain(&"gold", 1234567)
 	_play.view(1).player(1).gain(&"manpower", 98765)
+	for i in 7:
+		_play.view(1).hero(1).army.stacks.append(ArmyStack.create(&"assassin", 99999))
+	_play.view(1).hero(1).experience = 1 << 40
 	_show(1)
 	_hud.show_hero(_play.view(1), 1)
 	_hud.show_route(_route(Vector2i(30, 4)))
@@ -112,6 +115,34 @@ func test_hero_list_and_panel() -> void:
 	assert_string_contains(UiDriver.text_of(_hud), "48 / 60")
 
 
+func test_army_in_the_hud() -> void:
+	var hero := _play.view(1).hero(1)
+	hero.army.add(&"assassin", 12)
+	_hud.show_hero(_play.view(1), 1)
+	assert_string_contains(UiDriver.text_of(_hud), "AS\n12")
+	_hud.unit_visuals = UnitVisualCatalog.load_default()
+	hero.army.add(&"assassin", 5)
+	_hud.show_hero(_play.view(1), 1)
+	assert_string_contains(UiDriver.text_of(_hud), "17")
+
+
+## A button to the hero's talents; it calls for the player while there is one to choose.
+func test_level_button() -> void:
+	watch_signals(_hud)
+	var hero := _play.view(1).hero(1)
+	_hud.show_hero(_play.view(1), 1)
+	await _press("Level 1")
+	assert_signal_emit_count(_hud, "level_pressed", 1)
+	hero.experience = _rules.hero_growth.thresholds[2]
+	_hud.show_hero(_play.view(1), 1)
+	await _press("Level up!")
+	assert_signal_emit_count(_hud, "level_pressed", 2)
+	for id in _rules.talent_ids():
+		hero.learn(id)
+	_hud.show_hero(_play.view(1), 1)
+	assert_not_null(UiDriver.button(_hud, "Level 4"), "nothing is left to learn")
+
+
 func test_move_button_needs_a_route() -> void:
 	watch_signals(_hud)
 	_hud.show_hero(_play.view(1), 1)
@@ -162,13 +193,13 @@ func test_busy_disables_the_buttons() -> void:
 	_hud.show_hero(_play.view(1), 1)
 	_hud.show_route(_route(Vector2i(5, 4)))
 	_hud.set_busy(true)
-	for text: String in ["End turn", "Move", "Kingdom", "A"]:
+	for text: String in ["End turn", "Move", "Kingdom", "A", "Level 1"]:
 		assert_true(UiDriver.button(_hud, text).disabled, text)
 	assert_false(UiDriver.button(_hud, "Menu").disabled, "one can always leave")
 	_show(1)
 	assert_true(UiDriver.button(_hud, "A").disabled, "also when it is drawn anew")
 	_hud.set_busy(false)
-	for text: String in ["End turn", "Move", "Kingdom", "A"]:
+	for text: String in ["End turn", "Move", "Kingdom", "A", "Level 1"]:
 		assert_false(UiDriver.button(_hud, text).disabled, text)
 
 

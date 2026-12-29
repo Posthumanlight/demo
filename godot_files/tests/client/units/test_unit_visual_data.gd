@@ -336,3 +336,17 @@ func test_katafractes_rides_with_a_lance() -> void:
 	assert_gt(visual.attack_steps.size(), 0, "footwork for longer steps")
 	for spec in visual.melee_specs():
 		assert_eq(spec.strikes.size(), 1, "one heavy thrust")
+
+
+## A picture is optional: without one its initials are shown (UnitBadge).
+func test_portraits_are_square_and_stay_clean_when_small() -> void:
+	var catalog := UnitVisualCatalog.load_default()
+	var pictures := 0
+	for id in catalog.ids():
+		var portrait := load(ContentIndex.paths_by_stem(UnitVisualCatalog.VISUALS_ROOT).value[id]).portrait as Texture2D
+		if portrait == null:
+			continue
+		pictures += 1
+		assert_eq(portrait.get_size(), Vector2(128, 128), id)
+		assert_true(portrait.get_image().has_mipmaps(), "%s: turn on mipmaps in the import settings" % id)
+	assert_gt(pictures, 0)

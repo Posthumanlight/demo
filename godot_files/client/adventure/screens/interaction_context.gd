@@ -4,6 +4,8 @@ extends RefCounted
 ## they ask for with `perform`.
 
 var state: AdventureState
+## Pictures of units; null = their initials.
+var unit_visuals: UnitVisualCatalog
 ## The player who sees the window.
 var player := 0
 ## 0 = nobody or nothing, for all of these.

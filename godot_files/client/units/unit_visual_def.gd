@@ -7,6 +7,8 @@ extends Resource
 @export var unit_id: StringName
 ## The imported model (.glb) scene. Its first AnimationPlayer provides the clips.
 @export var scene: PackedScene
+## Square picture with transparency for armies and lists; null = the unit's initials. tools/unit_portraits.gd renders one.
+@export var portrait: Texture2D
 ## World height of the model on the board (a grid cell is 1.0 wide). The model is scaled uniformly to it.
 @export var height: float = 1.3
 ## Turns the model so its front faces the figure's forward (+Z) direction.

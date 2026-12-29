@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://client/units/unit_visual_def.gd" id="3_visual"]
 [ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="4_body"]
 [ext_resource type="Script" path="res://client/units/contact/strike_mark.gd" id="5_strike"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/assassin.png" id="portrait"]
 
 [sub_resource type="Resource" id="clip_idle"]
 script = ExtResource("1_clip")
@@ -57,6 +58,7 @@ radii = PackedFloat32Array(0.046, 0.045, 0.232, 0.132, 0.131, 0.167, 0.126)
 [resource]
 script = ExtResource("3_visual")
 unit_id = &"assassin"
+portrait = ExtResource("portrait")
 scene = ExtResource("2_model")
 clips = Dictionary[StringName, ExtResource("1_clip")]({
 &"attack": SubResource("clip_attack"),

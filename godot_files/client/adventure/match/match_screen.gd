@@ -44,6 +44,7 @@ func _ready() -> void:
 		screens = InteractionScreens.load_default()
 	var visuals := HeroVisualCatalog.load_default()
 	var stage := MatchStage.new(_world, _heroes, _flags, PALETTE, visuals)
+	_hud.unit_visuals = _world.unit_visuals
 	_world.look_changed.connect(_on_look_changed)
 	show_world(map, MapPlaces.of_state(state))
 	_controller.setup(services, adventure, stage, _route, _hud, screens, self)
@@ -54,6 +55,7 @@ func _ready() -> void:
 	hot_seat.turn_started.connect(_on_turn_started)
 	_hud.hero_pressed.connect(_on_hero_pressed)
 	_hud.move_pressed.connect(_controller.move)
+	_hud.level_pressed.connect(_controller.open_talents)
 	_hud.end_turn_pressed.connect(hot_seat.end_turn)
 	_hud.vote_toggled.connect(_on_vote_toggled)
 	_hud.kingdom_pressed.connect(_controller.open_kingdom)

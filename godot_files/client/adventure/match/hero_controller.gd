@@ -225,5 +225,6 @@ func _context(hero_id: int) -> InteractionContext:
 	context.state = _view()
 	context.player = _player
 	context.hero_id = hero_id
+	context.unit_visuals = _hud.unit_visuals
 	context.perform = perform
 	return context

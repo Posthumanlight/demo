@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://client/vfx/vfx_def.gd" id="4_vfxdef"]
 [ext_resource type="Resource" path="res://client/vfx/defs/fireball.tres" id="5_fireball"]
 [ext_resource type="Script" path="res://client/units/contact/hurt_body.gd" id="6_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/magi_noviate.png" id="portrait"]
 
 [sub_resource type="Resource" id="Resource_418gf"]
 script = ExtResource("1_7jyb6")
@@ -47,6 +48,7 @@ radii = PackedFloat32Array(0.22, 0.241, 0.214, 0.199, 0.167, 0.197, 0.113)
 [resource]
 script = ExtResource("3_s4i8f")
 unit_id = &"magi_noviate"
+portrait = ExtResource("portrait")
 scene = ExtResource("2_06byo")
 clips = Dictionary[StringName, ExtResource("1_7jyb6")]({
 &"attack": SubResource("Resource_xymux"),

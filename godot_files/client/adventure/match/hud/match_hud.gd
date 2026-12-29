@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal hero_pressed(hero_id: int)
 signal move_pressed
+signal level_pressed
 signal end_turn_pressed
 signal vote_toggled(wants: bool)
 signal kingdom_pressed
@@ -15,6 +16,9 @@ signal leave_pressed
 const GAP := 8
 const END_TURN_SIZE := Vector2(148, 64)
 const CHIP := 14
+
+## Pictures of the units in an army; null = their initials.
+var unit_visuals: UnitVisualCatalog
 
 var _resources := ResourceBar.new()
 var _day := PanelContainer.new()
@@ -36,7 +40,7 @@ func _init() -> void:
 	_player_chip.custom_minimum_size = Vector2(CHIP, CHIP)
 	_player_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_player_chip)
-	_day_text.add_theme_font_size_override("font_size", ResourceBar.FONT_SIZE)
+	_day_text.add_theme_font_size_override("font_size", ResourceChip.FONT_SIZE)
 	row.add_child(_day_text)
 	_end_turn = TouchButton.solid(TouchButton.make("End turn", func() -> void: end_turn_pressed.emit()), TouchButton.ACCENT)
 	_end_turn.custom_minimum_size = END_TURN_SIZE
@@ -51,6 +55,7 @@ func _init() -> void:
 	add_child(_tip)
 	_heroes.hero_pressed.connect(hero_pressed.emit)
 	_hero_panel.move_pressed.connect(move_pressed.emit)
+	_hero_panel.level_pressed.connect(level_pressed.emit)
 	_side.kingdom_pressed.connect(kingdom_pressed.emit)
 	_side.vote_toggled.connect(vote_toggled.emit)
 	_side.menu_pressed.connect(_open_menu)
@@ -82,7 +87,7 @@ func show_hero(state: AdventureState, hero_id: int) -> void:
 	_heroes.select(hero_id)
 	_hero_panel.visible = hero_id != 0
 	if hero_id != 0:
-		_hero_panel.show_hero(state.hero(hero_id))
+		_hero_panel.show_hero(state, state.hero(hero_id), unit_visuals)
 
 
 ## The route that Move walks; null = none.

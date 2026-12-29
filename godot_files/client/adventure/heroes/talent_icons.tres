@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TalentIcons" format=3]
+
+[ext_resource type="Script" path="res://client/adventure/heroes/talent_icons.gd" id="1_icons"]
+
+[resource]
+script = ExtResource("1_icons")
+colors = Dictionary[StringName, Color]({
+&"commerce_1": Color(0.72, 0.55, 0.16, 1),
+&"diplomacy_1": Color(0.6, 0.24, 0.24, 1),
+&"learning_1": Color(0.24, 0.4, 0.66, 1),
+&"logistics_1": Color(0.27, 0.52, 0.3, 1)
+})
