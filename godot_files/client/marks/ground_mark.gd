@@ -6,6 +6,8 @@ extends RefCounted
 const SHADER := preload("res://client/marks/ground_mark.gdshader")
 ## Height of a mark above the ground, over the highlight overlay (OverlaySurface).
 const LIFT := 0.02
+## Outline of light marks that must be seen on every ground, snow included, in metres.
+const OUTLINE := 0.035
 ## Free space around a mark, in metres, for soft edges and for lines the shader widens when they are far away.
 const MARGIN := 0.08
 ## The picture's corners stay inside the disc.

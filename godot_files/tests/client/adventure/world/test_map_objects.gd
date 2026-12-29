@@ -45,7 +45,7 @@ func test_blocks_have_their_real_height() -> void:
 	var expected := {&"city": 3.4, &"control_node": 2.0, &"gold_mine": 1.2, &"ironworks": 1.2, &"quarry": 1.2,
 			&"market": 1.2, &"watchtower": 1.6, &"storehouse": 1.1, &"mercenary_camp": 1.0, &"village": 0.9,
 			&"training_ground": 0.8, &"farm": 0.7, &"treasure_chest": 0.4, &"pile_gold": 0.35, &"pile_metals": 0.35,
-			&"pile_materials": 0.35, &"pile_food": 0.35, &"pile_manpower": 0.35, MapMarkerTheme.GUARD: WorldScale.HERO_HEIGHT,
+			&"pile_materials": 0.35, &"pile_food": 0.35, &"pile_manpower": 0.35, MapMarkerTheme.GUARD: GroundMark.LIFT,
 			MapMarkerTheme.HERO: WorldScale.HERO_HEIGHT}
 	for key in _keys():
 		var box := MapBlockMeshes.block(THEME.style_for(key), _footprint(key)).get_aabb()
@@ -86,7 +86,7 @@ func test_counts_match_the_map() -> void:
 	var view := _objects(AdventureMapBuilder.doc_example(_rules))
 	assert_eq([view.count(&"city"), view.count(&"control_node"), view.count(&"gold_mine"),
 			view.count(MapMarkerTheme.GUARD), view.count(&"farm")], [1, 3, 1, 1, 0])
-	assert_eq(view.get_child_count(), 5 * 2, "one draw call for the blocks and one for the letters of each kind")
+	assert_eq(view.get_child_count(), 4 * 2 + 1, "a draw call for the blocks and one for the letters of a kind; one for flat icons")
 
 
 func test_a_kind_can_be_hidden() -> void:
@@ -97,7 +97,7 @@ func test_a_kind_can_be_hidden() -> void:
 	view.update(MapMarkerTheme.GUARD)
 	assert_eq(shown.call(), 4 * 2, "also after it was drawn anew")
 	view.set_shown(MapMarkerTheme.GUARD, true)
-	assert_eq(shown.call(), 5 * 2)
+	assert_eq(shown.call(), 4 * 2 + 1)
 
 
 func test_a_hero_stands_at_every_start_city() -> void:
@@ -140,6 +140,19 @@ func test_an_icon_replaces_the_letter() -> void:
 	assert_eq((top.surface_get_material(0) as StandardMaterial3D).albedo_texture, icon)
 
 
+func test_a_flat_kind_is_one_disc_with_its_icon() -> void:
+	var style := THEME.style_for(MapMarkerTheme.GUARD)
+	assert_true(style.flat)
+	var view := _objects(AdventureMapBuilder.doc_example(_rules))
+	var icons := view.get_node("Icons_guard") as MultiMeshInstance3D
+	var material := icons.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	assert_eq([icons.multimesh.instance_count, material.get_shader_parameter(&"inner")], [1, 0.0])
+	assert_same(material.get_shader_parameter(&"icon"), style.icon)
+	assert_eq(GroundMark.color_of(icons.multimesh.mesh), style.color)
+	assert_null(view.top_mesh(MapMarkerTheme.GUARD), "no letter")
+	assert_lte(icons.get_aabb().size.x, 1.0 + 2.0 * GroundMark.MARGIN, "it stays on its tile")
+
+
 func test_unknown_objects_get_the_fallback_block() -> void:
 	assert_false(THEME.has_style(&"spaceship"))
 	assert_eq(THEME.style_for(&"spaceship"), THEME.fallback)
@@ -153,4 +166,4 @@ func test_unknown_objects_get_the_fallback_block() -> void:
 func test_rebuild_replaces_the_old_objects() -> void:
 	var view := _objects(AdventureMapBuilder.doc_example(_rules))
 	view.build(MapPlaces.of_map(AdventureMapBuilder.crossing_example(_rules), _rules), THEME)
-	assert_eq([view.count(&"control_node"), view.count(&"gold_mine"), view.get_child_count()], [1, 0, 4 * 2])
+	assert_eq([view.count(&"control_node"), view.count(&"gold_mine"), view.get_child_count()], [1, 0, 3 * 2 + 1])

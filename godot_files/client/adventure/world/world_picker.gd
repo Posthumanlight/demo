@@ -31,12 +31,14 @@ func _init(map: AdventureMapDef, places: MapPlaces, theme: MapMarkerTheme, relie
 		set_kind(key, places.areas(key))
 
 
-## All of one kind now stand here.
-func set_kind(key: StringName, areas: Array[Rect2i]) -> void:
+## All of one kind now stand here. `style`: what they look like, if somebody draws them differently from the theme.
+func set_kind(key: StringName, areas: Array[Rect2i], style: MapMarkerStyle = null) -> void:
+	if style == null:
+		style = _theme.style_for(key)
 	_boxes[key] = []
 	_cells[key] = []
 	for area in areas:
-		for box in MapBlockMeshes.boxes(_theme.style_for(key), area.size):
+		for box in MapBlockMeshes.boxes(style, area.size):
 			_boxes[key].append(AABB(box.position + BoardCoords.cell_corner(area.position), box.size))
 			_cells[key].append(area.position)
 

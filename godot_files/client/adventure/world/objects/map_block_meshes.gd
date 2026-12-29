@@ -10,8 +10,10 @@ const WALL_SHADE := 0.28
 const IN_THE_SUN := Color(0.7, 0.7, 0.7)
 
 
-## One box, or low walls and the keep in their middle.
+## One box, or low walls and the keep in their middle. What lies flat is as high as a mark on the ground.
 static func boxes(style: MapMarkerStyle, footprint: Vector2i) -> Array[AABB]:
+	if style.flat:
+		return [_box(footprint, style.fill, GroundMark.LIFT)]
 	if style.core >= 1.0:
 		return [_box(footprint, style.fill, style.height)]
 	return [_box(footprint, style.fill, style.base_height), _box(footprint, style.core, style.height)]

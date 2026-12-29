@@ -1,7 +1,7 @@
 class_name MapMarkerStyle
 extends Resource
-## The look of one kind of thing on the adventure map: a block of its real size with a letter or an icon, or a model; and
-## a flat token in the strategic view (docs/strategic design/world-map-view.md §1).
+## The look of one kind of thing on the adventure map: a block of its real size with a letter or an icon, a model, or a flat icon
+## on the ground; and a flat token in the strategic view (docs/strategic design/world-map-view.md §1).
 
 enum Shape { DISC, SQUARE, DIAMOND, HEX }
 
@@ -15,6 +15,8 @@ enum Shape { DISC, SQUARE, DIAMOND, HEX }
 @export var icon: Texture2D
 
 @export_group("Real size")
+## A disc in `color` with `icon` on it, lying on the ground, instead of a block: only for things on one tile.
+@export var flat := false
 ## World units (tiles) from the ground to the highest point.
 @export var height := 1.0
 ## Share of the footprint's width that is covered.

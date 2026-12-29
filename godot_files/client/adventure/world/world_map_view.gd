@@ -22,7 +22,7 @@ var show_grid: bool:
 	set(value):
 		_overlay.show_grid = value
 
-## Up close guards are shown as the units they are; null = always as blocks. Set it before `build`.
+## Up close guards are shown as the units they are; null = always as flat icons. Set it before `build`.
 var unit_visuals: UnitVisualCatalog
 
 var _map: AdventureMapDef
@@ -70,7 +70,7 @@ func build(map: AdventureMapDef, rules: AdventureRules, places: MapPlaces = null
 	_terrain.build(map, rules, STYLE, relief)
 	_overlay.build(map, THEME)
 	_objects.build(_places, THEME)
-	_guards.setup(map, rules, unit_visuals)
+	_guards.setup(map, rules, unit_visuals, THEME.style_for(MapMarkerTheme.GUARD).color)
 	_place_guards()
 	_decor.build(scatter, map.size)
 	_graph.build(MapGraphModel.from_map(map, rules), THEME)
@@ -115,7 +115,8 @@ func set_view_distance(distance: float) -> void:
 		return
 	_distance = distance
 	var changed := _look.update(distance)
-	_apply_guard_look()
+	if _picker != null and _shows_guard_models() != _guards.visible:
+		_apply_guard_look()
 	_overlay.region_fill = _look.region_fill()
 	_sun.directional_shadow_max_distance = distance * SHADOW_REACH
 	if changed:
@@ -144,10 +145,18 @@ func _place_guards() -> void:
 	_apply_guard_look()
 
 
-## A guard is either its model or a block. (The strategic look hides the blocks with all objects.)
+func _shows_guard_models() -> bool:
+	return unit_visuals != null and _look.shows_guard_models()
+
+
+## A guard is either its model, as tall as a hero, or a flat icon, and is tapped as what it looks like. (The strategic look
+## hides the icons with all objects.)
 func _apply_guard_look() -> void:
-	_guards.visible = unit_visuals != null and _look.shows_guard_models()
-	_objects.set_shown(MapMarkerTheme.GUARD, not _guards.visible)
+	var models := _shows_guard_models()
+	_guards.visible = models
+	_objects.set_shown(MapMarkerTheme.GUARD, not models)
+	_picker.set_kind(MapMarkerTheme.GUARD, _places.areas(MapMarkerTheme.GUARD),
+			THEME.style_for(MapMarkerTheme.HERO if models else MapMarkerTheme.GUARD))
 
 
 func _apply_look() -> void:

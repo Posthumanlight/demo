@@ -28,7 +28,7 @@ func _guards(world: WorldMapView) -> GuardsView:
 	return world.get_node("Guards") as GuardsView
 
 
-func _blocks_shown(world: WorldMapView) -> bool:
+func _icons_shown(world: WorldMapView) -> bool:
 	return (world.get_node("Objects") as MapObjectView).is_shown(MapMarkerTheme.GUARD)
 
 
@@ -59,10 +59,14 @@ func test_every_guard_stands_in_a_ring() -> void:
 
 ## Heroes and guards can be the same unit: the ring tells them apart.
 func test_the_ring_is_no_players_colour() -> void:
-	var color := GroundMark.color_of(_rings(_guards(_world())).mesh)
+	var ring := _rings(_guards(_world())).mesh
+	var color := GroundMark.color_of(ring)
+	assert_eq(color, WorldMapView.THEME.style_for(MapMarkerTheme.GUARD).color, "like the icon")
 	for player: Color in MatchScreen.PALETTE.colors:
 		var gap := Vector3(player.r - color.r, player.g - color.g, player.b - color.b).length()
-		assert_gt(gap, 0.5, "too close to %s" % player)
+		assert_gt(gap, 0.3, "too close to %s" % player)
+	assert_gt((ring.surface_get_material(0) as ShaderMaterial).get_shader_parameter(&"outline"), 0.0,
+			"light grey alone can't be seen on snow")
 
 
 ## A dozen may be in view: what heroes may cost, guards may not.
@@ -80,21 +84,21 @@ func test_a_large_unit_fits_a_guards_place() -> void:
 
 
 ## Always one of the two, never both.
-func test_far_away_guards_are_blocks_again() -> void:
+func test_far_away_guards_are_flat_icons() -> void:
 	var world := _world()
 	for step: Array in [[26.0, true], [39.0, true], [41.0, false], [38.5, false], [55.0, false], [36.0, true]]:
 		world.set_view_distance(step[0])
-		assert_eq([_guards(world).visible, _blocks_shown(world)], [step[1], not step[1]], "distance %s" % step[0])
+		assert_eq([_guards(world).visible, _icons_shown(world)], [step[1], not step[1]], "distance %s" % step[0])
 	world.set_view_distance(100.0)
 	assert_false(_guards(world).visible)
 	world.set_view_distance(26.0)
 	assert_true(_guards(world).visible, "back from the strategic look")
 
 
-func test_without_models_guards_stay_blocks() -> void:
+func test_without_models_guards_stay_icons() -> void:
 	var world := _world(null)
 	assert_eq(_guards(world).ids().size(), 0)
-	assert_true(_blocks_shown(world))
+	assert_true(_icons_shown(world))
 
 
 func test_a_beaten_guard_disappears() -> void:
@@ -102,7 +106,7 @@ func test_a_beaten_guard_disappears() -> void:
 	world.remove_place(GUARD)
 	assert_null(_guards(world).figure(GUARD))
 	assert_eq(_guards(world).ids().size(), 1)
-	assert_false(_blocks_shown(world), "the other one is still a model, not a block")
+	assert_false(_icons_shown(world), "the other one is still a model, not an icon")
 
 
 ## Another player's turn, or a rewound day: guards beaten on one player's map stand on the other's.
@@ -127,9 +131,16 @@ func test_a_new_map_has_new_guards() -> void:
 	assert_eq(_guards(world).get_child_count(), 1 + 1, "one figure and the rings")
 
 
+## What you see is what you tap: a figure by its head, an icon only where it lies.
 func test_a_guard_is_tapped_where_it_stands() -> void:
 	var world := _world()
 	var camera: Camera3D = add_child_autofree(Camera3D.new())
 	var stand := BoardCoords.cell_center(CHEST_GUARD)
 	camera.look_at_from_position(stand + Vector3(0.0, 15.0, 10.0), stand)
-	assert_eq(world.pick(camera, camera.unproject_position(stand + Vector3.UP)), CHEST_GUARD, "its head")
+	var head := camera.unproject_position(stand + Vector3.UP)
+	for step: Array in [[26.0, true], [45.0, false], [30.0, true]]:
+		world.set_view_distance(step[0])
+		assert_eq(world.pick(camera, head) == CHEST_GUARD, step[1], "its head, distance %s" % step[0])
+		assert_eq(world.pick(camera, camera.unproject_position(stand)), CHEST_GUARD, "its feet, distance %s" % step[0])
+	world.set_places(MapPlaces.of_state(_state))
+	assert_eq(world.pick(camera, head), CHEST_GUARD, "still, after another player's turn")

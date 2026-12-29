@@ -16,7 +16,7 @@ Adventure maps can be generated from templates, saved, opened and looked at as t
 terrain, objects at their real size as placeholder blocks, a zoom from close up to a strategic view;
 `client/adventure/map_preview.tscn`, the sandbox's debug button *World map*). From there *Play* starts a **match for several
 players on one device** (`client/adventure/match/match_screen.tscn`): heroes walk, take pickups, claim sites, get income, meet
-guards (beaten automatically) and open placeholder windows; days, clashes and the vote work. Not built: battles from the map,
+guards (armies of real units, beaten automatically) and open placeholder windows; days, clashes and the vote work. Not built: battles from the map,
 army stacks, towns, economy beyond income, fog, saving, AI. Server and multiplayer below are the **target design**; create
 missing directories following it. No export presets yet.
 
@@ -60,12 +60,13 @@ Target layout under `godot_files/`:
   the server and takes its activations or map orders as soon as it is its turn.
 - `assets/`: models (`.glb`), textures, audio. Unit models: `assets/units/<faction>/<family>/<id>.glb`
   (+ the extracted texture), imported through the unit pipeline (see Assets). `assets/world/`: the adventure map's
-  ground textures and props, made by the scripts in `raw_assets/world/`.
+  ground textures and props, made by the scripts in `raw_assets/world/`. `assets/ui/icons/`: icons (`raw_assets/ui/`).
 - `data/`: rules data as `.tres` Resources (terrain types, unit types, maps, scenarios). The definition classes
   live in `sim/data/`. Visual mappings (colours, models) live in `client/`, keyed by the data's `id`.
   Units are nested by **faction and family**: `data/units/<faction>/<family>/<id>.tres` (a family = a base unit
   and its upgrades via `parent`; folders `f<N>_<faction>/t<tier>_<base id>`;
-  units-and-stats.md §4.3). Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
+  units-and-stats.md §4.3). **A new unit also needs a power** in `data/units/unit_power.json` (run `tools/unit_power.gd`), or the
+  world map's rules don't load. Client visuals and models mirror that tree. **`ContentIndex`** (`sim/data/`) is the
   one scan for nested content (units, unit visuals, unit models) (`files(root, ext)`, `paths_by_stem(root)`; export-safe via
   `ResourceLoader.list_directory`): look content up by id, never hard-code `res://data/units/<id>.tres`.
   Adventure-map content is flat: `data/adventure/{terrain,resources,objects,themes,contents,heroes}/<id>.tres`, the generator's
@@ -344,10 +345,12 @@ Target layout under `godot_files/`:
     one-shots return to idle, death holds its pose; its body bounds skip meshes on a `BoneAttachment3D`, so weapons
     don't change its size) and `BlockFigure` (the placeholder box). Figures only
     `play(action) -> FigureTiming` (duration / impact / wait, plus the melee strikes in seconds and board metres and the
-    lunge window; `none()` = nothing to play), `set_moving` and report `top_height` / `hit_volume()` (the body in its
+    lunge window; `none()` = nothing to play), `set_moving`, `freeze()` (stand still for good, costs nothing per frame) and report `top_height` / `hit_volume()` (the body in its
     current pose). `FigureFactory` is the one place that picks the kind. `UnitView` = figure + side-coloured base ring +
     label; `face` / `turn_to` / `set_lunge` / `knock` move **the figure only**, so the view, ring and label stay on the
     cell and nothing has to put them back.
+  - **`GroundMark`** (`client/marks/`) makes every round mark on the ground (base rings, site rings, selection disc, flat icons): a
+    square of two triangles with a shader, in metres. Don't build rings from meshes.
   - `UnitsView` is the stage (views by id, `position_for`, `take_view`, `spawn`, `wait`); it holds no animation
     code. **One `EventAnimation` subclass per event type** (`client/units/animations/`), registered by
     `UnitEventAnimations.register(player, stage, vfx)`: animating a new event = one class + one line there. `PathWalk` walks any
@@ -404,8 +407,8 @@ Target layout under `godot_files/`:
     apron, `GroundStyle`) drawn by `ground.gdshader`; a retexture keeps its uniforms (`terrain_map` from
     `TerrainMap.build_image`, `board_cells`, `cell_size`, `apron_color`). **Obstacles**: `BoardView` blocks for raised
     terrain only; see-through terrain (`TerrainPalette.alphas`, forest) is alpha-blended above the overlay.
-    Transparent draw order is fixed by `RenderOrder` priorities (overlay −1 < see-through blocks and VFX 0 < world
-    labels 1/2), never by distance: every `Label3D` goes through `RenderOrder.world_label`.
+    Transparent draw order is fixed by `RenderOrder` priorities (overlay −3 < marks on the ground −2/−1 < see-through
+    blocks and VFX 0 < world labels 1/2), never by distance: every `Label3D` goes through `RenderOrder.world_label`.
     **Overlay**: `HighlightView` = one quad (`OverlaySurface`) drawn by `overlay.gdshader` from a per-cell RGBA8 data
     texture (`HighlightGrid`: R/G = layer bits 0–15, B = footprint key, A reserved), plus the grid and board edge.
   - Controllers use only `HighlightView.show_cells` / `show_footprints` / `clear` / `clear_all` (`ping` is called
@@ -450,14 +453,19 @@ Target layout under `godot_files/`:
 
 Specs: `docs/strategic design/adventure-map.md` (structure), `items-and-map-sites.md` (objects),
 `strategic-map-generation.md` (templates, generator, fairness, file, preview), `world-map-view.md` (scale, camera, looks,
-tapping), `map-turns-and-orders.md` (days, clashes, movement, contact), `heroes.md`; `docs/ui/match-screen.md` (controls, HUD,
+tapping), `map-turns-and-orders.md` (days, clashes, movement, contact), `heroes.md`, `neutrals.md` (guards, unit power); `docs/ui/match-screen.md` (controls, HUD,
 windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are drawn, their budget, how to add things).
 
 - **Map and match are separate.** `AdventureMapDef` (`sim/adventure/map/`) is written once and never changes during a
   match: terrain and territory layers (one byte per tile), regions, territories (exactly one node each), links, objects,
   guards. Owners, taken pickups and beaten guards are match state (`AdventureState`), never in the map.
 - **`AdventureRules`** (`sim/adventure/`) is all adventure content by id, checked on creation. Create it once in a
-  composition root (`AdventureRules.load_default()`) and pass it in; read-only, so threads may share it.
+  composition root (`AdventureRules.load_default()`) and pass it in; read-only, so threads may share it. It also holds every unit
+  type, compiled (`unit(id)`), and what one creature of it is worth (`unit_power(id)`).
+- **Guards:** the map stores a guard's strength (hand-made maps may store exact stacks). `GuardArmies.of(map, rules, guard)` is the
+  only answer to who that is: 1 to 3 unit types by the rows in `data/adventure/guard_armies.tres`, from the map's seed and the
+  guard's id, never stored. `UnitPowerTable` reads the powers, which are **balanced by hand**: nothing derives them at run time, and
+  no test may depend on the shipped numbers (`ArmyFixtures` makes up units, powers and armies).
 - **Objects are data** (`MapObjectDef`, `sim/data/adventure/`): category, footprint, entrance (the visit tile), claim
   cost, and effect blocks, data and rule at once: `PassiveEffect` (works for the owner: `daily_income`, `income_bonus_pct`) or
   `VisitEffect` (`apply(context)` when a hero enters the visit tile; `window(def)` names its window without doing anything). A new effect kind is one class.
@@ -504,7 +512,8 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
     Every order and event type goes into `AdventureOrderCodec` / `AdventureEventCodec` (`test_adventure_codecs.gd` finds missing
     ones). New work at day end is a `DayEndStep`.
   - **Contact** (`sim/adventure/contact/`): a `ContactRule` says whom a step meets (`met`, pure) and what comes of it.
-    `MoveHeroHandler` and `RoutePlanner` use the same rules, so a route shown is a walk the rules accept. `NeutralBattle` is the
+    `MoveHeroHandler` and `RoutePlanner` use the same rules, so a route shown is a walk the rules accept. An order ends at the first
+    meeting; the hero keeps its movement if everybody it met is gone (`clears_the_way`: a beaten guard). `NeutralBattle` is the
     seam to the tactical battle (`AutoWinBattle` until then). `VisitService.arrive` is the only code that claims and takes things.
   - There is no randomness yet. When it comes: one generator per player and day, never a shared one.
 - **`WorldMapView`** (`client/adventure/world/`, client-only) is the map on screen: `build(map, rules, places)`,
@@ -513,7 +522,9 @@ windows, hot seat); `docs/art/strategic-map-graphics.md` (how the graphics are d
   and tested; views only turn it into nodes:
   - **Looks are data:** `world_style.tres` (`WorldStyle`: one `TerrainLook` per terrain id: ground layer, shape, decoration
     rules) and `map_marker_theme.tres` (`MapMarkerStyle` per object id, plus `guard` and `hero`: token, block size, or a
-    `model`). A new terrain or object needs a row there; unknown ones get the fallback.
+    `model`, or a `flat` icon). A new terrain or object needs a row there; unknown ones get the fallback.
+  - **Guards** are drawn by `GuardsView` as their leading unit up close, from distance 40 on as flat icons (`WorldLook`,
+    `DistanceSwitch`); `WorldMapView.unit_visuals` (set by `WorldScreen`) null = always icons.
   - **Heights:** all land and water is flat, only mountains rise. `TerrainRelief` holds the heights (mesh and picking read
     the same), `TerrainMesher` makes the triangles (no cracks; mountains cast shadows from a coarser mesh of their own).
     `WorldScale.max_height` is the one height rule (nothing hides more than 1 tile behind it); it holds for mountains and
@@ -612,6 +623,7 @@ Run scripts with `blender --background --factory-startup --python <script.py> --
 - Headless boot check: `godot --headless --path godot_files --quit-after 120`
 - Regenerate the demo map and scenario: `godot --headless --path godot_files -s res://tools/generate_demo_content.gd`
 - Preview generated maps: `godot --headless --path godot_files -s res://tools/mapgen_preview.gd -- --preset=open --seeds=1..5 [--size=small|medium|large] [--footprint=1..3] [--sweep]`
+- Give new units a starting power (keeps hand-made values; `--all` overwrites them, `--dry-run` only prints): `godot --headless --path godot_files -s res://tools/unit_power.gd`
 - Preview generated adventure maps: `godot --headless --path godot_files -s res://tools/worldgen_preview.gd -- --template=border_duel --seeds=1..2 [--sweep] [--save=<file.mwmap>] [--dump=<file.json>]`
   (1–5 s per seed; run ranges side by side for a long sweep)
 - Capture adventure-map screenshots (windowed; prints draw calls, triangles, frame times; states listed in the script's header): `godot --path godot_files -s res://tools/map_preview_capture.gd -- --capture=<dir> [--template=border_duel] [--seed=1] [--states=near,mid,strategic] [--window=1560x720] [--hud=0] [--ui=150]`

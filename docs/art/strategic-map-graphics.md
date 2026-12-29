@@ -24,16 +24,18 @@ draw calls):
 
 | View | Draw calls | Triangles | Frame time |
 |---|---|---|---|
-| Close (distance 18) | 87 | 120,000 | 9.5 ms |
-| Farthest 3D view (61) | 156 | 218,000 | 11.5 ms |
-| Strategic | 50 | 7,000 | 3.8 ms |
+| Close (distance 18) | 90 | 114,000 | 9.0 ms |
+| Farthest 3D view (61) | 154 | 211,000 | 12.1 ms |
+| Strategic | 50 | 7,000 | 4.1 ms |
 | **Budget, 3D / strategic** | 200 / 60 | 250,000 | 16.6 / 8 ms |
 
 During a match (`tools/match_capture.gd`, same map and settings, camera distance 26, four heroes):
 
 | View | Draw calls without / with the HUD | Triangles | Frame time |
 |---|---|---|---|
-| Start of a turn | 110 / 160 | 156,000 | 11.4 ms |
+| Start of a turn | 119 / 169 | 145,000 | 10.7 ms |
+| Where most guards stand (11 in view) | 129 / 179 | 146,000 | 10.2 ms |
+| The same from 39.5, the farthest with models | 179 / about 230 | 182,000 | 12.5 ms |
 | A route of several days | 112 / 164 | 176,000 | 10.8 ms |
 | Hero walking | 106 / 156 | 156,000 | 10.8 ms |
 | Strategic | 58 / 108 | 8,000 | 5.3 ms |
@@ -41,7 +43,12 @@ During a match (`tools/match_capture.gd`, same map and settings, camera distance
 A hero is an animated model of 5,000 triangles. In the strategic look it is a token of two draw calls, so more than one more hero
 there is over the budget; then all tokens must become one MultiMesh.
 
-Building the view takes 0.8–1.6 s (budget 2 s). Of a close frame, about 3 ms are fixed, 3 ms the ground, 1.5 ms the overlay
+**Guards** up close are models too (`GuardsView`), and a dozen may be in view. So they are cheaper than heroes: frozen in one
+pose, without shadows, with coarser meshes (about 1,700 triangles each), and all rings of the map in one draw call. A first
+version without these savings needed 256 draw calls (with the HUD) and 314,000 triangles in the worst place. Farther away all guards of the map
+are one draw call of flat icons.
+
+Building the view takes 0.8–1.6 s (budget 2 s), 30 ms of it for the 117 guards. Of a close frame, about 3 ms are fixed, 3 ms the ground, 1.5 ms the overlay
 with grid and borders, and the rest shadows, objects and props. **A sun with shadows makes this renderer draw everything
 twice**, so work in the ground shader counts double. Not measured yet: a phone.
 
@@ -168,5 +175,12 @@ two with a shadow.
 **A model for a map object.** Set `model` in the object's style in `map_marker_theme.tres`. It is scaled to the style's
 `height`; its front is +Z and its feet stand at y = 0. Keep the style's sizes true to the model, because tapping goes by
 them. The height rule (world-map-view.md §1) is tested for every style.
+
+**A mark on the ground** (ring, disc, flat icon) is a `GroundMark` (`client/marks/`): two triangles and a shader. Never build a ring
+from a ready-made torus mesh: the engine's default has 4,096 triangles.
+
+**An icon.** Put a square PNG with transparency (128 px) into `assets/ui/icons/`, with mipmaps on in its import settings, and set it as
+`icon` in the object's style. With `flat` on, the object is a disc lying on its tile instead of a block. The guards' crossed
+swords are a placeholder from `raw_assets/ui/build_icons.py`; to replace them, replace `guard.png`.
 
 **After any change** look at it with `tools/map_preview_capture.gd` and compare its numbers with the budget above.

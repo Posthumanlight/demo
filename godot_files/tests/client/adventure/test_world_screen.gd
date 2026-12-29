@@ -28,6 +28,8 @@ func _picked(cell: Vector2i, height := 0.0) -> Vector2i:
 	_rig().glide_to(BoardCoords.cell_center(cell), _rig().min_distance())
 	_rig().snap()
 	var camera := _screen.get_node("Camera3D") as Camera3D
+	# As the screen does in every frame: how close the camera is decides what is seen.
+	(_screen.get_node("World") as WorldMapView).set_view_distance(_rig().current_distance())
 	return (_screen.get_node("World") as WorldMapView).pick(camera,
 			camera.unproject_position(BoardCoords.cell_center(cell) + Vector3.UP * height))
 

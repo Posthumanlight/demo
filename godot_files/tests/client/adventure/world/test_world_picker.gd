@@ -29,11 +29,23 @@ func test_tapping_a_tall_keep_selects_the_city() -> void:
 	assert_eq(map.object_at(_pick(_picker(map), top), _rules).def_id, &"city")
 
 
-func test_tapping_a_guard_or_a_hero_selects_its_tile() -> void:
-	var map := AdventureMapBuilder.doc_example(_rules)
-	var picker := _picker(map)
-	assert_eq(_pick(picker, Vector3(22.5, 0.9, 8.5)), Vector2i(22, 8), "the guard's head")
+func test_tapping_a_hero_selects_its_tile() -> void:
+	var picker := _picker(AdventureMapBuilder.doc_example(_rules))
 	assert_eq(_pick(picker, Vector3(17.5, 1.2, 13.5)), Vector2i(17, 13), "the hero's head")
+
+
+## A flat icon hides nothing: the tile behind it can be tapped.
+func test_flat_icons_are_tapped_on_the_ground() -> void:
+	var picker := _picker(AdventureMapBuilder.doc_example(_rules))
+	assert_eq(_pick(picker, Vector3(22.5, 0.0, 8.5)), Vector2i(22, 8))
+	assert_eq(_pick(picker, Vector3(22.5, 0.9, 8.5)), _ground_behind(Vector3(22.5, 0.9, 8.5)))
+
+
+## Whoever draws a kind differently says so.
+func test_a_kind_can_be_tapped_in_another_shape() -> void:
+	var picker := _picker(AdventureMapBuilder.doc_example(_rules))
+	picker.set_kind(MapMarkerTheme.GUARD, [Rect2i(22, 8, 1, 1)] as Array[Rect2i], THEME.style_for(MapMarkerTheme.HERO))
+	assert_eq(_pick(picker, Vector3(22.5, 0.9, 8.5)), Vector2i(22, 8), "a guard's figure, by its head")
 
 
 func test_tapping_a_slope_selects_the_mountain() -> void:

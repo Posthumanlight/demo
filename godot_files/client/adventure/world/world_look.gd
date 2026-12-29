@@ -6,10 +6,10 @@ extends RefCounted
 ## The strategic look starts at ENTER and ends below LEAVE.
 const ENTER := 62.0
 const LEAVE := 56.0
-## From here on guards are blocks, and below the second one the units they are: models of all guards in a wide view would cost
-## too much.
-const GUARD_BLOCKS_ENTER := 40.0
-const GUARD_BLOCKS_LEAVE := 37.0
+## From here on guards are flat icons, and below the second one the units they are: models of all guards in a wide view would
+## cost too much, and nobody could tell them apart.
+const GUARD_ICONS_ENTER := 40.0
+const GUARD_ICONS_LEAVE := 37.0
 ## The regions' tint grows from nothing here to its full strength at ENTER, so the switch is not a jump.
 const TINT_FROM := 45.0
 const FULL_TINT := 0.8
@@ -19,19 +19,19 @@ var is_strategic: bool:
 		return _strategic.on
 
 var _strategic := DistanceSwitch.new(ENTER, LEAVE)
-var _guard_blocks := DistanceSwitch.new(GUARD_BLOCKS_ENTER, GUARD_BLOCKS_LEAVE)
+var _guard_icons := DistanceSwitch.new(GUARD_ICONS_ENTER, GUARD_ICONS_LEAVE)
 var _distance := 0.0
 
 
 ## Takes the camera's distance; true when the look changed.
 func update(distance: float) -> bool:
 	_distance = distance
-	_guard_blocks.update(distance)
+	_guard_icons.update(distance)
 	return _strategic.update(distance)
 
 
 func shows_guard_models() -> bool:
-	return not _guard_blocks.on
+	return not _guard_icons.on
 
 
 ## How strongly the regions are tinted now.

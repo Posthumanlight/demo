@@ -2,7 +2,7 @@ class_name MapObjectView
 extends Node3D
 ## Everything that stands on the adventure map, at its real size (docs/strategic design/world-map-view.md §1): objects,
 ## guards, and a stand-in hero where each player starts. A kind without a model is a block with a letter: two draw calls
-## for all of its kind.
+## for all of its kind. Flat icons on the ground are one.
 
 var _places: MapPlaces
 var _theme: MapMarkerTheme
@@ -35,6 +35,8 @@ func update(key: StringName) -> void:
 	var style := _theme.style_for(key)
 	if style.model != null:
 		_show_models(key, style)
+	elif style.flat:
+		_show_icons(key, style)
 	else:
 		_show_blocks(key, style)
 
@@ -60,7 +62,7 @@ func transform_of(key: StringName, index: int) -> Transform3D:
 	return Transform3D(Basis(), BoardCoords.cell_corner(_places.areas(key)[index].position))
 
 
-## The mesh that carries the letter or icon of one kind; null for a kind with models.
+## The mesh that carries the letter or icon of one kind; null for a kind without blocks.
 func top_mesh(key: StringName) -> Mesh:
 	return _tops.get(key)
 
@@ -76,6 +78,15 @@ func _show_blocks(key: StringName, style: MapMarkerStyle) -> void:
 	_tops[key] = MapTokenMeshes.top(style)
 	_add(key, MapTokenMeshes.layer("Blocks_%s" % key, MapBlockMeshes.block(style, size), blocks, true))
 	_add(key, MapTokenMeshes.layer("Letters_%s" % key, _tops[key], letters, false))
+
+
+func _show_icons(key: StringName, style: MapMarkerStyle) -> void:
+	var places: Array[Transform3D] = []
+	for area in _places.areas(key):
+		places.append(GroundMark.place(BoardCoords.cell_center(area.position)))
+	var radius := style.fill * 0.5 * BoardCoords.CELL_SIZE - GroundMark.OUTLINE
+	_add(key, MapTokenMeshes.layer("Icons_%s" % key, GroundMark.disc(radius, style.color, GroundMark.OUTLINE, style.icon),
+			places, false))
 
 
 func _show_models(key: StringName, style: MapMarkerStyle) -> void:
