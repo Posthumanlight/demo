@@ -9,6 +9,13 @@ func before_each() -> void:
 	_state = MatchFixtures.state(_rules)
 
 
+func test_a_guard_is_called_by_its_units() -> void:
+	ArmyFixtures.set_army(_state.map.guards[0], [[&"assassin", 12], [&"magi_noviate", 5]])
+	assert_eq(MatchText.place(_state, Vector2i(13, 1)), "Guard: Assassin x12, Magi Noviate x5")
+	_state.beat(MatchFixtures.GUARD)
+	assert_eq(MatchText.place(_state, Vector2i(13, 1)), "Grass", "it is gone")
+
+
 func test_every_kind_of_clash_has_its_words() -> void:
 	for expected: Array in [
 		[TurnClash.Kind.USED, MatchFixtures.MINE, "Gold mine"],

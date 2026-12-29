@@ -28,7 +28,7 @@ static func route(way: HeroRoute, state: AdventureState, target: Vector2i, mode:
 static func place(state: AdventureState, cell: Vector2i) -> String:
 	var guard := state.map.guard_at(cell)
 	if guard != null and not state.is_beaten(guard.id):
-		return "Guard, strength %d" % guard.strength
+		return "Guard: %s" % ArmyText.guard(state.map, state.rules, guard)
 	for id in state.index.visited_at(cell):
 		if not state.is_taken(id):
 			return state.index.object_def(id).display_name

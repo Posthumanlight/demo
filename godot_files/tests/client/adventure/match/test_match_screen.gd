@@ -81,11 +81,12 @@ func test_warning_before_entering_a_hostile_territory() -> void:
 
 
 func test_a_guard_opens_the_battle_window() -> void:
+	ArmyFixtures.set_army(_play.screen.map.guards[0], [[&"assassin", 12]])
 	await _play.tap(Vector2i(13, 1))
-	assert_string_contains(_play.hud().tip_text(), "300")
+	assert_string_contains(_play.hud().tip_text(), "Guard: Assassin x12")
 	await _play.tap(Vector2i(13, 1))
 	await _play.settle()
-	assert_string_contains(UiDriver.text_of(_play.window()), "300")
+	assert_string_contains(UiDriver.text_of(_play.window()), "Assassin x12")
 	assert_eq(_play.objects().count(MapMarkerTheme.GUARD), 1, "it stands until the window is closed")
 	await _play.press("Close")
 	await _play.settle()

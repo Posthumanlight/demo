@@ -20,7 +20,7 @@ static func describe(map: AdventureMapDef, rules: AdventureRules, cell: Vector2i
 	if link != null:
 		lines.append("Crossing from %s to %s" % [_region(map, link.a).name, _region(map, link.b).name])
 		if guard == null and link.guard_id != 0:
-			lines.append("Guarded: strength %d" % map.guard(link.guard_id).strength)
+			lines.append(_guarded_by(map, rules, map.guard(link.guard_id)))
 	var territory := map.territory_at(cell)
 	if territory == AdventureMapDef.NO_TERRITORY:
 		lines.append("Impassable")
@@ -30,13 +30,14 @@ static func describe(map: AdventureMapDef, rules: AdventureRules, cell: Vector2i
 
 
 static func _guard_lines(map: AdventureMapDef, rules: AdventureRules, guard: AdventureGuard) -> PackedStringArray:
-	var lines := PackedStringArray(["Guard", "Strength %d" % guard.strength])
-	if not guard.stacks.is_empty():
-		lines.append("Army: %s" % ", ".join(guard.stacks.map(
-				func(stack: ArmyStack) -> String: return "%d %s" % [stack.count, stack.unit_id])))
+	var lines := PackedStringArray(["Guard", ArmyText.guard(map, rules, guard), "Strength %d" % guard.strength])
 	if guard.object_id != 0:
 		lines.append("Guards: %s" % rules.object_def(map.object(guard.object_id).def_id).display_name)
 	return lines
+
+
+static func _guarded_by(map: AdventureMapDef, rules: AdventureRules, guard: AdventureGuard) -> String:
+	return "Guarded: %s (strength %d)" % [ArmyText.guard(map, rules, guard), guard.strength]
 
 
 static func _object_lines(map: AdventureMapDef, rules: AdventureRules, item: AdventureObject) -> PackedStringArray:
@@ -47,7 +48,7 @@ static func _object_lines(map: AdventureMapDef, rules: AdventureRules, item: Adv
 	lines.append_array(def.describe())
 	for guard in map.guards:
 		if guard.object_id == item.id:
-			lines.append("Guarded: strength %d" % guard.strength)
+			lines.append(_guarded_by(map, rules, guard))
 	return lines
 
 

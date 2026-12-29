@@ -20,7 +20,7 @@ yet: *Leave match* asks first.
 | Tap on | What happens |
 |---|---|
 | An own hero | It is selected. Tapping the selected one again opens the window of what it stands at (city, market, …), as does tapping that object |
-| A place, object or guard | The route of the selected hero appears, with a tip: "Gold mine · 2 days", what happens on the way, "Tap again to go" |
+| A place, object or guard | The route of the selected hero appears, with a tip: "Gold mine · 2 days" or "Guard: Assassin x12 · today", what happens on the way, "Tap again to go" |
 | The same target again, or *Move* | The hero walks today's part |
 | A place nobody can reach | A tip says so |
 

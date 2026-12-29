@@ -23,6 +23,7 @@ func words() -> Dictionary[String, String]:
 		"hero": hero.def.display_name if hero != null else "Nobody",
 		"object": object_name(),
 		"owner": owner_text(),
+		"army": ArmyText.guard(state.map, state.rules, guard) if guard != null else "nobody",
 		"strength": str(guard.strength) if guard != null else "?",
 		"other": other.def.display_name if other != null else "another hero",
 		"other_player": "player %d" % other.player if other != null else "another player",

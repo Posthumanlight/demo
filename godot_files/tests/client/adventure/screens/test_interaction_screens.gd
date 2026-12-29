@@ -50,11 +50,11 @@ func test_a_chest_says_what_was_in_it() -> void:
 	assert_string_contains(text, "1000 gold")
 
 
-func test_a_guard_says_how_strong_it_is() -> void:
+func test_a_guard_names_its_army() -> void:
 	_context.guard_id = MatchFixtures.GUARD
+	ArmyFixtures.set_army(_context.state.map.guards[0], [[&"assassin", 12]])
 	var text := UiDriver.text_of(await _open(&"guard"))
-	assert_string_contains(text, "300")
-	assert_string_contains(text, "Aurelia")
+	assert_string_contains(text, "Aurelia meets Assassin x12 (strength 300).")
 
 
 func test_meeting_names_the_other_hero() -> void:
