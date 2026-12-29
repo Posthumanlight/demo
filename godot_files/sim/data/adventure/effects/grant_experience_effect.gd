@@ -2,11 +2,21 @@ class_name GrantExperienceEffect
 extends VisitEffect
 ## The visiting hero gains `amount` experience.
 
+const EXPERIENCE := &"experience"
+
 @export var amount := 0
 
 
 func describe() -> String:
-	return "Visit: %d experience" % amount
+	return "Visit: " + what()
+
+
+func what() -> String:
+	return "%d experience" % amount
+
+
+func gives() -> StringName:
+	return EXPERIENCE
 
 
 func apply(context: RefCounted) -> void:

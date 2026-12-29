@@ -21,7 +21,8 @@ func arrive(state: AdventureState, hero: AdventureHero, walk_ended: bool) -> Arr
 				effect.apply(visit)
 		if once:
 			hero.note_visit(id)
-		if visit.def.visit_limit == MapObjectDef.VisitLimit.CONSUMED:
+		if visit.def.visit_limit == MapObjectDef.VisitLimit.CONSUMED \
+				and visit.def.on_visit.all(func(effect: VisitEffect) -> bool: return effect.uses_up()):
 			visit.use_up()
 		events.append_array(visit.events)
 	return events

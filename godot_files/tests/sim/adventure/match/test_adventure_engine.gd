@@ -213,21 +213,38 @@ func test_sharing_a_territory_peacefully_is_no_clash() -> void:
 
 ## The promise of simultaneous turns: a day that counts is exactly the day the player saw, whatever the others did. Random walks
 ## of two heroes who share a territory. (A turn that can't be repeated also reports an error, which fails the test.)
+## In the territory there are a mine, a guarded chest, a camp (id 12, door (13, 6)) and a market (13, door (8, 8)).
 func test_a_day_that_counts_is_the_day_the_player_saw() -> void:
 	var planner := AdventureServices.create_default().planner
 	var rng := RandomNumberGenerator.new()
 	var clashes := 0
+	var used := {}
+	var map := MatchFixtures.three_homes_builder(_rules).object(&"mercenary_camp", Vector2i(13, 5)) \
+			.object(&"market", Vector2i(8, 6)).build()
+	assert_eq(AdventureMapValidator.validate(map, _rules), PackedStringArray())
+	var places: Array[Vector2i] = [Vector2i(13, 6), Vector2i(8, 8), Vector2i(14, 1), MatchFixtures.MINE_ENTRANCE]
 	for run in 60:
 		rng.seed = run
-		_start_together(Vector2i(8, 4), Vector2i(15, 7))
+		var start := MatchFixtures.state_on(map, _rules, run)
+		start.hero(1).cell = Vector2i(8, 4)
+		start.hero(2).cell = Vector2i(15, 7)
+		for id: int in [1, 2]:
+			start.hero(id).experience = rng.randi_range(0, 2500)
+		_play = MatchDriver.new(start)
 		var seen: Dictionary[int, AdventureState] = {}
 		for player: int in [1, 2]:
 			for i in 3:
 				var state := _play.view(player)
 				var target := Vector2i(rng.randi_range(8, 15), rng.randi_range(3, 8))
+				if rng.randf() < 0.5:
+					target = places[rng.randi_range(0, places.size() - 1)]
 				var way := planner.plan(state, state.hero(player), target)
 				if way != null and way.today_steps > 0:
 					_play.submit(MoveHeroOrder.new(player, player, way.today()))
+				for order in _orders_here(_play.view(player), player, rng):
+					if _play.engine.validate(_play.adventure, order).is_ok():
+						_play.submit(order)
+						used[order.order_type()] = true
 			seen[player] = _play.view(player).copy()
 		_play.end_all([1, 2, 3])
 		if _play.adventure.mode == Mode.SEQUENTIAL:
@@ -235,13 +252,43 @@ func test_a_day_that_counts_is_the_day_the_player_saw() -> void:
 			continue
 		var truth := _play.adventure.state
 		for player: int in seen:
-			assert_eq(truth.hero(player).cell, seen[player].hero(player).cell, "run %d, player %d: place" % [run, player])
+			var told := "run %d, player %d: hero" % [run, player]
+			assert_eq(_without_moves(truth.hero(player)), _without_moves(seen[player].hero(player)), told)
+			for stack in HireOffers.of(seen[player], 12):
+				if seen[player].hired(12, stack.unit_id) > 0:
+					assert_eq(HireOffers.left(truth, 12, stack.unit_id), stack.count, "run %d, player %d: camp" % [run, player])
 			assert_eq(truth.owner_of(MatchFixtures.MINE) == player, seen[player].owner_of(MatchFixtures.MINE) == player,
 					"run %d, player %d: mine" % [run, player])
 			var income := 500 if truth.owner_of(MatchFixtures.MINE) == player else 0
-			assert_eq(truth.player(player).amount(&"gold"), seen[player].player(player).amount(&"gold") + income,
-					"run %d, player %d: gold" % [run, player])
+			seen[player].player(player).gain(&"gold", income)
+			assert_eq(truth.player(player).to_dict(), seen[player].player(player).to_dict(), "run %d, player %d: stock" % [run, player])
 	assert_between(clashes, 5, 55, "both kinds of days are tried")
+	assert_eq(used.size(), 4, "every kind of order was given: %s" % [used.keys()])
+
+
+## Something to do where the hero stands, of each kind that fits, and a talent if one can be learned.
+func _orders_here(state: AdventureState, player: int, rng: RandomNumberGenerator) -> Array[AdventureOrder]:
+	var out: Array[AdventureOrder] = []
+	var hero := state.hero(player)
+	for id in state.index.visited_at(hero.cell):
+		var def := state.index.object_def(id)
+		if def.offer(TradeEffect) != null:
+			out.append(TradeOrder.new(player, player, id, &"gold", &"metals", rng.randi_range(1, 3)))
+		if def.offer(HireEffect) != null:
+			var stack := HireOffers.of(state, id)[rng.randi_range(0, 1)]
+			out.append(HireOrder.new(player, player, id, stack.unit_id, rng.randi_range(1, 4)))
+		if def.offer(ChoiceEffect) != null:
+			out.append(ChooseOrder.new(player, player, id, rng.randi_range(0, 1)))
+	for talent in TalentOffers.of(state, hero).slice(0, 1):
+		out.append(LearnTalentOrder.new(player, player, talent.id))
+	return out
+
+
+## All that is true of a hero; its movement comes back at the end of the day.
+static func _without_moves(hero: AdventureHero) -> Dictionary:
+	var out := hero.to_dict()
+	out.erase("moves")
+	return out
 
 
 func test_vote_needs_everybody() -> void:

@@ -110,13 +110,13 @@ func test_one_tap_walks_on_after_a_guard() -> void:
 	assert_eq(_play.state().hero(1).cell, Vector2i(9, 5))
 
 
-func test_a_window_tells_what_was_found() -> void:
+func test_a_chest_opens_its_window() -> void:
 	_play.state().beat(MatchFixtures.GUARD)
 	_play.state().hero(1).cell = Vector2i(13, 4)
 	await _play.tap(Vector2i(14, 1))
 	await _play.tap(Vector2i(14, 1))
 	await _play.settle()
-	assert_string_contains(UiDriver.text_of(_play.window()), "1000 gold")
+	assert_string_contains(UiDriver.text_of(_play.window()), "Treasure chest")
 
 
 func test_reopen_the_window_where_the_hero_stands() -> void:

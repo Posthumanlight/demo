@@ -74,19 +74,13 @@ func test_windows_only_where_the_walk_ends() -> void:
 	assert_eq([opened.player, opened.hero_id, opened.object_id, opened.screen], [1, 1, MatchFixtures.MARKET, &"market"])
 
 
-func test_chest_gives_gold_and_a_window() -> void:
+## What one can take from it is in test_choice.gd.
+func test_a_chest_only_opens_its_window() -> void:
 	_state.beat(MatchFixtures.GUARD)
 	var events := _walk([Vector2i(14, 3), Vector2i(14, 1)])
-	assert_eq(_types(events),
-			[HeroMovedEvent.TYPE, ResourceGainedEvent.TYPE, ScreenOpenedEvent.TYPE, ObjectTakenEvent.TYPE])
-	assert_eq((events[2] as ScreenOpenedEvent).screen, &"chest")
-	assert_eq(_state.player(1).amount(&"gold"), 3000)
-
-
-func test_chest_in_passing_opens_no_window() -> void:
-	_state.beat(MatchFixtures.GUARD)
-	assert_eq(_screens(_walk([Vector2i(14, 3), Vector2i(14, 1), Vector2i(15, 1)])), [])
-	assert_eq(_state.player(1).amount(&"gold"), 3000)
+	assert_eq(_types(events), [HeroMovedEvent.TYPE, ScreenOpenedEvent.TYPE])
+	assert_eq(_screens(events), [&"chest"])
+	assert_false(_state.is_taken(MatchFixtures.CHEST))
 
 
 func test_a_training_ground_teaches_every_hero_once() -> void:
@@ -105,8 +99,7 @@ func test_a_training_ground_teaches_every_hero_once() -> void:
 func test_visit_after_beating_a_guard() -> void:
 	var events := _walk([Vector2i(15, 2), Vector2i(14, 1)])
 	assert_eq(_types(events), [HeroMovedEvent.TYPE, GuardMetEvent.TYPE, GuardBeatenEvent.TYPE,
-			ExperienceGainedEvent.TYPE, ResourceGainedEvent.TYPE,
-			ScreenOpenedEvent.TYPE, ObjectTakenEvent.TYPE])
+			ExperienceGainedEvent.TYPE, ScreenOpenedEvent.TYPE])
 
 
 func test_no_visit_when_stopped_by_a_hostile_hero() -> void:

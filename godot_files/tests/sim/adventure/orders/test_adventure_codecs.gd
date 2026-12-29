@@ -32,6 +32,7 @@ func test_orders_round_trip() -> void:
 	_assert_round_trip(VoteOrder.new(3, false), _orders)
 	_assert_round_trip(TradeOrder.new(1, 2, 10, &"gold", &"metals", 5), _orders)
 	_assert_round_trip(HireOrder.new(1, 2, 12, &"assassin", 3), _orders)
+	_assert_round_trip(ChooseOrder.new(1, 2, 8, 1), _orders)
 	_assert_round_trip(LearnTalentOrder.new(1, 2, &"logistics_1"), _orders)
 
 

@@ -18,6 +18,7 @@ static func create_default() -> AdventureServices:
 			.register(MoveHeroOrder.TYPE, MoveHeroHandler.new(out.contacts, out.visits)) \
 			.register(TradeOrder.TYPE, TradeHandler.new()) \
 			.register(HireOrder.TYPE, HireHandler.new()) \
+			.register(ChooseOrder.TYPE, ChooseHandler.new()) \
 			.register(LearnTalentOrder.TYPE, LearnTalentHandler.new()) \
 			.add_day_end_step(IncomeStep.new()) \
 			.add_day_end_step(RefillMovementStep.new()) \

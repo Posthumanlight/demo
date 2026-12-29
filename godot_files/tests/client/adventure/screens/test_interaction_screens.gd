@@ -42,12 +42,9 @@ func test_every_screen_in_the_data_has_a_def() -> void:
 	assert_eq(_screens.ids().size(), wanted.size(), "and no window nobody opens")
 
 
-func test_a_chest_says_what_was_in_it() -> void:
+func test_a_chest_has_its_name() -> void:
 	_context.object_id = MatchFixtures.CHEST
-	_context.gained = {&"gold": 1000}
-	var text := UiDriver.text_of(await _open(&"chest"))
-	assert_string_contains(text, "Treasure chest")
-	assert_string_contains(text, "1000 gold")
+	assert_string_contains(UiDriver.text_of(await _open(&"chest")), "Treasure chest")
 
 
 func test_a_guard_names_its_army() -> void:

@@ -36,6 +36,7 @@ static func content(powers: Dictionary = ArmyFixtures.POWERS) -> AdventureConten
 	out.match_start = start
 	offer(out, &"market", [trade(RETURN_PCT)])
 	offer(out, &"mercenary_camp", [hire(2, 150)])
+	offer(out, &"treasure_chest", [choice([gold(1000), experience(500)])])
 	TalentFixtures.apply(out)
 	return out
 
@@ -62,6 +63,26 @@ static func hire(types: int, worth: int) -> HireEffect:
 	out.screen = &"mercenary_camp"
 	out.types = types
 	out.worth = worth
+	return out
+
+
+static func choice(options: Array[VisitEffect]) -> ChoiceEffect:
+	var out := ChoiceEffect.new()
+	out.screen = &"chest"
+	out.options = options
+	return out
+
+
+static func gold(amount: int) -> GrantResourceEffect:
+	var out := GrantResourceEffect.new()
+	out.resource = &"gold"
+	out.amount = amount
+	return out
+
+
+static func experience(amount: int) -> GrantExperienceEffect:
+	var out := GrantExperienceEffect.new()
+	out.amount = amount
 	return out
 
 

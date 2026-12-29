@@ -7,7 +7,15 @@ extends VisitEffect
 
 
 func describe() -> String:
-	return "Visit: %d %s" % [amount, resource]
+	return "Visit: " + what()
+
+
+func what() -> String:
+	return "%d %s" % [amount, resource]
+
+
+func gives() -> StringName:
+	return resource
 
 
 func apply(context: RefCounted) -> void:

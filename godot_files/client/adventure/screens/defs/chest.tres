@@ -6,4 +6,4 @@
 script = ExtResource("1_def")
 id = &"chest"
 title = "{object}"
-text = "{hero} finds {gained}."
+text = "{hero} kneels down before it."

@@ -94,6 +94,9 @@ func validate(resource_ids: Array[StringName]) -> PackedStringArray:
 		problems.append("a pickup must be consumed")
 	if not is_node() and value < 1:
 		problems.append("the value must be >= 1")
+	if visit_limit != VisitLimit.CONSUMED and on_visit.any(func(effect: VisitEffect) -> bool:
+			return effect != null and not effect.uses_up()):
+		problems.append("a choice must be consumed")
 	if claim_cost.is_empty() and not passive.is_empty():
 		problems.append("passive effects need a claim cost")
 	if not claim_cost.is_empty() and passive.is_empty():
