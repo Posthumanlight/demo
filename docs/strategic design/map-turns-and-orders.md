@@ -1,7 +1,7 @@
 # Map turns and orders
 
 **Status:** Draft. §1–§4 are implemented for several players on one device (M19, `sim/adventure/`), except claims without an army
-and the day-end steps other than income and movement points. Battles (§5), deadlines (§6) and fog (§7) are not. Items marked
+and the day-end steps other than income, movement points and the new week. Battles (§5), deadlines (§6) and fog (§7) are not. Items marked
 **Proposed** are listed under *Open questions*.
 
 The strategic layer is played in **days**. Heroes act at once, on the player's own view of the map, and all players play the
@@ -19,7 +19,7 @@ Day N
                  simultaneous:       all players at the same time, each on an own copy of the morning (§2)
                  one after another:  player 1, then player 2, …, each on the true map (§3)
  2. Together   the finished turns are compared and applied; a clash rewinds the players in it (§2.2)
- 3. Day end    income → upkeep → refill → (week start: growth) → movement points → expiries → notifications
+ 3. Day end    income → upkeep → refill → (new week: growth, camps) → movement points → expiries → notifications
 Day N+1        every player first sees what the others did (§7)
 ```
 
@@ -29,7 +29,8 @@ Day N+1        every player first sees what the others did (§7)
 - The day-end order is fixed: income first, so refill and upkeep pay from the new stockpile. Each step is owned by its doc
   ([resources-and-economy.md](resources-and-economy.md), [manpower-and-reinforcement.md](manpower-and-reinforcement.md),
   [buildings.md](buildings.md), [laws-and-edicts.md](laws-and-edicts.md)). Today: income of claimed sites
-  ([items-and-map-sites.md](items-and-map-sites.md) §3), then every hero's movement points.
+  ([items-and-map-sites.md](items-and-map-sites.md) §3), every hero's movement points, then the new week.
+- **A week has 7 days.** A new one starts on days 8, 15, 22, …; mercenary camps then have a new offer ([armies.md](armies.md) §2).
 
 ---
 
@@ -60,7 +61,7 @@ The result never depends on who finished first or clicked first.
 
 Two players clash when
 
-- both used the same thing: took the same pickup, claimed the same site or beat the same guard, or
+- both used the same thing: took the same pickup, claimed the same site, hired at the same camp or beat the same guard, or
 - their armies met: a hero of one **entered** a territory in which a hero of the other stood, walked or arrived that day. Where
   a hero stood in the morning counts too; or
 - in any other way it would matter whose turn came first.
@@ -124,7 +125,10 @@ directly neighbouring tiles** (8 neighbours). Contact starts a battle (§5).
 
 - A hero that enters an object's visit tile visits it in that step: it takes a pickup, claims a site
   ([items-and-map-sites.md](items-and-map-sites.md)). A site can also be claimed without an army, by an order.
-- **Windows** (city, market, …) open only where the walk ends. Passing a market's door is not a visit. **Proposed.**
+- **Windows** (city, market, chest, …) open only where the walk ends. Passing a market's door is not a visit, and a chest one walks
+  over stays closed. **Proposed.**
+- **What a window offers is an order of its own** (trade, hire, take, learn), given while the hero stands there. It needs no movement
+  points. Nothing waits for an answer: a day can end with a chest unopened or a talent not chosen.
 - Contact comes before the visit: a hero that meets a guard on a visit tile fights first and visits after it has won.
 
 ### 4.5 Far targets
@@ -144,7 +148,10 @@ player's screen, offered again after a won fight and the next day; it is no orde
 - **Today** battles are not connected to the map. A guard is always beaten; two heroes of different players only stop.
 - **Randomness:** two players act at the same time, so they can't share one random generator. Each player gets an own one per
   day, seeded from the match's seed, the day and the player. The same actions on a rewound day then give the same results.
-  **Proposed**; nothing on the map is random yet.
+  **Proposed**; not needed before battles.
+- **Offers don't use that generator.** What a camp has in a week ([armies.md](armies.md) §2) and which talents a hero may choose
+  ([hero-talents.md](hero-talents.md) §2) is worked out from the match's seed and what it is about, always with the same result: in
+  every player's copy of the day and after a rewind. Every match has its own seed; guards follow the map's.
 
 ---
 
@@ -217,7 +224,7 @@ On day 2 player 1 plays first, then 2, then 3, until all three have voted for si
 ## 10. Open questions
 
 (Settled in milestone 19: heroes act at once; turns are simultaneous until players clash; a clash rewinds the players in it and
-nobody else; turns stay one after another until all vote otherwise. Settled before: hostile armies fight in the same territory,
+nobody else; turns stay one after another until all vote otherwise. In milestone 20: a week has 7 days. Settled before: hostile armies fight in the same territory,
 neutral guards on neighbouring tiles.)
 
 - **Battles in a rewound day.** Rewinding also throws away the battles fought that day, and the player knows how they end. Keep

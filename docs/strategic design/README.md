@@ -20,14 +20,14 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 | control-nodes-and-cities.md | Node tiers, ownership, capture and conversion, friendly territory, node income | Planned |
 | sieges.md | Assault at a disadvantage or 1–3 days of siege weapons; garrisons, alerts, relief, supply cut | Planned |
 | fog-of-war.md | Map knowledge vs vision, exploration, region reveal at 50 % of nodes, per-player server views | Planned |
-| armies.md | Hero-led armies, stacks, stack cap, merge and split, battle entry and exit | Planned |
+| [armies.md](armies.md) | A hero's stacks, mercenary camps (implemented); merge and split, garrisons, battle entry and exit (Planned) | Draft |
 | manpower-and-reinforcement.md | Recruitment, recruited size (cadres), full refill, losing a whole army | Planned |
 
 ### Empire management
 
 | Doc | Feature | Status |
 |-----|---------|--------|
-| resources-and-economy.md | Gold, Metals, Materials, Food, Manpower and faction resources; sources, sinks, upkeep, market | Planned |
+| [resources-and-economy.md](resources-and-economy.md) | Gold, Metals, Materials, Food, Manpower: base values, the market (implemented); sinks, upkeep, faction resources (Planned) | Draft |
 | buildings.md | City and node build options, dwellings and growth, unit upgrade gating, unique buildings | Planned |
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
 
@@ -35,9 +35,9 @@ The tactical battles are in [combat design](<../combat design/README.md>).
 
 | Doc | Feature | Status |
 |-----|---------|--------|
-| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (implemented); slots, hiring, experience and levels, defeat, equipment (Planned) | Draft |
-| hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (pickups, claiming by a hero and income implemented); artifacts (Planned) | Draft |
+| [heroes.md](heroes.md) | The hero file, movement points, map stats, experience and levels, the start of a match (implemented); slots, hiring, defeat, equipment (Planned) | Draft |
+| [hero-talents.md](hero-talents.md) | Skills, perks, level-up offers (implemented); battle talents, faction trees, law-weighted odds (Planned) | Draft |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (claiming without an army and vision not yet); dwellings, artifacts (Planned) | Draft |
 
 ### World and match
 

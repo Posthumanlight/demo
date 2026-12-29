@@ -1,8 +1,8 @@
 # Items and map sites
 
 **Status:** Draft. Items marked **Proposed** are listed under *Open questions*. The object definitions (§2–§5) are
-implemented as data (`data/adventure/objects/`). In a match (M19) heroes take pickups and claim sites, and claimed sites pay
-income; §4 says what doesn't work yet. Artifacts (§7) are **Planned**.
+implemented as data (`data/adventure/objects/`). In a match heroes take pickups and claim sites, claimed sites pay income (M19), and
+markets, mercenary camps, chests and training grounds work (M20); §4 says what doesn't yet. Artifacts (§7) are **Planned**.
 
 This doc owns everything that sits on adventure-map tiles: nodes as objects, resource sites, buildings, pickups and
 the data of neutral guards. Where they are placed is in [adventure-map.md](adventure-map.md) §5 and
@@ -22,6 +22,10 @@ the data of neutral guards. Where they are placed is in [adventure-map.md](adven
 
 Neutral guards are not objects: they are stationary armies (§5).
 
+**Dwellings (*Planned*).** Units are hired on the map only at a mercenary camp ([armies.md](armies.md) §2). Every other dwelling is a
+building one claims like a resource site: it adds growth to its owner's **nearest city**, of two equally near ones to that with the
+lower id. Dwellings come with recruiting in cities ([buildings.md](buildings.md)).
+
 ---
 
 ## 2. What an object is made of
@@ -39,7 +43,7 @@ one small class.
 | `claim_cost` | Price of claiming it without an army (§3). |
 | `passive` | Effects that work for the owner all the time (§4). |
 | `on_visit` | Effects that fire when an army enters the visit tile (§4). |
-| `visit_limit` | `always`, `once per hero`, or `consumed` (it disappears). |
+| `visit_limit` | `always`, `once per hero` (later visits only open its window), or `consumed` (it disappears). |
 
 ---
 
@@ -70,24 +74,32 @@ on its visit tile or pay 1000 gold and 20 manpower.
 | Income bonus | passive | The owner's resource sites in the same territory give a percentage more. |
 | Vision | passive | The owner sees armies within a radius ([fog-of-war.md](fog-of-war.md)). |
 | Grant resource | visit | The visitor gains an amount of one resource. |
-| Grant experience | visit | The visiting hero gains experience ([heroes.md](heroes.md)). |
-| Open screen | visit | An interaction screen opens (city, market, mercenary camp…). |
+| Grant experience | visit | The visiting hero gains experience ([heroes.md](heroes.md) §5). |
+| Open screen | visit | A window opens (city, control node…). |
+| Trade | visit | Opens the market: resources for resources ([resources-and-economy.md](resources-and-economy.md) §3). |
+| Hire | visit | Opens the camp: units for gold ([armies.md](armies.md) §2). |
+| Choice | visit | A window offers several visit effects; the player takes **one**, and the object is used up only then. |
 
 A passive effect can't be put in the visit slot or the other way round.
 
-**When they work** (milestone 19):
+**When they work:**
 
 | Thing | A hero passes over its visit tile | A hero ends its walk there |
 |---|---|---|
 | Resource pile | taken | taken |
-| Treasure chest | 1000 gold, gone | the same, and its window opens |
+| Treasure chest | nothing, it stays | its window opens: 1000 gold or 500 experience |
+| Training ground | 500 experience, once per hero | the same, and its window opens |
 | Resource site, watchtower, storehouse of somebody else or nobody | becomes the player's | becomes the player's |
-| City, control node, market, mercenary camp, training ground | nothing | its window opens (a placeholder) |
+| Market, mercenary camp | nothing | its window opens |
+| City, control node | nothing | its window opens (a placeholder) |
 
 - What a hero picks up can be spent at once.
+- **A chest waits for the choice.** Closed without one, it stays where it is, also for others. The window can be opened again while
+  the hero stands there.
+- **What a place offers is ordered while the hero stands at its visit tile.** That costs no movement, and works as often as one likes.
 - **Income** is paid at day end, per site: `amount × (100 + bonuses) / 100`, rounded down. The bonuses are the income bonuses of
   the same owner in the same territory.
-- **Not implemented:** claiming without an army, experience, vision, what the windows are for.
+- **Not implemented:** claiming without an army, vision, what the windows of cities and control nodes are for.
 
 ---
 
@@ -104,8 +116,8 @@ A passive effect can't be put in the visit slot or the other way round.
 
 ## 6. The objects
 
-Resources: gold, metals, materials, food, manpower. All amounts are placeholders until
-[resources-and-economy.md](resources-and-economy.md) is written. `Entrance` is the offset from the top-left tile.
+Resources: gold, metals, materials, food, manpower. What they are worth is in
+[resources-and-economy.md](resources-and-economy.md) §2. All amounts are placeholders. `Entrance` is the offset from the top-left tile.
 
 | Object | Category | Size | Entrance | Value | Claim cost | Effect |
 |--------|----------|------|----------|-------|------------|--------|
@@ -118,11 +130,11 @@ Resources: gold, metals, materials, food, manpower. All amounts are placeholders
 | Village | site | 2×1 | (0, 1) | 900 | 800 gold, 5 manpower | 5 manpower per day |
 | Watchtower | building | 1×1 | (0, 1) | 500 | 300 gold, 5 manpower | Vision radius 8 |
 | Storehouse | building | 2×1 | (0, 1) | 800 | 500 gold, 5 manpower | +25 % income of the territory's sites |
-| Market | building | 2×2 | (0, 2) | 600 | – | Opens the market |
-| Mercenary camp | building | 2×1 | (0, 1) | 900 | – | Opens the recruiting screen |
+| Market | building | 2×2 | (0, 2) | 600 | – | Trades resources for half of their value |
+| Mercenary camp | building | 2×1 | (0, 1) | 900 | – | Hires out 2 unit types, new ones every week |
 | Training ground | building | 2×1 | (1, 1) | 800 | – | 500 experience, once per hero |
 | Resource pile (one per resource) | pickup | 1×1 | (0, 0) | 300 | – | 500 gold, 5 metals, 5 materials, 20 food or 10 manpower |
-| Treasure chest | pickup | 1×1 | (0, 0) | 1000 | – | 1000 gold |
+| Treasure chest | pickup | 1×1 | (0, 0) | 1000 | – | 1000 gold or 500 experience |
 
 ---
 

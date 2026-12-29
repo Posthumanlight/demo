@@ -19,14 +19,14 @@ battles are specified separately in [combat design](<../combat design/combat-ove
 | control-nodes-and-cities.md | Node tiers, ownership, capture and conversion, friendly territory, node income | Planned |
 | sieges.md | Assaults at a disadvantage, siege-weapon days, garrisons, alerts, relief | Planned |
 | fog-of-war.md | Map knowledge vs vision, exploration, region reveal by capture, per-player server views | Planned |
-| armies.md | Hero-led armies, stacks, stack cap, merge and split, battle entry and exit | Planned |
+| [armies.md](armies.md) | A hero's stacks, mercenary camps (implemented); merge and split, garrisons, battle entry and exit (Planned) | Draft |
 | manpower-and-reinforcement.md | Recruitment cost, recruited size (cadres), refill, losing a whole army | Planned |
-| resources-and-economy.md | Generic and faction resources, sources and sinks, upkeep, stockpiles, market | Planned |
+| [resources-and-economy.md](resources-and-economy.md) | Resources, base values, the market (implemented); sources and sinks, upkeep, faction resources (Planned) | Draft |
 | buildings.md | City and node build options, dwellings and growth, upgrade gating, unique buildings | Planned |
 | laws-and-edicts.md | Law slots, exclusive laws, swap cooldown, edicts | Planned |
-| [heroes.md](heroes.md) | The hero file, movement points, the start of a match (implemented); slots (1/2/3), hiring, experience and levels, defeat, equipment (Planned) | Draft |
-| hero-talents.md | HoMM5-style talent trees, level-up offers, law-weighted odds | Planned |
-| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (pickups, claiming by a hero and income implemented); artifacts (Planned) | Draft |
+| [heroes.md](heroes.md) | The hero file, movement points, map stats, experience and levels, the start of a match (implemented); slots (1/2/3), hiring, defeat, equipment (Planned) | Draft |
+| [hero-talents.md](hero-talents.md) | Skills, perks, level-up offers (implemented); battle talents, faction trees, law-weighted odds (Planned) | Draft |
+| [items-and-map-sites.md](items-and-map-sites.md) | Resource sites and claiming them, buildings, pickups, guard data (claiming without an army and vision not yet); dwellings, artifacts (Planned) | Draft |
 | [neutrals.md](neutrals.md) | Neutral guards, their armies and battles, auto-resolve | Draft |
 | diplomacy.md | Diplomatic states, treaties, allied battles, shared vision | Planned |
 | victory-and-match-setup.md | Victory conditions, elimination, match settings | Planned |
@@ -66,7 +66,7 @@ Faction-specific content (faction resources, build trees, faction laws, hero cla
 | Term | Meaning |
 |------|---------|
 | **Match** | One strategic game: a map, 2+ players, played day by day until victory. |
-| **Day** | One strategic turn of every player, played at the same time or one after another ([map-turns-and-orders.md](map-turns-and-orders.md)). 7 days make a **week** (Proposed). |
+| **Day** | One strategic turn of every player, played at the same time or one after another ([map-turns-and-orders.md](map-turns-and-orders.md)). 7 days make a **week**. |
 | **Clash** | Two players' actions of the same simultaneous day exclude each other: both used the same thing, or their armies met. Both days are rewound ([map-turns-and-orders.md](map-turns-and-orders.md) §2). |
 | **Tile** | One square of the adventure map. Armies stand and move on tiles. |
 | **Region** | A data-defined area of the map (like a zone in a HoMM3 template): a group of territories with a shared theme, richness and guard strength. |
@@ -150,4 +150,4 @@ Every day still waits for its slowest player and its slowest battle, up to the d
   diplomacy?
 - Match length target (§5): is 60–120 days right for a standard map?
 - Should a day resolve early once every player is Ready (§5)? (Proposed: yes.)
-- 7-day weeks for growth (§3)? (Proposed: yes, as in HoMM.)
+(Settled in milestone 20: a week has 7 days, as in HoMM.)
